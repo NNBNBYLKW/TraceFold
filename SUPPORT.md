@@ -1,8 +1,8 @@
 # 支持与反馈
 
-先查看[快速开始](docs/getting-started.md)和[常见问题](docs/troubleshooting.md)。GitHub Release 中标签 [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc) 对应历史预发布构建；本源码树包含尚未发布的桌面核心源码候选，不是已发包，也没有公开下载链接。
+先查看[快速开始](docs/getting-started.md)和[常见问题](docs/troubleshooting.md)。桌面核心 Beta `v4.1.0-beta.1` 的下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准；GitHub Release 中标签 [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc) 对应历史预发布构建，其说明仅适用于该旧版。
 
-以下故障反馈步骤适用于已下载的公开预发布包；若您在从源码构建，请同时注明实际提交和构建方式。
+以下故障反馈步骤适用于已获取并运行的候选或历史预发布包；请注明实际下载的 Release 资产名、版本标签，或源码提交与构建方式。
 
 ## 提交问题
 

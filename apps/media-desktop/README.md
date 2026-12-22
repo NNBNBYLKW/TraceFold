@@ -1,6 +1,6 @@
 # TraceFold Media Desktop
 
-> 本页描述本源码树桌面源码的开发状态，**尚未发布**。GitHub Release 中标签 `v4.0.0-stage5cc` 的下载包属于历史预发布；普通用户请从仓库根 [README](../../README.md) 查看该标签包的说明与已知限制，不要将本源码树开发内容当作已发包功能。
+> 本页描述本源码树桌面源码与桌面核心 Beta 的开发状态。桌面核心 Beta v4.1.0-beta.1 的下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准；GitHub Release 中标签 `v4.0.0-stage5cc` 的下载包及说明仅适用于历史预发布。
 
 TraceFold 的原生 Windows 桌面媒体整理客户端，提供待入库扫描、照片与视频预览、同名 MP4/M4A 前置处理、正式入库、资料编辑、搜索筛选和词表管理。
 
@@ -53,7 +53,7 @@ PDF 物理页与可读 EPUB spine 章的最新成功位置保存在当前空间 
 - [Stage 5C-C 验收记录](../../docs/media-desktop-stage5cc-visual-uia-acceptance.md)
 - [正式文件库失效记录（当前源码/候选构建）](../../docs/media-library-missing-records.md)
 
-本源码树主题文档（均未发布，边界以各页为准）：
+本源码树主题文档（边界以各页为准）：
 
 - [统一搜索](../../docs/development/search.md) · [保存的文件库视图](../../docs/development/saved-views.md)
 - [漫画库与 CBZ 阅读器](../../docs/development/comic-reader.md) · [电子书正式库](../../docs/development/ebook-library.md) · [音乐库与播放接缝](../../docs/development/audio-library.md)

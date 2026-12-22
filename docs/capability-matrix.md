@@ -2,7 +2,7 @@
 
 [English](capability-matrix.en.md) | [返回 README](../README.md)
 
-本文只描述 GitHub Release 中标签 [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc) 的公开预发布构建；该构建由源码身份 `01264b7a086aebfcfa2f546d294def5076113e3e` 生成。本源码树中的未发布桌面核心候选不代表该标签产品能力。
+本文只描述 GitHub Release 中标签 [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc) 的公开预发布构建；该构建由源码身份 `01264b7a086aebfcfa2f546d294def5076113e3e` 生成。本源码树中的桌面核心 Beta v4.1.0-beta.1 是独立候选（下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准），不代表该标签产品能力。
 
 ## 已发布范围
 

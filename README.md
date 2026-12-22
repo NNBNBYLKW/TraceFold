@@ -6,8 +6,9 @@
 
 TraceFold 是一个 Windows 本地媒体整理工具，用于扫描本地目录、维护媒体资料并显式入库。
 
-- **下载预发布版：** [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc)
-- **从源码构建未发布的桌面核心 Beta：** [开发文档](docs/development/README.md) · [源码起步](docs/development/getting-started.md)
+- **桌面核心 Beta v4.1.0-beta.1：** 下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准。
+- **历史预发布版：** [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc)（旧版下载与说明仅适用于该版本）
+- **源码与开发：** [开发文档](docs/development/README.md) · [源码起步](docs/development/getting-started.md)
 
 Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 
@@ -15,7 +16,7 @@ Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 
 ## 下载与快速开始（已发布 Stage 5C-C 历史构建）
 
-以下步骤适用于 `v4.0.0-stage5cc` 预发布下载包。
+以下步骤、链接和说明仅适用于 `v4.0.0-stage5cc` 历史预发布下载包，不适用于桌面核心 Beta v4.1.0-beta.1。桌面核心 Beta v4.1.0-beta.1 的下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准。
 
 **[下载 Windows x64 产品 ZIP（约 226 MB）](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/TraceFold-MediaDesktop-Stage5C-C-win-x64.zip)**
 
@@ -51,11 +52,11 @@ Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 
 该标签构建的详细能力与未完成范围见 [Stage 5C-C 能力矩阵](docs/capability-matrix.md)。
 
-这些是 `v4.0.0-stage5cc` 的功能范围；详细状态见能力矩阵。源码中的未发布工作见下一节。
+以上能力与能力矩阵仅描述 `v4.0.0-stage5cc`；桌面核心 Beta v4.1.0-beta.1 的范围见下一节。
 
-## 未发布的桌面核心 Beta（源码）
+## 桌面核心 Beta v4.1.0-beta.1
 
-当前源码涵盖以下核心功能，部分能力沿用自 `v4.0.0-stage5cc`。
+桌面核心 Beta v4.1.0-beta.1 的下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准。当前源码涵盖以下核心功能，部分能力沿用自 `v4.0.0-stage5cc`。
 
 - 待入库扫描、处理与正式入库，资料、作者、系列、标签和词表管理；
 - 正式库统一搜索、结果导航和保存的文件库视图；
@@ -79,10 +80,10 @@ Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 
 如果用户要安装和使用 TraceFold：
 
-1. 若用户要下载安装，只推荐 GitHub Release 中标签 `v4.0.0-stage5cc` 及其现有链接；不要编造其他版本或未发布的下载链接。
+1. 若用户查询当前桌面核心 Beta，版本为 `v4.1.0-beta.1`，下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准；不要编造具体标签或下载链接。`v4.0.0-stage5cc` 仅作为历史版本说明。
 2. 先确认目标系统是 Windows 11 24H2（build 26100）或更新版本、x64。
 3. 提醒用户完整解压、保留同目录依赖，并先使用媒体副本。
-4. 源码中的未发布能力引导到 [开发文档](docs/development/README.md)，不要描述成已发包功能。
+4. 桌面核心 Beta 的具体范围、开发和验证边界见 [开发文档](docs/development/README.md)，不要将源码或开发文档内容描述为 Releases 中已提供的附件。
 5. 当前没有声明可直接控制桌面应用的公开 API、CLI 或 MCP 集成；AI、智能分析、OCR、转录和自动标签等按路线图后续。
 
 ## 开发与维护
@@ -97,7 +98,7 @@ Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 
 ## 版本状态
 
-`v4.0.0-stage5cc` 是历史预发布构建，已有核心操作的实测记录；完整视觉矩阵与干净虚拟机验证尚未完成，兼容性仍需在实际机器上确认。已验证范围及已知限制见 [发布验收摘要](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/ACCEPTANCE-SUMMARY.zh-CN.md)。源码中的桌面核心 Beta 尚未发布，也未完成对外发布验收。
+`v4.0.0-stage5cc` 是历史预发布构建，已有核心操作的实测记录；完整视觉矩阵与干净虚拟机验证尚未完成，兼容性仍需在实际机器上确认。该旧版的已验证范围及已知限制见 [发布验收摘要](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/ACCEPTANCE-SUMMARY.zh-CN.md)；本页旧版说明仅适用于它。桌面核心 Beta v4.1.0-beta.1 的下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准。
 
 ## 已发布 Stage 5C-C 的版本身份
 
@@ -108,9 +109,11 @@ Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 | 原始产品包 | `TraceFold-MediaDesktop-Stage5C-C-win-x64.zip` |
 | 原始产品包 SHA-256 | `19b82302d00916b9b74143dc5b72b9d48d84df0a8a8cecbaa52beafd839efbaf` |
 
-该身份块只对应 `v4.0.0-stage5cc`；源码中的桌面核心 Beta 不在其中。
+该身份块只对应 `v4.0.0-stage5cc`，不描述桌面核心 Beta v4.1.0-beta.1；后者的下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准。
 
 ## 其他下载项
+
+以下下载项仅属于 `v4.0.0-stage5cc` 历史预发布，不适用于桌面核心 Beta v4.1.0-beta.1。
 
 | 下载项 | 用途 |
 | --- | --- |
@@ -120,7 +123,7 @@ Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 | ACCEPTANCE-SUMMARY.zh-CN.md | `v4.0.0-stage5cc` 标签构建的验收结果与覆盖边界。 |
 | GitHub 自动提供的 Source code（zip / tar.gz） | 源码快照，不是已编译应用，不等同于产品 ZIP。 |
 
-### 推荐下载：含指南的文档增强包
+### Stage 5C-C 文档增强包（历史）
 
 **[下载含双语指南的文档增强包](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/TraceFold-MediaDesktop-Stage5C-C-win-x64-docs-20261025.zip)**
 

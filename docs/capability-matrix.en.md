@@ -2,7 +2,7 @@
 
 [简体中文](capability-matrix.md) | [Back to README](../README.en.md)
 
-This page describes only the public prerelease build under GitHub Release tag [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc). That build was produced from source identity `01264b7a086aebfcfa2f546d294def5076113e3e`; the unreleased desktop-core candidate in this source tree does not define its behavior.
+This page describes only the public prerelease build under GitHub Release tag [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc). That build was produced from source identity `01264b7a086aebfcfa2f546d294def5076113e3e`. Desktop Core Beta v4.1.0-beta.1 in this source tree is a separate candidate whose download availability follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases); it does not define this tag's product capabilities.
 
 ## Shipped scope
 

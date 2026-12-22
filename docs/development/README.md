@@ -2,7 +2,7 @@
 
 在仓库根目录进行开发。桌面端的环境、依赖和启动步骤见 [源码起步](getting-started.md)；实际分支和 HEAD 以 Git 为准。
 
-本页目录描述本源码树当前源码的开发状态，**全部未发布**。GitHub Release 中标签 `v4.0.0-stage5cc` 的下载包属于历史预发布；[本地发布与交付检查](releasing.md) 中的 Stage 5C-C 旧脚本只用于该历史标签，不能代表本源码树候选的发布或验收。
+本页目录描述本源码树当前源码与桌面核心 Beta 的开发状态。桌面核心 Beta v4.1.0-beta.1 的下载和可用性以 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases) 为准。GitHub Release 中标签 `v4.0.0-stage5cc` 的下载包属于历史预发布；[本地发布与交付检查](releasing.md) 中的 Stage 5C-C 旧脚本只用于该历史标签，不能代表桌面核心 Beta 的发布或验收。
 
 | 需要做的事 | 文档 |
 | --- | --- |

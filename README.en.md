@@ -6,8 +6,9 @@
 
 TraceFold is a Windows local media organizer for scanning local folders, maintaining media metadata, and explicitly committing items to a library.
 
-- **Download the prerelease:** [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc)
-- **Build the unreleased desktop-core Beta from source:** [development documentation](docs/development/README.md) · [source getting started](docs/development/getting-started.md)
+- **Desktop Core Beta v4.1.0-beta.1:** Download availability follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases).
+- **Historical prerelease:** [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc) (legacy download links and guidance apply only to that build)
+- **Source and development:** [development documentation](docs/development/README.md) · [source getting started](docs/development/getting-started.md)
 
 Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 
@@ -17,7 +18,7 @@ The product UI in `v4.0.0-stage5cc` is in Chinese. English labels in parentheses
 
 ## Download and get started (published Stage 5C-C historical build)
 
-The steps below apply to the `v4.0.0-stage5cc` prerelease download.
+The steps, links, and guidance below apply only to the historical `v4.0.0-stage5cc` prerelease, not to Desktop Core Beta v4.1.0-beta.1. Download availability for Desktop Core Beta v4.1.0-beta.1 follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases).
 
 **[Download the Windows x64 product ZIP (about 226 MB)](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/TraceFold-MediaDesktop-Stage5C-C-win-x64.zip)**
 
@@ -49,11 +50,11 @@ The product ZIP includes .NET, Windows App SDK runtime components, and FFmpeg/FF
 
 See the [Stage 5C-C capability matrix](docs/capability-matrix.en.md) for the detailed shipped and unfinished scope.
 
-That matrix describes `v4.0.0-stage5cc`; unreleased source work is described next.
+That matrix describes `v4.0.0-stage5cc` only; the desktop-core Beta features are described next.
 
-## Unreleased desktop-core Beta (source)
+## Desktop Core Beta v4.1.0-beta.1
 
-The source tree includes these core features, some of which also shipped in `v4.0.0-stage5cc`.
+Download availability for Desktop Core Beta v4.1.0-beta.1 follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases). The source tree includes these core features, some of which also shipped in `v4.0.0-stage5cc`.
 
 - Inbox scanning, processing, explicit library commit, metadata, authors, series, tags, and taxonomy management.
 - Unified library search, result navigation, and saved library views.
@@ -66,6 +67,8 @@ Use the [development documentation](docs/development/README.md) and its topic pa
 
 ## Choose the right download
 
+The downloads and package below belong only to the historical `v4.0.0-stage5cc` prerelease and do not apply to Desktop Core Beta v4.1.0-beta.1.
+
 | Download | Purpose |
 | --- | --- |
 | `TraceFold-MediaDesktop-Stage5C-C-win-x64.zip` | Product package for ordinary users; contains the desktop application. |
@@ -74,7 +77,7 @@ Use the [development documentation](docs/development/README.md) and its topic pa
 | `ACCEPTANCE-SUMMARY.zh-CN.md` | Acceptance results and coverage limits for this release. |
 | GitHub-generated `Source code` ZIP/TAR | Source snapshot, not a compiled application. |
 
-### Recommended download: documentation-enhanced package
+### Stage 5C-C documentation-enhanced package (historical)
 
 **[Download the package with bilingual guides](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/TraceFold-MediaDesktop-Stage5C-C-win-x64-docs-20261025.zip)**
 
@@ -93,7 +96,7 @@ The enhanced package's SHA-256 values are published in [SHA256SUMS-docs-20261025
 | Original product archive | `TraceFold-MediaDesktop-Stage5C-C-win-x64.zip` |
 | Original product archive SHA-256 | `19b82302d00916b9b74143dc5b72b9d48d84df0a8a8cecbaa52beafd839efbaf` |
 
-This identity block describes only the historical `v4.0.0-stage5cc` prerelease in GitHub Releases. The desktop-core source candidate in this source tree is a separate unreleased state; do not infer that its capabilities are present in that tag's package.
+This identity block describes only the historical `v4.0.0-stage5cc` prerelease in GitHub Releases. Desktop Core Beta v4.1.0-beta.1 is a separate candidate; download availability follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases), and its capabilities must not be inferred from that tag's package.
 
 ## Documentation and feedback
 
@@ -108,15 +111,15 @@ This identity block describes only the historical `v4.0.0-stage5cc` prerelease i
 
 When a user asks how to install or use TraceFold:
 
-1. When the user wants an installable build, use only the existing GitHub Release tag `v4.0.0-stage5cc` and its links; do not invent other versions or an unreleased download link.
+1. For the current Desktop Core Beta, report version `v4.1.0-beta.1` and say download availability follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases); do not invent a specific tag or download link. Describe `v4.0.0-stage5cc` only as a historical release.
 2. Confirm that the target is Windows 11 24H2 (build 26100) or later on x64.
 3. Tell the user to extract the complete package, keep its adjacent dependencies, and start with copies of media.
-4. Direct users asking about unreleased source capabilities to the [development documentation](docs/development/README.md); do not describe them as shipped.
+4. Direct users asking about Desktop Core Beta scope, source development, or validation boundaries to the [development documentation](docs/development/README.md); do not describe source-tree or development content as shipped release assets.
 5. No public API, CLI, or MCP integration for third-party desktop control is currently declared. AI, intelligent analysis, OCR, transcription, and automatic tagging remain roadmap work.
 
 ## Release status and known limits
 
-`v4.0.0-stage5cc` is a historical prerelease with recorded core-operation checks; the complete visual matrix and clean-VM validation remain incomplete. Use the [published acceptance summary](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/ACCEPTANCE-SUMMARY.zh-CN.md) for that build. The desktop-core Beta in source is unreleased and has not passed external release acceptance.
+`v4.0.0-stage5cc` is a historical prerelease with recorded core-operation checks; the complete visual matrix and clean-VM validation remain incomplete. Use the [published acceptance summary](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/ACCEPTANCE-SUMMARY.zh-CN.md) for that build; legacy notes in this page apply only to it. Download availability for Desktop Core Beta v4.1.0-beta.1 follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases).
 
 ## Development and maintenance
 

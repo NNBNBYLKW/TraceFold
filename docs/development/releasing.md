@@ -1,6 +1,6 @@
 # 本地发布与交付检查
 
-> **历史范围：** 本页只记录 GitHub Release 中标签 `v4.0.0-stage5cc` 的历史本地产包和文档增强流程，不描述本源码树的桌面核心源码候选。旧 Stage 5C-C 脚本、参数和产物不能当作本源码树候选的发布包；本源码树候选尚未发布，其源码开发与验证入口见 [源码起步](getting-started.md) 和 [测试与验证](testing.md)。
+> **历史范围：** 本页只记录 GitHub Release 中标签 `v4.0.0-stage5cc` 的历史本地产包和文档增强流程，不描述本源码树的桌面核心 Beta。旧 Stage 5C-C 脚本、参数和产物不能当作桌面核心 Beta 的发布包；桌面核心 Beta 下载与可用性见 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases)。其源码开发与验证入口见 [源码起步](getting-started.md) 和 [测试与验证](testing.md)。
 
 本页记录已发布 Stage 5C-C 的历史本地产包入口。发布会恢复依赖、运行 .NET 测试、构建产品及工具包、执行产品 smoke，并更新根 `dist` 中的交付物。仅在任务明确包含这些操作时执行；文档示例本身不运行命令。
 
