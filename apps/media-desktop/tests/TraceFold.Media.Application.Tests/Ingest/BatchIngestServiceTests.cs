@@ -32,6 +32,61 @@ public sealed class BatchIngestServiceTests
     }
 
     [Fact]
+    public async Task Preview_never_picks_the_first_of_conflicting_rows_or_a_wrong_ordinal()
+    {
+        Guid duplicate = Guid.NewGuid();
+        Guid misplaced = Guid.NewGuid();
+        Guid unique = Guid.NewGuid();
+        var ingest = new RecordingIngestService();
+        var service = new BatchIngestService(
+            new FakeInboxSelectionStore(
+                Ready(duplicate, 0), Conflict(duplicate, 0),
+                Ready(misplaced, 2), Ready(unique, 2)),
+            ingest);
+        var preview = await service.PreviewAsync(
+            Select(duplicate, misplaced, unique),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, preview.ChangedOrInvalidCount);
+        Assert.Equal(1, preview.ReadyCount);
+        Assert.Equal(unique, preview.Items[2].InboxItemId);
+        Assert.Equal(BatchIngestPreviewCategory.Ready, preview.Items[2].Category);
+        Assert.Empty(ingest.Calls);
+    }
+
+    [Theory]
+    [InlineData("missing-id")]
+    [InlineData("wrong-id")]
+    [InlineData("wrong-ordinal")]
+    public async Task Execute_does_not_transfer_a_ready_grant_to_an_unrelated_entry(string reason)
+    {
+        Guid selected = reason == "missing-id" ? Guid.Empty : Guid.NewGuid();
+        Guid actual = reason == "wrong-id" ? Guid.NewGuid() : selected;
+        var store = new MismatchedSelectionStore(Ready(actual, reason == "wrong-ordinal" ? 1 : 3));
+        var ingest = new RecordingIngestService();
+        var service = new BatchIngestService(store, ingest);
+
+        var result = await service.ExecuteAsync(
+            [new InboxSelectionEntry(selected, 0, 3)], null,
+            CancellationToken.None, TestContext.Current.CancellationToken);
+
+        Assert.Empty(ingest.Calls);
+        var item = Assert.Single(result.Items);
+        Assert.Equal(selected, item.InboxItemId);
+        Assert.Equal(3, item.Ordinal);
+        Assert.Equal(BatchIngestItemOutcome.ChangedOrInvalid, item.Outcome);
+    }
+
+    private sealed class MismatchedSelectionStore(InboxSelectionItemDto row)
+        : IInboxSelectionStore
+    {
+        public Task<IReadOnlyList<InboxSelectionItemDto>> LoadAsync(
+            IReadOnlyList<InboxSelectionEntry> selection,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<InboxSelectionItemDto>>([row]);
+    }
+
+    [Fact]
     public async Task Execute_is_serial_continues_after_item_results_and_never_resolves_conflicts()
     {
         Guid first = Guid.NewGuid();

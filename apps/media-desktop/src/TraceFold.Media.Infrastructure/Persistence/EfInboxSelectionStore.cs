@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Domain.Inbox;
 
@@ -27,7 +28,9 @@ public sealed class EfInboxSelectionStore(
                 .AsNoTracking()
                 .Include(item => item.MetadataDraft)
                 .Where(item => ids.Contains(item.Id)
-                    && item.State != InboxItemState.Completed)
+                    && item.State != InboxItemState.Completed
+                    && item.GroupingRule
+                        != ExplicitComicFolderImportIdentity.GroupingRule)
                 .ToArrayAsync(cancellationToken);
             foreach (InboxItemRow row in loaded)
             {

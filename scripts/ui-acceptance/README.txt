@@ -20,7 +20,7 @@ Two invocation shapes
    pwsh -NoProfile -File scripts/run-stage5cc-ui-acceptance.ps1 `
        -ProductDirectory <published product> `
        -WinAppCliArchivePath <pinned driver zip> `
-       [-OutputDirectory <fresh leaf>] [-Scenario StartupLayout]
+       [-OutputDirectory <fresh leaf>] [-Scenario StartupLayout] [-UiLanguage zh-Hans|en-US]
 
    The driver archive is verified against apps/media-desktop/tools/winapp/win-x64/manifest.json
    and unpacked into this run's owned directory. The support CLI is published from its project
@@ -31,7 +31,7 @@ Two invocation shapes
 
    pwsh -NoProfile -File <toolkit>/scripts/run-stage5cc-ui-acceptance.ps1 `
        -ToolkitDirectory <toolkit> -ProductDirectory <published product> `
-       [-OutputDirectory <fresh leaf>] [-Scenario StartupLayout]
+       [-OutputDirectory <fresh leaf>] [-Scenario StartupLayout] [-UiLanguage zh-Hans|en-US]
 
    The package already carries everything it needs. Nothing is compiled, downloaded or unpacked;
    the default output is <toolkit>/results/run-<id>.
@@ -59,6 +59,17 @@ hashed. The two executable names are fixed: the entry, the Runner, the scenario 
 identity measurements all say TraceFold.Media.UiAcceptance.Support.exe and winapp.exe, so a package
 that declares another name is refused before anything starts (toolkit.support_executable_unsupported
 / toolkit.driver_member_unsupported).
+
+UiLanguage states the language the verified contract expects; it never changes ui-preferences or
+the operating-system language. The caller must launch a product whose resolved language matches
+that request. StartupLayout can select en-US; its contract then requires an explicit English
+projection for every human-facing name and status it asserts, and reports
+startup_layout.localization_missing as Blocked when coverage is incomplete. Other scenarios
+currently reject en-US before dispatch instead of silently checking Chinese text. The 35 migrated
+name entries, four composite native descendants, and dynamic accessible rows are not all verified
+under a real English driver, so an en-US contract run is not a claim of complete English UIA
+support. AutomationId, machine error codes, fixture filenames and user-entered taxonomy values do
+not follow UiLanguage.
 
 Two registry entries (Conflict, Library) import scenarios/TraceFold.UiAcceptance.Aggregate.psm1 and
 fall back to the copy one directory up. The package check reads the same two candidates in the same

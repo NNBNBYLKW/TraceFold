@@ -167,6 +167,32 @@ public sealed class ConflictDetectionServiceTests
     }
 
     [Fact]
+    public async Task Detector_rescans_when_registered_candidates_become_stale()
+    {
+        RegisteredConflictCandidate registered = Registered(
+            "same.jpg",
+            HashA,
+            ConflictReason.Name | ConflictReason.Content);
+        var catalog = new RecordingConflictStore
+        {
+            Registered = [registered],
+            RejectReplaceCallCount = 1
+        };
+        var service = new ConflictDetectionService(
+            catalog,
+            new SnapshotStorage(File("same.jpg", HashA)));
+
+        ConflictCaseRecord? result = await service.DetectAsync(
+            Preparation("same.jpg", HashA),
+            Folders,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result);
+        Assert.Equal(2, catalog.FindCallCount);
+        Assert.Equal(2, catalog.ReplaceCallCount);
+    }
+
+    [Fact]
     public async Task Detector_records_lowercase_format_and_proven_video_duration()
     {
         var catalog = new RecordingConflictStore
@@ -275,6 +301,45 @@ public sealed class ConflictDetectionServiceTests
     }
 
     [Fact]
+    public async Task Revalidation_reports_unknown_lifecycle_before_claiming_version_change()
+    {
+        RegisteredConflictCandidate registered = Registered(
+            "same.jpg",
+            HashB,
+            ConflictReason.Name,
+            metadataVersion: 3,
+            lifecycleVersion: null);
+        var catalog = new RecordingConflictStore
+        {
+            Registered = [registered]
+        };
+        var storage = new SnapshotStorage(File("same.jpg", HashB));
+        var service = new ConflictDetectionService(catalog, storage);
+        IngestPreparation original = Preparation("same.jpg", HashA);
+        ConflictCaseRecord conflict = (await service.DetectAsync(
+            original,
+            Folders,
+            TestContext.Current.CancellationToken))!;
+        catalog.Registered =
+        [
+            registered with
+            {
+                AssetMetadataVersion = 4,
+                AssetLifecycleVersion = null
+            }
+        ];
+
+        ConflictRevalidationResult result = await service.RevalidateAsync(
+            conflict,
+            original,
+            Folders,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsValid);
+        Assert.Equal("conflict.asset_lifecycle_unknown", result.ErrorCode);
+    }
+
+    [Fact]
     public async Task Revalidation_ignores_inbox_metadata_version_changes()
     {
         RegisteredConflictCandidate registered = Registered(
@@ -338,7 +403,8 @@ public sealed class ConflictDetectionServiceTests
         string filename,
         string storedHash,
         ConflictReason reason,
-        long metadataVersion = 1) =>
+        long metadataVersion = 1,
+        long? lifecycleVersion = 5) =>
         new(
             Guid.NewGuid(),
             metadataVersion,
@@ -353,7 +419,8 @@ public sealed class ConflictDetectionServiceTests
             3,
             storedHash,
             reason,
-            new ConflictMetadataSnapshot(null, [], null, []));
+            new ConflictMetadataSnapshot(null, [], null, []),
+            lifecycleVersion);
 
     private static LibraryFileSnapshot File(string filename, string hash) =>
         new(
@@ -370,12 +437,19 @@ public sealed class ConflictDetectionServiceTests
 
         public int ReplaceCallCount { get; private set; }
 
+        public int FindCallCount { get; private set; }
+
+        public int? RejectReplaceCallCount { get; set; }
+
         public Task<IReadOnlyList<RegisteredConflictCandidate>>
             FindRegisteredCandidatesAsync(
                 string targetFilename,
                 string sha256,
-                CancellationToken cancellationToken) =>
-            Task.FromResult(Registered);
+                CancellationToken cancellationToken)
+        {
+            FindCallCount++;
+            return Task.FromResult(Registered);
+        }
 
         public Task<ConflictCaseRecord> ReplaceOpenAsync(
             Guid inboxItemId,
@@ -384,6 +458,12 @@ public sealed class ConflictDetectionServiceTests
             CancellationToken cancellationToken)
         {
             ReplaceCallCount++;
+            if (ReplaceCallCount == RejectReplaceCallCount)
+            {
+                return Task.FromException<ConflictCaseRecord>(
+                    new ConflictCandidatesChangedException());
+            }
+
             return Task.FromResult(new ConflictCaseRecord(
                 Guid.NewGuid(),
                 inboxItemId,

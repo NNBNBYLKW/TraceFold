@@ -1,0 +1,64 @@
+:root{font-family:"Segoe UI",sans-serif;color:#1c262c;background:#eef2f4;font-size:15px}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;justify-content:space-between;gap:20px;padding:16px 22px;background:#173e48;color:#fff}
+header div{display:flex;flex-direction:column;gap:4px}
+header span{opacity:.8}
+main{max-width:1120px;margin:0 auto;padding:18px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid #cbd6da;border-radius:8px;padding:14px}
+.card h2{margin:0 0 10px;font-size:1.12rem}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.inputs h2,.inputs .hint{grid-column:1/-1}
+label{display:grid;gap:6px;font-weight:600}
+.file-field{display:grid;gap:6px;font-weight:600}
+.file-picker-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:38px}
+.file-choice{font-weight:400;color:#314b54;overflow-wrap:anywhere}
+.file-choice[data-state=loaded]{color:#18543f}
+.source-selection-state{font-weight:400;color:#536b73;overflow-wrap:anywhere}
+.source-selection-state[data-state=candidate]{color:#815500}
+.source-selection-state[data-state=failed]{color:#8a2d2d}
+.source-selection-state[data-state=loaded]{color:#18543f}
+input,select,textarea,button{font:inherit}
+input,select,textarea{border:1px solid #8da1a9;border-radius:4px;padding:7px;background:#fff;color:inherit}
+input[type=file]{padding:5px}
+button{border:1px solid #326575;border-radius:4px;padding:7px 11px;background:#246475;color:#fff;cursor:pointer}
+button.secondary{background:#fff;color:#244751}
+button:disabled{opacity:.5;cursor:default}
+audio{width:100%}
+.current-segment{padding:9px 11px;border-radius:5px;background:#f3f6f7;color:#314b54;white-space:pre-wrap}
+.current-segment[data-state=active]{background:#e8f4f0;color:#18543f}
+.current-segment[data-state=empty-text],.current-segment[data-state=gap]{background:#f4f2ea;color:#625a3c}
+#audio-state[data-state=waiting],#audio-state[data-state=verifying]{color:#815500;font-weight:600}
+#audio-state[data-state=verified]{color:#18543f;font-weight:600}
+#audio-state[data-state=mismatch],#audio-state[data-state=unavailable]{color:#8a2d2d;font-weight:600}
+.playback-locate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.playback-locate span{color:#536b73;overflow-wrap:anywhere}
+.playback-locate span[data-state=active]{color:#18543f}
+.playback-locate span[data-state=gap]{color:#815500}
+.playback-locate span[data-state=failed]{color:#8a2d2d}
+.keyword-nav{display:grid;grid-template-columns:minmax(220px,1fr) auto auto;gap:10px;align-items:end;margin:12px 0}
+.keyword-state{padding:8px 10px;border-left:4px solid #72878f;background:#f6f8f9}
+.keyword-state[data-state=matched]{border-color:#2c784f;background:#eef8f1}
+.keyword-state[data-state=not-found],.keyword-state[data-state=failed]{border-color:#b23b3b;background:#fff0f0}
+.keyword-state[data-state=boundary]{border-color:#a66a00;background:#fff8e8}
+.hint{color:#52666e;font-size:.92rem}
+#status{padding:8px;border-left:4px solid #72878f;background:#f6f8f9}
+#status[data-state=dirty]{border-color:#a66a00;background:#fff8e8}
+#status[data-state=ready]{border-color:#326575;background:#eef7fa}
+#status[data-state=passed]{border-color:#2c784f;background:#eef8f1}
+#status[data-state=failed]{border-color:#b23b3b;background:#fff0f0}
+.segments{display:grid;gap:10px}
+.segment{border:1px solid #d2dcdf;border-radius:6px;padding:9px}
+.segment[data-keyword-match=current]{border-color:#2c784f;box-shadow:0 0 0 2px #cce8d8}
+.segment-header{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:7px}
+.seek{background:#e8f1f4;color:#173e48;border-color:#9eb6be}
+.segment-original{margin:0 0 8px;padding:8px 10px;border-left:3px solid #8aa1aa;background:#f5f8f9}
+.segment-original pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.segment-original-empty{margin:0;color:#596e76;font-style:italic}
+.segment-restore:not(:disabled){border-color:#a66a00;color:#815500}
+.segment-restore-undo:not(:disabled){border-color:#6d7184;color:#454958}
+.segment textarea{width:100%;min-height:78px;resize:vertical;line-height:1.45}
+.outputs{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+.outputs h2{width:100%}
+.outputs p{flex-basis:100%}
+@media (max-width:720px){.inputs,.keyword-nav{grid-template-columns:1fr}header{flex-direction:column}}

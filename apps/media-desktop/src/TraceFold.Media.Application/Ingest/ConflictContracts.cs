@@ -1,4 +1,5 @@
 using TraceFold.Media.Application.Intake;
+using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Application.Preview;
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Domain.Ingest;
@@ -23,7 +24,8 @@ public sealed record ConflictTechnicalMetadata(
     string Format,
     int? PixelWidth,
     int? PixelHeight,
-    TimeSpan? Duration);
+    TimeSpan? Duration,
+    AudioTechnicalMetadata? Audio = null);
 
 public sealed record RegisteredConflictCandidate(
     Guid AssetId,
@@ -35,7 +37,8 @@ public sealed record RegisteredConflictCandidate(
     long StoredSize,
     string StoredSha256,
     ConflictReason DatabaseReason,
-    ConflictMetadataSnapshot Metadata);
+    ConflictMetadataSnapshot Metadata,
+    long? AssetLifecycleVersion = null);
 
 public sealed record ConflictMatchRecord(
     Guid Id,
@@ -51,7 +54,8 @@ public sealed record ConflictMatchRecord(
     DateTimeOffset LastWriteTimeUtc,
     string Sha256,
     ConflictMetadataSnapshot Metadata,
-    ConflictTechnicalMetadata Technical);
+    ConflictTechnicalMetadata Technical,
+    long? AssetLifecycleVersion = null);
 
 public sealed record ConflictCaseRecord(
     Guid Id,
@@ -62,6 +66,16 @@ public sealed record ConflictCaseRecord(
     Guid? SelectedMatchId,
     string? InvalidationReason,
     IReadOnlyList<ConflictMatchRecord> Matches);
+
+public sealed class ConflictCandidatesChangedException : InvalidOperationException
+{
+    public const string ErrorCode = "conflict.candidates_changed";
+
+    public ConflictCandidatesChangedException()
+        : base(ErrorCode)
+    {
+    }
+}
 
 public sealed record ConflictMediaDto(
     Guid Id,
@@ -77,7 +91,8 @@ public sealed record ConflictMediaDto(
     ConflictReason Reason,
     ConflictMetadataSnapshot Metadata,
     ConflictTechnicalMetadata Technical,
-    PreviewDescriptor? Preview);
+    PreviewDescriptor? Preview,
+    long? AssetLifecycleVersion = null);
 
 public sealed record ConflictCaseDto(
     Guid Id,

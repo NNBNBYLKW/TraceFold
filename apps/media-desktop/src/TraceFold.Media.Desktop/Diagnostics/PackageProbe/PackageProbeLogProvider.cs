@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TraceFold.Media.Application.LibraryLifecycle;
 
 namespace TraceFold.Media.Desktop.Diagnostics;
 
@@ -38,10 +39,18 @@ internal sealed class PackageProbeLogProvider : ILoggerProvider
 
             try
             {
+                string lifecycle = exception is
+                    LibraryLifecycleServiceException lifecycleError
+                        ? "; lifecycleCode=" + lifecycleError.Code
+                            + "; lifecyclePhase=" + lifecycleError.Phase
+                            + "; commitKnowledge="
+                            + lifecycleError.CommitKnowledge
+                        : string.Empty;
                 PackageProbeTrace.Write("log category=" + category
                     + "; level=" + logLevel
                     + "; event=" + eventId.Id
-                    + "; message=" + formatter(state, exception));
+                    + "; message=" + formatter(state, exception)
+                    + lifecycle);
                 PackageProbeTrace.WriteException("log", exception);
             }
             catch (Exception error)

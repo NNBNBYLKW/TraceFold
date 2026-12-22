@@ -3,6 +3,7 @@ using TraceFold.Media.Application.Library;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Domain.Metadata;
+using TraceFold.Media.Infrastructure.Filesystem;
 using TraceFold.Media.Infrastructure.Persistence;
 using TraceFold.Media.Infrastructure.Tests.Support;
 using Xunit;
@@ -121,7 +122,9 @@ public sealed class MetadataPersistenceTests
                  '2026-08-22T10:00:00+00:00', '2026-08-22T10:00:00+00:00')
             """);
         var library = new LibraryQueryService(
-            new EfLibraryQueryStore(database.CreateContextFactory()));
+            new EfLibraryQueryStore(database.CreateContextFactory()),
+            new EfDirectorySettingsStore(database.CreateContextFactory()),
+            new LocalLibraryAvailabilityProbe());
 
         IReadOnlyList<LibraryAssetDto> result = await library.SearchAsync(
             LibraryQuery.Create(

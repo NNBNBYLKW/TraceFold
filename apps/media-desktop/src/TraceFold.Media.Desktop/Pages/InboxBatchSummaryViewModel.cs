@@ -1,13 +1,18 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml;
 using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Intake;
+using TraceFold.Media.Desktop.Localization;
 
 namespace TraceFold.Media.Desktop.Pages;
 
 public sealed partial class InboxBatchSummaryViewModel(
-    IInboxBatchSummaryService summaryService) : ObservableObject
+    IInboxBatchSummaryService summaryService,
+    IUiStringProvider strings) : ObservableObject
 {
+    private readonly IUiStringProvider _strings = strings;
+
     [ObservableProperty]
     public partial bool IsVisible { get; private set; }
 
@@ -85,11 +90,19 @@ public sealed partial class InboxBatchSummaryViewModel(
             selection,
             cancellationToken);
         SelectedCount = summary.SelectedCount;
-        MediaCountText = $"图片 {summary.ImageCount} · 视频 {summary.VideoCount}";
-        StateCountText =
-            $"可入库 {summary.ReadyCount} · 需处理 {summary.RequiresProcessingCount} "
-            + $"· 冲突 {summary.ConflictCount} · 恢复受阻 {summary.RecoveryBlockedCount} "
-            + $"· 其他 {summary.OtherCount}";
+        MediaCountText = string.Format(
+            CultureInfo.CurrentCulture,
+            _strings.Get(UiTextKey.InboxBatchMediaCountFormat),
+            summary.ImageCount,
+            summary.VideoCount);
+        StateCountText = string.Format(
+            CultureInfo.CurrentCulture,
+            _strings.Get(UiTextKey.InboxBatchStateSummaryFormat),
+            summary.ReadyCount,
+            summary.RequiresProcessingCount,
+            summary.ConflictCount,
+            summary.RecoveryBlockedCount,
+            summary.OtherCount);
         CanEditMetadata = summary.CanEditMetadata;
         CanStartProcessing = summary.CanStartProcessing;
         CanPreviewIngest = summary.CanPreviewIngest;
@@ -125,7 +138,7 @@ public sealed partial class InboxBatchSummaryViewModel(
         CompletedItems = 0;
         TotalItems = totalItems;
         ProgressPercent = 0;
-        CurrentItemText = "准备开始批量入库。";
+        CurrentItemText = _strings.Get(UiTextKey.InboxBatchPreparing);
         CanStopAfterCurrent = true;
         IngestProgressVisibility = Visibility.Visible;
         FinalResultVisibility = Visibility.Collapsed;
@@ -140,8 +153,12 @@ public sealed partial class InboxBatchSummaryViewModel(
             CompletedItems * 100d / TotalItems,
             0,
             100);
-        CurrentItemText =
-            $"正在处理 {progress.CurrentPosition}/{TotalItems}：{progress.SafeName}";
+        CurrentItemText = string.Format(
+            CultureInfo.CurrentCulture,
+            _strings.Get(UiTextKey.InboxBatchProcessingItemFormat),
+            progress.CurrentPosition,
+            TotalItems,
+            progress.SafeName);
     }
 
     public void Complete(BatchIngestResult result)

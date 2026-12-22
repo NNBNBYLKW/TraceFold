@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Desktop.Localization;
+using TraceFold.Media.Desktop.Services;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
@@ -10,29 +13,36 @@ public sealed partial class LibraryNamingDraftViewModel : ObservableObject
 {
     private readonly INamingPresetService _presets;
     private readonly ILibraryBatchPreviewService _preview;
+    private readonly IUiStringProvider _strings;
     private readonly LibraryBatchEditorDto _editor;
     private readonly Func<BatchMetadataDraft?>? _metadataProvider;
     private readonly Func<IReadOnlyList<TaxonomyTermDto>>?
         _existingTermsProvider;
+    private readonly IUiWriteGate? _uiWrites;
     private readonly Guid _dialogId;
     private int _nextAutomationIndex = 1;
 
     public LibraryNamingDraftViewModel(
         INamingPresetService presets,
         ILibraryBatchPreviewService preview,
+        IUiStringProvider strings,
         LibraryBatchEditorDto editor,
         Func<BatchMetadataDraft?>? metadataProvider = null,
         Guid? dialogId = null,
-        Func<IReadOnlyList<TaxonomyTermDto>>? existingTermsProvider = null)
+        Func<IReadOnlyList<TaxonomyTermDto>>? existingTermsProvider = null,
+        IUiWriteGate? uiWrites = null)
     {
         ArgumentNullException.ThrowIfNull(presets);
         ArgumentNullException.ThrowIfNull(preview);
+        ArgumentNullException.ThrowIfNull(strings);
         ArgumentNullException.ThrowIfNull(editor);
         _presets = presets;
         _preview = preview;
+        _strings = strings;
         _editor = editor;
         _metadataProvider = metadataProvider;
         _existingTermsProvider = existingTermsProvider;
+        _uiWrites = uiWrites;
         _dialogId = dialogId ?? Guid.NewGuid();
         if (_dialogId == Guid.Empty)
         {
@@ -122,7 +132,8 @@ public sealed partial class LibraryNamingDraftViewModel : ObservableObject
             _dialogId,
             _nextAutomationIndex++,
             Rules.Count + 1,
-            rule);
+            rule,
+            _strings);
         row.RuleChanged += OnRuleChanged;
         Rules.Add(row);
         SelectedRule = row;
@@ -311,13 +322,19 @@ public sealed partial class LibraryNamingDraftViewModel : ObservableObject
                     StringComparison.OrdinalIgnoreCase)
                     ? SelectedPreset.Id
                     : null;
-            NamingPresetSaveResult result = await _presets.SaveAsync(
-                new NamingPresetSaveRequest(
-                    id,
-                    name,
-                    definition,
-                    overwriteExisting),
-                cancellationToken);
+            NamingPresetSaveResult result;
+            await using (IMediaOperationLease? write =
+                _uiWrites?.Begin(cancellationToken))
+            {
+                result = await _presets.SaveAsync(
+                    new NamingPresetSaveRequest(
+                        id,
+                        name,
+                        definition,
+                        overwriteExisting),
+                    cancellationToken);
+            }
+
             PresetErrorCode = result.ErrorCode;
             RequiresPresetOverwrite =
                 result.ErrorCode == "naming.preset.name_conflict";
@@ -349,9 +366,15 @@ public sealed partial class LibraryNamingDraftViewModel : ObservableObject
         IsPresetBusy = true;
         try
         {
-            NamingPresetDeleteResult result = await _presets.DeleteAsync(
-                selected.Id,
-                cancellationToken);
+            NamingPresetDeleteResult result;
+            await using (IMediaOperationLease? write =
+                _uiWrites?.Begin(cancellationToken))
+            {
+                result = await _presets.DeleteAsync(
+                    selected.Id,
+                    cancellationToken);
+            }
+
             PresetErrorCode = result.ErrorCode;
             if (result.Succeeded)
             {

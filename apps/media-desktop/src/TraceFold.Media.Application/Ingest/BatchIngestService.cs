@@ -19,7 +19,8 @@ public sealed class BatchIngestService(
             selection, cancellationToken);
         Dictionary<Guid, InboxSelectionItemDto> byId = current
             .GroupBy(item => item.InboxItemId)
-            .ToDictionary(group => group.Key, group => group.First());
+            .Where(group => group.Count() == 1)
+            .ToDictionary(group => group.Key, group => group.Single());
         return new BatchIngestPreviewDto(selection
             .OrderBy(entry => entry.Ordinal)
             .Select(entry =>
@@ -179,6 +180,9 @@ public sealed class BatchIngestService(
         InboxSelectionItemDto? current)
     {
         if (current is null
+            || entry.InboxItemId == Guid.Empty
+            || current.InboxItemId != entry.InboxItemId
+            || current.Ordinal != entry.Ordinal
             || current.MetadataVersion != entry.ExpectedMetadataVersion)
         {
             return BatchIngestPreviewCategory.ChangedOrInvalid;

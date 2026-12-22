@@ -1,5 +1,6 @@
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Library;
+using TraceFold.Media.Application.LibraryLifecycle;
 using TraceFold.Media.Domain.Metadata;
 using TraceFold.Media.Infrastructure.Persistence;
 using TraceFold.Media.Infrastructure.Tests.Support;
@@ -229,6 +230,219 @@ public sealed class LibraryQueryPersistenceTests
             query,
             TestContext.Current.CancellationToken));
         Assert.Equal(target, result.Id);
+    }
+
+    [Fact]
+    public async Task Comic_media_filter_queries_persisted_comic_assets()
+    {
+        await using TestMediaDatabase database =
+            await TestMediaDatabase.CreateAsync();
+        await database.MigrateAsync();
+        Guid comicId = await database.SeedFormalAssetAsync(
+            "book.cbz",
+            "Book",
+            metadataVersion: 0,
+            mediaKind: MediaKind.Comic);
+        await database.SeedFormalAssetAsync(
+            "cover.jpg",
+            "Cover",
+            metadataVersion: 0,
+            mediaKind: MediaKind.Image);
+        var store = new EfLibraryQueryStore(database.CreateContextFactory());
+
+        LibraryAssetDto result = Assert.Single(await store.SearchAsync(
+            LibraryQuery.Create(
+                null,
+                LibraryMediaFilter.Comic,
+                [],
+                null,
+                [],
+                false,
+                false,
+                false,
+                LibraryDisplayNameFilter.All,
+                LibrarySortField.DisplayName,
+                LibrarySortDirection.Ascending),
+            TestContext.Current.CancellationToken));
+
+        Assert.Equal(comicId, result.Id);
+        Assert.Equal(MediaKind.Comic, result.MediaKind);
+    }
+
+    [Fact]
+    public async Task Audio_media_filter_queries_persisted_audio_assets()
+    {
+        await using TestMediaDatabase database =
+            await TestMediaDatabase.CreateAsync();
+        await database.MigrateAsync();
+        Guid audioId = await database.SeedFormalAssetAsync(
+            "track.mp3",
+            "Track",
+            metadataVersion: 0,
+            mediaKind: MediaKind.Audio);
+        await database.SeedFormalAssetAsync(
+            "cover.jpg",
+            "Cover",
+            metadataVersion: 0,
+            mediaKind: MediaKind.Image);
+        var store = new EfLibraryQueryStore(database.CreateContextFactory());
+
+        LibraryAssetDto result = Assert.Single(await store.SearchAsync(
+            LibraryQuery.Create(
+                null,
+                LibraryMediaFilter.Audio,
+                [],
+                null,
+                [],
+                false,
+                false,
+                false,
+                LibraryDisplayNameFilter.All,
+                LibrarySortField.DisplayName,
+                LibrarySortDirection.Ascending),
+            TestContext.Current.CancellationToken));
+
+        Assert.Equal(audioId, result.Id);
+        Assert.Equal(MediaKind.Audio, result.MediaKind);
+    }
+
+    [Fact]
+    public async Task Explicit_lifecycle_filter_projects_real_state_and_version()
+    {
+        await using TestMediaDatabase database =
+            await TestMediaDatabase.CreateAsync();
+        await database.MigrateAsync();
+        Guid archived = await database.SeedFormalAssetAsync(
+            "archived.jpg",
+            "Archived",
+            metadataVersion: 3);
+        Guid removed = await database.SeedFormalAssetAsync(
+            "removed.jpg",
+            "Removed",
+            metadataVersion: 4);
+        Guid active = await database.SeedFormalAssetAsync(
+            "active.jpg",
+            "Active",
+            metadataVersion: 5);
+        await SetLifecycleAsync(
+            database,
+            archived,
+            LibraryLifecycleState.Archived,
+            2);
+        await SetLifecycleAsync(
+            database,
+            removed,
+            LibraryLifecycleState.Removed,
+            3);
+        var store = new EfLibraryQueryStore(
+            database.CreateContextFactory());
+
+        IReadOnlyList<LibraryAssetDto> defaults = await store.SearchAsync(
+            LibraryQuery.Default,
+            TestContext.Current.CancellationToken);
+        IReadOnlyList<LibraryAssetDto> archivedRows =
+            await store.SearchAsync(
+                LifecycleQuery(LibraryLifecycleState.Archived),
+                TestContext.Current.CancellationToken);
+        IReadOnlyList<LibraryAssetDto> removedRows =
+            await store.SearchAsync(
+                LifecycleQuery(LibraryLifecycleState.Removed),
+                TestContext.Current.CancellationToken);
+
+        LibraryAssetDto activeRow = Assert.Single(
+            defaults,
+            row => row.Id == active);
+        Assert.Equal(LibraryLifecycleState.Active, activeRow.LifecycleState);
+        Assert.Equal(1, activeRow.LifecycleVersion);
+        LibraryAssetDto archivedRow = Assert.Single(archivedRows);
+        Assert.Equal(archived, archivedRow.Id);
+        Assert.Equal(LibraryLifecycleState.Archived, archivedRow.LifecycleState);
+        Assert.Equal(2, archivedRow.LifecycleVersion);
+        LibraryAssetDto removedRow = Assert.Single(removedRows);
+        Assert.Equal(removed, removedRow.Id);
+        Assert.Equal(LibraryLifecycleState.Removed, removedRow.LifecycleState);
+        Assert.Equal(3, removedRow.LifecycleVersion);
+        Assert.DoesNotContain(defaults, row => row.Id == archived);
+        Assert.DoesNotContain(defaults, row => row.Id == removed);
+    }
+
+    [Fact]
+    public async Task Metadata_only_details_require_exact_non_active_state_and_version()
+    {
+        await using TestMediaDatabase database =
+            await TestMediaDatabase.CreateAsync();
+        await database.MigrateAsync();
+        Guid assetId = await database.SeedFormalAssetAsync(
+            "archived-details.jpg",
+            "Archived Details",
+            metadataVersion: 4);
+        await SetLifecycleAsync(
+            database,
+            assetId,
+            LibraryLifecycleState.Archived,
+            2);
+        var store = new EfLibraryQueryStore(
+            database.CreateContextFactory());
+        var request = new LibraryMetadataOnlyDetailsRequest(
+            assetId,
+            LibraryLifecycleState.Archived,
+            ExpectedLifecycleVersion: 2);
+
+        LibraryMetadataOnlyDetailsDto details = Assert.IsType<
+            LibraryMetadataOnlyDetailsDto>(
+                await store.GetMetadataOnlyDetailsAsync(
+                    request,
+                    TestContext.Current.CancellationToken));
+        Assert.Equal(assetId, details.AssetId);
+        Assert.Equal(
+            LibraryLifecycleState.Archived,
+            details.LifecycleState);
+        Assert.Equal(2, details.LifecycleVersion);
+        Assert.Equal(4, details.MetadataVersion);
+        Assert.Equal(4, details.Metadata.Version);
+        Assert.Null(await store.GetDetailsAsync(
+            assetId,
+            TestContext.Current.CancellationToken));
+        Assert.Null(await store.GetMetadataOnlyDetailsAsync(
+            request with
+            {
+                ExpectedLifecycleState = LibraryLifecycleState.Removed
+            },
+            TestContext.Current.CancellationToken));
+        Assert.Null(await store.GetMetadataOnlyDetailsAsync(
+            request with { ExpectedLifecycleVersion = 3 },
+            TestContext.Current.CancellationToken));
+    }
+
+    private static LibraryQuery LifecycleQuery(
+        LibraryLifecycleState state) =>
+        LibraryQuery.Create(
+            null,
+            LibraryMediaFilter.All,
+            [],
+            null,
+            [],
+            false,
+            false,
+            false,
+            LibraryDisplayNameFilter.All,
+            LibrarySortField.CreatedAt,
+            LibrarySortDirection.Descending,
+            state);
+
+    private static async Task SetLifecycleAsync(
+        TestMediaDatabase database,
+        Guid assetId,
+        LibraryLifecycleState state,
+        long version)
+    {
+        await database.ExecuteSqlAsync(
+            $"""
+            UPDATE media_assets
+            SET lifecycle_state = '{state.ToString().ToLowerInvariant()}',
+                lifecycle_version = {version}
+            WHERE id = '{assetId:D}'
+            """);
     }
 
     private static LibraryQuery CreateQuery(

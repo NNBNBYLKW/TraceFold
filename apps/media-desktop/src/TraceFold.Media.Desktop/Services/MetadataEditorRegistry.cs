@@ -12,6 +12,21 @@ public interface IMetadataEditorRegistry
     Task FlushAllAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// A dirty editor returned normally from the save service without persisting.
+/// Shutdown must treat this as an incomplete flush, not as a successful save.
+/// </summary>
+public sealed class MetadataFlushFailedException(string? errorCode)
+    : InvalidOperationException(
+        string.IsNullOrWhiteSpace(errorCode)
+            ? "metadata.save_failed"
+            : errorCode)
+{
+    public string ErrorCode { get; } = string.IsNullOrWhiteSpace(errorCode)
+        ? "metadata.save_failed"
+        : errorCode;
+}
+
 public sealed class MetadataEditorRegistry : IMetadataEditorRegistry
 {
     private readonly object _sync = new();

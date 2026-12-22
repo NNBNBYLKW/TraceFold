@@ -8,6 +8,8 @@ public sealed class InboxSelectionViewModel : ObservableObject
     private readonly List<InboxCardViewModel> _selected = [];
     private readonly List<InboxCardViewModel> _queryOrder = [];
 
+    internal long Revision { get; private set; }
+
     public IReadOnlyList<Guid> SelectedIds =>
         _selected.Select(item => item.Id).ToArray();
 
@@ -90,6 +92,7 @@ public sealed class InboxSelectionViewModel : ObservableObject
 
     private void NotifyDerivedProperties()
     {
+        Revision++;
         OnPropertyChanged(nameof(SelectedIds));
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(HasSelection));

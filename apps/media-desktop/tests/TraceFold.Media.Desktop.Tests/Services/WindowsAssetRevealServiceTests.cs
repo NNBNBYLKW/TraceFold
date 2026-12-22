@@ -53,12 +53,38 @@ public sealed class WindowsAssetRevealServiceTests
         Assert.Null(starter.StartInfo);
     }
 
+    [Fact]
+    public async Task Unsupported_preview_kind_does_not_start_explorer()
+    {
+        var starter = new RecordingProcessStarter();
+        var service = new WindowsAssetRevealService(
+            new UnsupportedPreviewResolver(),
+            starter);
+
+        AssetRevealResult result = await service.RevealAsync(
+            Guid.NewGuid(),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("asset.reveal_unsupported", result.ErrorCode);
+        Assert.Null(starter.StartInfo);
+    }
+
     private sealed class FixedPreviewResolver(PreviewDescriptor descriptor)
         : IMediaPreviewResolver
     {
         public Task<PreviewDescriptor> ResolveAsync(
             MetadataOwner owner,
             CancellationToken cancellationToken) => Task.FromResult(descriptor);
+    }
+
+    private sealed class UnsupportedPreviewResolver : IMediaPreviewResolver
+    {
+        public Task<PreviewDescriptor> ResolveAsync(
+            MetadataOwner owner,
+            CancellationToken cancellationToken) =>
+            Task.FromException<PreviewDescriptor>(
+                new PreviewUnsupportedException("preview.ebook_unsupported"));
     }
 
     private sealed class RecordingProcessStarter : IProcessStarter

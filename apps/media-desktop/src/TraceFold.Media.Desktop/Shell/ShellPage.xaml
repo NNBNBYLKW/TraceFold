@@ -1,13 +1,14 @@
 <Page
     x:Class="TraceFold.Media.Desktop.Shell.ShellPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TraceFold.Media.Desktop.Controls">
+    <Grid x:Uid="ShellPageTraceFoldShell"
         x:Name="ShellRoot"
         AutomationProperties.AutomationId="TraceFoldShell"
         AutomationProperties.Name="主导航工作区"
-        RowDefinitions="Auto,*">
-        <InfoBar
+        RowDefinitions="Auto,*,Auto">
+        <InfoBar x:Uid="ShellPageStartupInfoBar"
             x:Name="StartupInfoBar"
             Margin="12,12,12,0"
             AutomationProperties.AutomationId="StartupInfoBar"
@@ -25,27 +26,102 @@
             OpenPaneLength="{StaticResource TraceFoldNavigationOpenPaneWidth}"
             CompactPaneLength="{StaticResource TraceFoldNavigationCompactPaneWidth}"
             PaneDisplayMode="Left"
-            SelectionChanged="OnSelectionChanged">
+            ItemInvoked="OnItemInvoked">
+            <NavigationView.Header>
+                <Grid
+                    Margin="12,4,12,8"
+                    ColumnDefinitions="*,Auto"
+                    RowDefinitions="Auto,Auto,Auto"
+                    RowSpacing="4">
+                    <Grid
+                        Grid.ColumnSpan="2"
+                        ColumnDefinitions="*,Auto"
+                        MinWidth="0"
+                        AutomationProperties.AutomationId="ShellSpaceIdentity">
+                        <TextBlock
+                            x:Name="ShellSpaceIdentityName"
+                            MinWidth="0"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="ShellSpaceIdentityName"
+                            AutomationProperties.Name="{x:Bind SpaceIdentity.AccessibleName}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            MaxLines="1"
+                            Text="{x:Bind SpaceIdentity.DisplayName}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap"
+                            ToolTipService.ToolTip="{x:Bind SpaceIdentity.DisplayName}" />
+                        <TextBlock
+                            x:Name="ShellSpaceIdentityId"
+                            Grid.Column="1"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="ShellSpaceIdentityId"
+                            AutomationProperties.Name="{x:Bind SpaceIdentity.IdAccessibleName}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind SpaceIdentity.SpaceIdLabel}"
+                            TextWrapping="NoWrap"
+                            ToolTipService.ToolTip="{x:Bind SpaceIdentity.FullSpaceId}" />
+                    </Grid>
+                    <TextBox
+                        x:Uid="ShellGlobalSearchBox"
+                        x:Name="GlobalSearchBox"
+                        Grid.Row="1"
+                        AutomationProperties.AutomationId="ShellSearchBox"
+                        AutomationProperties.Name="搜索当前空间内容"
+                        PlaceholderText="搜索当前空间内容"
+                        Text="{x:Bind SearchViewModel.QueryText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        KeyDown="OnGlobalSearchKeyDown" />
+                    <Button
+                        x:Uid="ShellGlobalSearchSubmit"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Margin="8,0,0,0"
+                        AutomationProperties.AutomationId="ShellSearchSubmit"
+                        AutomationProperties.Name="提交全局搜索"
+                        Click="OnGlobalSearchClick"
+                        Content="搜索"
+                        IsEnabled="{x:Bind SearchViewModel.CanSubmit, Mode=OneWay}" />
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.ColumnSpan="2"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind SearchViewModel.StatusMessage, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind SearchViewModel.ShellStatusVisibility, Mode=OneWay}" />
+                </Grid>
+            </NavigationView.Header>
             <NavigationView.MenuItems>
-                <NavigationViewItem
+                <NavigationViewItem x:Uid="ShellPageNavInbox"
                     AutomationProperties.AutomationId="NavInbox"
                     AutomationProperties.Name="待入库导航"
                     Content="待入库"
                     Icon="Folder"
                     Tag="inbox" />
-                <NavigationViewItem
+                <NavigationViewItem x:Uid="ShellPageNavLibrary"
                     AutomationProperties.AutomationId="NavLibrary"
                     AutomationProperties.Name="正式文件库导航"
                     Content="正式文件库"
                     Icon="Library"
                     Tag="library" />
-                <NavigationViewItem
+                <NavigationViewItem x:Uid="ShellPageNavSearch"
+                    AutomationProperties.AutomationId="NavSearch"
+                    AutomationProperties.Name="统一搜索导航"
+                    Content="搜索"
+                    Icon="Find"
+                    Tag="search" />
+                <NavigationViewItem x:Uid="ShellPageNavActivity"
+                    AutomationProperties.AutomationId="NavActivity"
+                    AutomationProperties.Name="当前活动导航"
+                    Content="当前活动"
+                    Icon="Clock"
+                    Tag="activity" />
+                <NavigationViewItem x:Uid="ShellPageNavTaxonomy"
                     AutomationProperties.AutomationId="NavTaxonomy"
                     AutomationProperties.Name="词表管理导航"
                     Content="词表管理"
                     Icon="Bullets"
                     Tag="taxonomy" />
-                <NavigationViewItem
+                <NavigationViewItem x:Uid="ShellPageNavSettings"
                     AutomationProperties.AutomationId="NavSettings"
                     AutomationProperties.Name="设置导航"
                     Content="设置"
@@ -55,5 +131,11 @@
 
             <Frame x:Name="ContentFrame" />
         </NavigationView>
+
+        <controls:MiniPlayerControl
+            x:Name="MiniPlayer"
+            Grid.Row="2"
+            ViewModel="{x:Bind Audio, Mode=OneWay}"
+            Visibility="{x:Bind Audio.PlayerVisibility, Mode=OneWay}" />
     </Grid>
 </Page>

@@ -1,6 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using TraceFold.Media.Application.Backup;
+using TraceFold.Media.Application.Comics;
 using TraceFold.Media.Application.Ingest;
+using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Application.Processing;
 using TraceFold.Media.Application.Settings;
+using TraceFold.Media.Application.Spaces;
 using TraceFold.Media.Application.Storage;
 using TraceFold.Media.Domain.Ingest;
 using Xunit;
@@ -33,6 +38,230 @@ public sealed class IngestRecoveryServiceTests
         Assert.Equal(firstAssetId, fixture.Store.Saved.AssetId);
         Assert.Equal(1, fixture.Store.AssetCommitCount);
         Assert.Equal(1, fixture.Cleanup.Calls);
+    }
+
+    [Fact]
+    public async Task File_committed_audio_recovery_reprobes_and_passes_metadata_to_asset_commit()
+    {
+        string targetFilename =
+            Guid.NewGuid().ToString("N") + ".mp3";
+        IngestOperationRecord operation =
+            Operation(IngestOperationStage.FileCommitted) with
+            {
+                TargetFilename = targetFilename
+            };
+        AudioTechnicalMetadata metadata = new(
+            null,
+            null,
+            new AudioTagMetadata(
+                "Recovered artist",
+                AudioMetadataOrigin.FfprobeStreamTags),
+            null,
+            null,
+            null,
+            TimeSpan.FromSeconds(2),
+            128_000,
+            "flac",
+            44_100,
+            1);
+        var tool = new ProbeTool(
+            new MediaProbeResult(
+                TimeSpan.FromSeconds(2),
+                [new MediaStreamInfo(
+                    "audio",
+                    TimeSpan.FromSeconds(2))],
+                metadata));
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(target: FileIdentityKind.ExpectedNew),
+            tool);
+        fixture.Store.Candidate = new IngestCandidate(
+            operation.InboxItemId,
+            TraceFold.Media.Domain.Inbox.InboxItemState.Ingesting,
+            TraceFold.Media.Application.Intake.MediaKind.Audio,
+            targetFilename,
+            null,
+            [],
+            TraceFold.Media.Domain.Metadata.MetadataSelection.Create(
+                null,
+                [],
+                null,
+                []),
+            0);
+
+        await fixture.Service.ReconcileAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, fixture.Store.AssetCommitCount);
+        Assert.Equal(1, fixture.Store.AudioMetadataCommitCount);
+        Assert.Same(metadata, fixture.Store.AudioMetadata);
+        Assert.Equal(
+            Path.Combine(Folders.LibraryDirectory, targetFilename),
+            Assert.Single(tool.ProbedPaths));
+    }
+
+    [Theory]
+    [InlineData("before-false")]
+    [InlineData("after-false")]
+    [InlineData("probe-failure-after-false")]
+    public async Task File_committed_audio_identity_failure_blocks_recovery_commit(
+        string failureMode)
+    {
+        string targetFilename =
+            Guid.NewGuid().ToString("N") + ".mp3";
+        IngestOperationRecord operation =
+            Operation(IngestOperationStage.FileCommitted) with
+            {
+                TargetFilename = targetFilename
+            };
+        ProbeTool tool = new(
+            new MediaProbeResult(
+                TimeSpan.FromSeconds(2),
+                [new MediaStreamInfo(
+                    "audio",
+                    TimeSpan.FromSeconds(2))],
+                null));
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(target: FileIdentityKind.ExpectedNew),
+            tool);
+        fixture.Store.Candidate = new IngestCandidate(
+            operation.InboxItemId,
+            TraceFold.Media.Domain.Inbox.InboxItemState.Ingesting,
+            TraceFold.Media.Application.Intake.MediaKind.Audio,
+            targetFilename,
+            null,
+            [],
+            TraceFold.Media.Domain.Metadata.MetadataSelection.Create(
+                null,
+                [],
+                null,
+                []),
+            0);
+        if (failureMode == "before-false")
+        {
+            fixture.Storage.QueueVerify(false);
+        }
+        else
+        {
+            fixture.Storage.QueueVerify(true, false);
+            if (failureMode == "probe-failure-after-false")
+            {
+                tool.Failure = new MediaToolException(
+                    "processing.probe_failed",
+                    string.Empty);
+            }
+        }
+
+        await fixture.Service.ReconcileAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            IngestOperationStage.RecoveryBlocked,
+            fixture.Store.Saved.Stage);
+        Assert.Equal(0, fixture.Store.AssetCommitCount);
+        Assert.Equal(0, fixture.Store.AudioMetadataCommitCount);
+    }
+
+    [Fact]
+    public async Task File_committed_directory_uses_typed_commit_not_file_commit()
+    {
+        IngestOperationRecord operation = Operation(
+            IngestOperationStage.FileCommitted) with
+        {
+            ExpectedComicSourceManifest =
+                DirectoryManifest(),
+            ExpectedComicSourceStageOperationId =
+                Guid.NewGuid(),
+            ExpectedComicSourceStagingKind =
+                ComicSourceStagingKind.TemporaryWork
+        };
+        var targetIdentity = new ObservedFileIdentity(
+            FileIdentityKind.ExpectedNew,
+            Path.Combine(Folders.LibraryDirectory, operation.TargetFilename),
+            operation.SourceSize,
+            operation.SourceSha256);
+        var fixture = new RecoveryFixture(
+            operation,
+            new IngestStorageEvidence(
+                Identity(FileIdentityKind.ExpectedSource),
+                Identity(FileIdentityKind.ExpectedStaged),
+                targetIdentity,
+                Identity(FileIdentityKind.Absent)));
+
+        await fixture.Service.ReconcileAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, fixture.Store.AssetCommitCount);
+        Assert.Equal(1, fixture.Store.ComicCommitCount);
+        Assert.Equal(
+            IngestOperationStage.Completed,
+            fixture.Store.Saved.Stage);
+    }
+
+    [Fact]
+    public async Task Directory_before_target_commit_is_blocked_without_generic_resume()
+    {
+        ComicSourcePreCopyRegistration registration =
+            StageRegistration();
+        IngestOperationRecord operation = Operation(
+            IngestOperationStage.Staged) with
+        {
+            ExpectedComicSourceManifest =
+                registration.Manifest,
+            ExpectedComicSourceStageOperationId =
+                registration.StageOperationId,
+            ExpectedComicSourceStagingKind =
+                registration.StagingKind,
+            PreCopyRegistration =
+                registration
+        };
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(
+                source: FileIdentityKind.ExpectedSource,
+                staged: FileIdentityKind.ExpectedStaged,
+                target: FileIdentityKind.Absent));
+
+        await fixture.Service.ReconcileAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            IngestOperationStage.RecoveryBlocked,
+            fixture.Store.Saved.Stage);
+        Assert.Equal(
+            "recovery.directory_stage_capability_unavailable",
+            fixture.Store.Saved.ErrorCode);
+        Assert.Equal(0, fixture.Executor.ResumeCalls);
+    }
+
+    [Fact]
+    public async Task Directory_created_without_stage_identity_is_blocked()
+    {
+        IngestOperationRecord operation = Operation(
+            IngestOperationStage.Created) with
+        {
+            ExpectedComicSourceManifest =
+                DirectoryManifest()
+        };
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(
+                source: FileIdentityKind.ExpectedSource,
+                staged: FileIdentityKind.Absent,
+                target: FileIdentityKind.Absent));
+
+        await fixture.Service.ReconcileAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            IngestOperationStage.RecoveryBlocked,
+            fixture.Store.Saved.Stage);
+        Assert.Equal(
+            "recovery.directory_stage_identity_missing",
+            fixture.Store.Saved.ErrorCode);
+        Assert.Equal(0, fixture.Storage.InspectCount);
+        Assert.Equal(0, fixture.Executor.ResumeCalls);
     }
 
     [Fact]
@@ -107,6 +336,29 @@ public sealed class IngestRecoveryServiceTests
     }
 
     [Fact]
+    public async Task Reconcile_restore_marker_is_not_replayed()
+    {
+        IngestOperationRecord operation = Operation(
+            IngestOperationStage.Staged) with
+        {
+            ErrorCode = UserDataRestoreReconfirmationMarker.Ingest
+        };
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(
+                source: FileIdentityKind.ExpectedSource,
+                staged: FileIdentityKind.ExpectedStaged,
+                target: FileIdentityKind.Absent));
+
+        await fixture.Service.ReconcileAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(IngestOperationStage.Staged, fixture.Store.Saved.Stage);
+        Assert.Equal(0, fixture.Storage.InspectCount);
+        Assert.Equal(0, fixture.Executor.ResumeCalls);
+    }
+
+    [Fact]
     public async Task Retry_rechecks_blocked_evidence_before_resuming()
     {
         IngestOperationRecord operation = Operation(
@@ -133,6 +385,36 @@ public sealed class IngestRecoveryServiceTests
     }
 
     [Fact]
+    public async Task Recheck_recovery_restore_marker_is_rejected_before_storage()
+    {
+        IngestOperationRecord operation = Operation(
+            IngestOperationStage.RecoveryBlocked) with
+        {
+            RecoveryBlockedFromStage = IngestOperationStage.Staged,
+            ErrorCode = UserDataRestoreReconfirmationMarker.Ingest
+        };
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(
+                source: FileIdentityKind.ExpectedSource,
+                staged: FileIdentityKind.ExpectedStaged,
+                target: FileIdentityKind.Absent));
+
+        RecoveryResult result = await fixture.Service.RetryAsync(
+            operation.InboxItemId,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(
+            UserDataRestoreReconfirmationMarker.RecoveryRetryRejected,
+            result.Message);
+        Assert.Equal(0, fixture.Storage.InspectCount);
+        Assert.Equal(0, fixture.Storage.MutationCount);
+        Assert.Equal(0, fixture.Executor.ResumeCalls);
+        Assert.Equal(0, fixture.Store.ResumeRecoveryCount);
+    }
+
+    [Fact]
     public async Task Manual_cleanup_retry_ignores_future_due_time_and_never_resumes_execution()
     {
         IngestOperationRecord operation = Operation(
@@ -155,11 +437,88 @@ public sealed class IngestRecoveryServiceTests
         Assert.Equal(0, fixture.Executor.ResumeCalls);
     }
 
+    [Fact]
+    public async Task Manual_cleanup_retry_reports_pending_result_with_reason()
+    {
+        IngestOperationRecord operation = Operation(
+            IngestOperationStage.CleanupPending);
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(target: FileIdentityKind.ExpectedNew));
+        fixture.Cleanup.Result =
+            new CleanupResult(false, "ingest.cleanup_source_changed");
+
+        RecoveryResult result = await fixture.Service.RetryCleanupAsync(
+            operation.InboxItemId,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(RecoveryResultKind.StillPending, result.Kind);
+        Assert.Equal("ingest.cleanup_source_changed", result.Message);
+        Assert.Equal(1, fixture.Store.ResetCleanupCount);
+        Assert.Equal(1, fixture.Cleanup.Calls);
+        Assert.Equal(
+            IngestOperationStage.CleanupPending,
+            fixture.Store.Get(operation.Id).Stage);
+    }
+
+    [Fact]
+    public async Task Manual_cleanup_retry_cancellation_is_not_reported_as_success()
+    {
+        IngestOperationRecord operation = Operation(
+            IngestOperationStage.CleanupPending);
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(target: FileIdentityKind.ExpectedNew));
+        fixture.Cleanup.Exception =
+            new OperationCanceledException("cancelled");
+
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => fixture.Service.RetryCleanupAsync(
+                operation.InboxItemId,
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(1, fixture.Store.ResetCleanupCount);
+        Assert.Equal(1, fixture.Cleanup.Calls);
+        Assert.Equal(
+            IngestOperationStage.CleanupPending,
+            fixture.Store.Get(operation.Id).Stage);
+    }
+
+    [Fact]
+    public async Task Cleanup_retry_restore_marker_is_rejected_before_work()
+    {
+        IngestOperationRecord operation = Operation(
+            IngestOperationStage.CleanupPending) with
+        {
+            CleanupAttemptCount = 5,
+            NextCleanupAttemptAtUtc = DateTimeOffset.UtcNow,
+            ErrorCode = UserDataRestoreReconfirmationMarker.Ingest
+        };
+        var fixture = new RecoveryFixture(
+            operation,
+            Evidence(target: FileIdentityKind.ExpectedNew));
+
+        RecoveryResult result = await fixture.Service.RetryCleanupAsync(
+            operation.InboxItemId,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(
+            UserDataRestoreReconfirmationMarker.RecoveryRetryRejected,
+            result.Message);
+        Assert.Equal(0, fixture.Store.ResetCleanupCount);
+        Assert.Equal(0, fixture.Cleanup.Calls);
+        Assert.Equal(0, fixture.Storage.InspectCount);
+        Assert.Equal(0, fixture.Executor.ResumeCalls);
+    }
+
     private static IngestRecoveryService CreateService(
         RecoveryStore store,
         RecoveryStorage storage,
         RecoveryExecutor executor,
-        RecoveryCleanup cleanup) =>
+        RecoveryCleanup cleanup,
+        IMediaTool? mediaTool = null) =>
         new(
             store,
             new FixedSettingsStore(),
@@ -167,13 +526,15 @@ public sealed class IngestRecoveryServiceTests
             executor,
             NullLogger<IngestRecoveryService>.Instance,
             cleanup,
-            store);
+            store,
+            mediaTool: mediaTool);
 
     private sealed class RecoveryFixture
     {
         public RecoveryFixture(
             IngestOperationRecord operation,
-            IngestStorageEvidence evidence)
+            IngestStorageEvidence evidence,
+            IMediaTool? mediaTool = null)
         {
             Store = new RecoveryStore([operation]);
             Storage = new RecoveryStorage(new Dictionary<Guid, IngestStorageEvidence>
@@ -182,7 +543,12 @@ public sealed class IngestRecoveryServiceTests
             });
             Executor = new RecoveryExecutor(Store);
             Cleanup = new RecoveryCleanup(Store);
-            Service = CreateService(Store, Storage, Executor, Cleanup);
+            Service = CreateService(
+                Store,
+                Storage,
+                Executor,
+                Cleanup,
+                mediaTool);
         }
 
         public RecoveryStore Store { get; }
@@ -200,9 +566,13 @@ public sealed class IngestRecoveryServiceTests
 
         public IngestOperationRecord Saved => Assert.Single(operations.Values);
         public int AssetCommitCount { get; private set; }
+        public int AudioMetadataCommitCount { get; private set; }
+        public AudioTechnicalMetadata? AudioMetadata { get; private set; }
+        public int ComicCommitCount { get; private set; }
         public int ResumeRecoveryCount { get; private set; }
         public bool DatabaseHasNewVersion { get; set; }
         public int ResetCleanupCount { get; private set; }
+        public IngestCandidate? Candidate { get; set; }
 
         public IngestOperationRecord Get(Guid operationId) => operations[operationId];
 
@@ -243,6 +613,38 @@ public sealed class IngestRecoveryServiceTests
 
             Guid assetId = Guid.NewGuid();
             AssetCommitCount++;
+            operations[operationId] = operation with
+            {
+                Stage = IngestOperationStage.DatabaseCommitted,
+                AssetId = assetId
+            };
+            return Task.FromResult(assetId);
+        }
+
+        public Task<Guid> CommitAssetWithAudioMetadataAsync(
+            Guid operationId,
+            CommittedFile committed,
+            AudioTechnicalMetadata? audioMetadata,
+            CancellationToken cancellationToken)
+        {
+            AudioMetadataCommitCount++;
+            AudioMetadata = audioMetadata;
+            return CommitAssetAsync(
+                operationId,
+                committed,
+                cancellationToken);
+        }
+
+        public Task<Guid> CommitComicSourceAsync(
+            Guid operationId,
+            CommittedComicSource committed,
+            CancellationToken cancellationToken)
+        {
+            IngestOperationRecord operation = operations[operationId];
+            if (operation.AssetId is Guid existing)
+                return Task.FromResult(existing);
+            Guid assetId = Guid.NewGuid();
+            ComicCommitCount++;
             operations[operationId] = operation with
             {
                 Stage = IngestOperationStage.DatabaseCommitted,
@@ -321,7 +723,13 @@ public sealed class IngestRecoveryServiceTests
                 AssetId = operations[operationId].AssetId ?? Guid.NewGuid()
             };
 
-        public Task<IngestCandidate?> LoadCandidateAsync(Guid inboxItemId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IngestCandidate?> LoadCandidateAsync(
+            Guid inboxItemId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(
+                Candidate?.InboxItemId == inboxItemId
+                    ? Candidate
+                    : null);
         public Task<IngestOperationRecord> CreateAsync(IngestPreparation preparation, IngestExecutionPlan plan, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task MarkStagedAsync(Guid operationId, StagedFile staged, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task MarkFileCommittedAsync(Guid operationId, CommittedFile committed, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -345,13 +753,27 @@ public sealed class IngestRecoveryServiceTests
         IReadOnlyDictionary<Guid, IngestStorageEvidence> evidence)
         : IControlledMediaStorage
     {
+        private readonly Queue<bool> _verifications = new();
+
         public int MutationCount { get; private set; }
+        public int InspectCount { get; private set; }
+
+        public void QueueVerify(params bool[] results)
+        {
+            foreach (bool result in results)
+            {
+                _verifications.Enqueue(result);
+            }
+        }
 
         public Task<IngestStorageEvidence> InspectOperationAsync(
             LibraryFolders folders,
             IngestOperationRecord operation,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(evidence[operation.Id]);
+            CancellationToken cancellationToken)
+        {
+            InspectCount++;
+            return Task.FromResult(evidence[operation.Id]);
+        }
 
         public Task RestoreBackupAsync(Guid operationId, LibraryFolders folders, LibraryFileSnapshot target, ReplacementBackup backup, CancellationToken cancellationToken)
         {
@@ -363,7 +785,13 @@ public sealed class IngestRecoveryServiceTests
         public Task<StagedFile> StageAsync(Guid operationId, LibraryFolders folders, string sourcePath, string expectedSha256, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CommittedFile> CommitAsync(Guid operationId, LibraryFolders folders, StagedFile staged, string targetFilename, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<SourceDeleteResult> DeleteSourceIfMatchesAsync(LibraryFolders folders, string sourcePath, long expectedSize, string expectedSha256, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> VerifyCommittedAsync(LibraryFolders folders, CommittedFile committed, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> VerifyCommittedAsync(
+            LibraryFolders folders,
+            CommittedFile committed,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(
+                _verifications.Count == 0
+                || _verifications.Dequeue());
         public Task CleanupTemporaryFilesAsync(Guid operationId, LibraryFolders folders, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
@@ -394,14 +822,27 @@ public sealed class IngestRecoveryServiceTests
     {
         public int Calls { get; private set; }
 
+        public CleanupResult Result { get; set; } = new(true, null);
+
+        public Exception? Exception { get; set; }
+
         public async Task<CleanupResult> CleanupAsync(
             IngestOperationRecord operation,
             LibraryFolders folders,
             CancellationToken cancellationToken)
         {
             Calls++;
-            await store.CompleteAsync(operation.Id, cancellationToken);
-            return new CleanupResult(true, null);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Exception is not null)
+            {
+                throw Exception;
+            }
+            if (Result.Completed)
+            {
+                await store.CompleteAsync(operation.Id, cancellationToken);
+            }
+
+            return Result;
         }
     }
 
@@ -451,4 +892,70 @@ public sealed class IngestRecoveryServiceTests
 
     private static ObservedFileIdentity Identity(FileIdentityKind kind) =>
         new(kind, null, null, null);
+
+    private static ComicSourceManifest DirectoryManifest()
+    {
+        string hash = new('A', 64);
+        return ComicSourceManifest.FromDirectory(
+            [new ComicDirectoryFile("1.png", 1, hash)],
+            [],
+            [
+                new ComicContentPage(
+                    ComicDirectoryIdentity.PageId("1.png", hash),
+                    "1.png",
+                    0,
+                    ComicImageFormat.Png,
+                    1,
+                    hash,
+                    1,
+                    1,
+                    null)
+            ]);
+    }
+
+    private static ComicSourcePreCopyRegistration
+        StageRegistration()
+    {
+        ComicSourceManifest manifest = DirectoryManifest();
+        return new ComicSourcePreCopyRegistration(
+            Guid.NewGuid(),
+            ComicSourceStagingKind.TemporaryWork,
+            @"C:\work\.tracefold-work-0123456789abcdef0123456789abcdef",
+            new RootIdentity(1, new string('1', 32)),
+            @"C:\work\.tracefold-work-0123456789abcdef0123456789abcdef\directory-payload",
+            new RootIdentity(2, new string('2', 32)),
+            manifest);
+    }
+
+    private sealed class ProbeTool(
+        MediaProbeResult result) : IMediaTool
+    {
+        public Exception? Failure { get; set; }
+
+        public List<string> ProbedPaths { get; } = [];
+
+        public Task<MediaToolAvailability> CheckAvailabilityAsync(
+            CancellationToken cancellationToken) =>
+            Task.FromResult(
+                new MediaToolAvailability(
+                    true,
+                    "fixture",
+                    null));
+
+        public Task<MediaProbeResult> ProbeAsync(
+            string trustedPath,
+            CancellationToken cancellationToken)
+        {
+            ProbedPaths.Add(trustedPath);
+            return Failure is not null
+                ? Task.FromException<MediaProbeResult>(Failure)
+                : Task.FromResult(result);
+        }
+
+        public Task<FfmpegResult> RunFfmpegAsync(
+            FfmpegRequest request,
+            IProgress<int> progress,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
 }

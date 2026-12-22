@@ -5,11 +5,11 @@
     xmlns:controls="using:TraceFold.Media.Desktop.Controls"
     xmlns:metadata="using:TraceFold.Media.Application.Metadata"
     xmlns:pages="using:TraceFold.Media.Desktop.Pages">
-    <Grid AutomationProperties.AutomationId="TaxonomyPageRoot" AutomationProperties.Name="词表管理工作区" Padding="20" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+    <Grid x:Uid="TaxonomyPageTaxonomyPageRoot" AutomationProperties.AutomationId="TaxonomyPageRoot" AutomationProperties.Name="词表管理工作区" Padding="20" RowDefinitions="Auto,Auto,*" RowSpacing="12">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
             <StackPanel Spacing="3">
-                <TextBlock Style="{ThemeResource TitleTextBlockStyle}" Text="词表管理" />
-                <TextBlock
+                <TextBlock x:Uid="TaxonomyPageTextBlock001" Style="{ThemeResource TitleTextBlockStyle}" Text="词表管理" />
+                <TextBlock x:Uid="TaxonomyPageTextBlock002"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="查找重复词条、核对引用，并安全地合并或清理未使用词条。"
                     TextWrapping="Wrap" />
@@ -19,11 +19,11 @@
                 Padding="10,5"
                 Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                 CornerRadius="12">
-                <TextBlock Text="只修改资料 · 不修改文件" />
+                <TextBlock x:Uid="TaxonomyPageTextBlock003" Text="只修改资料 · 不修改文件" />
             </Border>
         </Grid>
 
-        <InfoBar
+        <InfoBar x:Uid="TaxonomyPageTaxonomyUndoBanner"
             Grid.Row="1"
             AutomationProperties.AutomationId="TaxonomyUndoBanner"
             AutomationProperties.Name="最近一次词表维护可撤销提示"
@@ -33,7 +33,7 @@
             Severity="Informational"
             Title="词表已更新">
             <InfoBar.ActionButton>
-                <Button
+                <Button x:Uid="TaxonomyPageTaxonomyUndoButton"
                     AutomationProperties.AutomationId="TaxonomyUndoButton"
                     AutomationProperties.HelpText="没有可撤销的词表维护操作"
                     AutomationProperties.Name="撤销最近一次词表维护"
@@ -60,11 +60,11 @@
                 BorderThickness="1"
                 CornerRadius="8">
                 <Grid RowDefinitions="Auto,*" RowSpacing="8">
-                    <TextBlock
+                    <TextBlock x:Uid="TaxonomyPageTextBlock004"
                         Margin="8,6,8,2"
                         FontWeight="SemiBold"
                         Text="词表类型" />
-                    <ListView
+                    <ListView x:Uid="TaxonomyPageTaxonomyKindList"
                         x:Name="KindList"
                         Grid.Row="1"
                         AutomationProperties.AutomationId="TaxonomyKindList"
@@ -87,7 +87,7 @@
 
             <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                    <AutoSuggestBox
+                    <AutoSuggestBox x:Uid="TaxonomyPageTaxonomySearchBox"
                         x:Name="SearchBox"
                         AutomationProperties.AutomationId="TaxonomySearchBox"
                         AutomationProperties.Name="搜索当前词表名称"
@@ -95,13 +95,13 @@
                         QueryIcon="Find"
                         Text="{x:Bind ViewModel.SearchText, Mode=OneWay}"
                         TextChanged="OnSearchTextChanged" />
-                    <Button
+                    <Button x:Uid="TaxonomyPageTaxonomyRefreshButton"
                         Grid.Column="1"
                         AutomationProperties.AutomationId="TaxonomyRefreshButton"
                         AutomationProperties.Name="立即刷新词表"
                         Click="OnRefreshClicked"
                         Content="刷新" />
-                    <Button
+                    <Button x:Uid="TaxonomyPageTaxonomyInspectorOpenButton"
                         x:Name="TaxonomyInspectorOpenButton"
                         Grid.Column="2"
                         AutomationProperties.AutomationId="TaxonomyInspectorOpenButton"
@@ -114,18 +114,18 @@
                 </Grid>
 
                 <Grid Grid.Row="1" ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8">
-                    <ComboBox
+                    <ComboBox x:Uid="TaxonomyPageTaxonomyReferenceFilter"
                         x:Name="ReferenceFilterSelector"
                         AutomationProperties.AutomationId="TaxonomyReferenceFilter"
                         AutomationProperties.Name="按引用状态筛选词条"
                         Header="引用"
                         SelectedIndex="0"
                         SelectionChanged="OnReferenceFilterChanged">
-                        <ComboBoxItem Content="全部" Tag="All" />
-                        <ComboBoxItem Content="已引用" Tag="Referenced" />
-                        <ComboBoxItem Content="未使用" Tag="Unused" />
+                        <ComboBoxItem x:Uid="TaxonomyPageComboBoxItem005" Content="全部" Tag="All" />
+                        <ComboBoxItem x:Uid="TaxonomyPageComboBoxItem006" Content="已引用" Tag="Referenced" />
+                        <ComboBoxItem x:Uid="TaxonomyPageComboBoxItem007" Content="未使用" Tag="Unused" />
                     </ComboBox>
-                    <ComboBox
+                    <ComboBox x:Uid="TaxonomyPageTaxonomySortField"
                         x:Name="SortFieldSelector"
                         Grid.Column="1"
                         AutomationProperties.AutomationId="TaxonomySortField"
@@ -133,10 +133,10 @@
                         Header="排序"
                         SelectedIndex="0"
                         SelectionChanged="OnSortChanged">
-                        <ComboBoxItem Content="名称" Tag="DisplayName" />
-                        <ComboBoxItem Content="引用数量" Tag="ReferenceCount" />
+                        <ComboBoxItem x:Uid="TaxonomyPageComboBoxItem008" Content="名称" Tag="DisplayName" />
+                        <ComboBoxItem x:Uid="TaxonomyPageComboBoxItem009" Content="引用数量" Tag="ReferenceCount" />
                     </ComboBox>
-                    <ComboBox
+                    <ComboBox x:Uid="TaxonomyPageTaxonomySortDirection"
                         x:Name="SortDirectionSelector"
                         Grid.Column="2"
                         MinWidth="92"
@@ -145,10 +145,10 @@
                         Header="方向"
                         SelectedIndex="0"
                         SelectionChanged="OnSortChanged">
-                        <ComboBoxItem Content="升序" Tag="Ascending" />
-                        <ComboBoxItem Content="降序" Tag="Descending" />
+                        <ComboBoxItem x:Uid="TaxonomyPageComboBoxItem010" Content="升序" Tag="Ascending" />
+                        <ComboBoxItem x:Uid="TaxonomyPageComboBoxItem011" Content="降序" Tag="Descending" />
                     </ComboBox>
-                    <Button
+                    <Button x:Uid="TaxonomyPageTaxonomyCreateButton"
                         Grid.Column="3"
                         Margin="0,24,0,0"
                         VerticalAlignment="Top"
@@ -166,7 +166,7 @@
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1"
                     CornerRadius="8">
-                    <ListView
+                    <ListView x:Uid="TaxonomyPageTaxonomyTermList"
                         x:Name="TermList"
                         AutomationProperties.AutomationId="TaxonomyTermList"
                         AutomationProperties.Name="当前查询的词条列表"
@@ -201,7 +201,7 @@
                                         CornerRadius="10">
                                         <StackPanel Orientation="Horizontal" Spacing="3">
                                             <TextBlock Text="{x:Bind ReferenceCount}" />
-                                            <TextBlock Text="项引用" />
+                                            <TextBlock x:Uid="TaxonomyPageTextBlock012" Text="项引用" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -220,7 +220,7 @@
         </Grid>
         </controls:ResponsiveInspectorHost.PrimaryContent>
         <controls:ResponsiveInspectorHost.InspectorContent>
-            <Border
+            <Border x:Uid="TaxonomyPageTaxonomyInspectorPane"
                 Padding="18"
                 AutomationProperties.AutomationId="TaxonomyInspectorPane"
                 AutomationProperties.Name="词条详情和维护操作"
@@ -234,14 +234,14 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBlock
+                            <TextBlock x:Uid="TaxonomyPageTaxonomyInspectorHeading"
                                 x:Name="TaxonomyInspectorHeading"
                                 AutomationProperties.AutomationId="TaxonomyInspectorHeading"
                                 AutomationProperties.Name="词条详情标题"
                                 IsTabStop="True"
                                 Style="{ThemeResource SubtitleTextBlockStyle}"
                                 Text="详情" />
-                            <Button
+                            <Button x:Uid="TaxonomyPageTaxonomyInspectorCloseButton"
                                 x:Name="TaxonomyInspectorCloseButton"
                                 Grid.Column="1"
                                 AutomationProperties.AutomationId="TaxonomyInspectorCloseButton"
@@ -254,11 +254,11 @@
                         <StackPanel
                             Spacing="8"
                             Visibility="{x:Bind ViewModel.EmptyInspectorVisibility, Mode=OneWay}">
-                            <TextBlock
+                            <TextBlock x:Uid="TaxonomyPageTextBlock013"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="选择词条以查看引用和维护操作。"
                                 TextWrapping="Wrap" />
-                            <TextBlock
+                            <TextBlock x:Uid="TaxonomyPageTextBlock014"
                                 FontSize="12"
                                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                 Text="支持 Ctrl 多选、Shift 连选、Ctrl+A 全选和 Esc 清空。"
@@ -279,14 +279,14 @@
                                     Text="{x:Bind ViewModel.SelectedKindDisplayName, Mode=OneWay}" />
                             </StackPanel>
                             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="7">
-                                <TextBlock Text="待入库引用" />
+                                <TextBlock x:Uid="TaxonomyPageTextBlock015" Text="待入库引用" />
                                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.SelectedTermInboxReferenceCount, Mode=OneWay}" />
-                                <TextBlock Grid.Row="1" Text="正式库引用" />
+                                <TextBlock x:Uid="TaxonomyPageTextBlock016" Grid.Row="1" Text="正式库引用" />
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.SelectedTermLibraryReferenceCount, Mode=OneWay}" />
-                                <TextBlock Grid.Row="2" FontWeight="SemiBold" Text="总引用" />
+                                <TextBlock x:Uid="TaxonomyPageTextBlock017" Grid.Row="2" FontWeight="SemiBold" Text="总引用" />
                                 <TextBlock Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" Text="{x:Bind ViewModel.SelectedTermReferenceCount, Mode=OneWay}" />
                             </Grid>
-                            <Button
+                            <Button x:Uid="TaxonomyPageTaxonomyRenameButton"
                                 AutomationProperties.AutomationId="TaxonomyRenameButton"
                                 AutomationProperties.HelpText="先选择可重命名的词条"
                                 AutomationProperties.Name="重命名所选词条"
@@ -300,29 +300,29 @@
                             Spacing="12"
                             Visibility="{x:Bind ViewModel.MultipleInspectorVisibility, Mode=OneWay}">
                             <StackPanel Spacing="3">
-                                <TextBlock FontSize="20" FontWeight="SemiBold" Text="多项选择" />
+                                <TextBlock x:Uid="TaxonomyPageTextBlock018" FontSize="20" FontWeight="SemiBold" Text="多项选择" />
                                 <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <TextBlock AutomationProperties.AutomationId="TaxonomySelectedCount" AutomationProperties.Name="已选择的词条数量" Text="{x:Bind ViewModel.SelectedCount, Mode=OneWay}" />
-                                    <TextBlock Text="个词条" />
+                                    <TextBlock x:Uid="TaxonomyPageTaxonomySelectedCount" AutomationProperties.AutomationId="TaxonomySelectedCount" AutomationProperties.Name="已选择的词条数量" Text="{x:Bind ViewModel.SelectedCount, Mode=OneWay}" />
+                                    <TextBlock x:Uid="TaxonomyPageTextBlock019" Text="个词条" />
                                 </StackPanel>
                             </StackPanel>
                             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="7">
-                                <TextBlock Text="待入库引用合计" />
+                                <TextBlock x:Uid="TaxonomyPageTextBlock020" Text="待入库引用合计" />
                                 <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.SelectedInboxReferenceCount, Mode=OneWay}" />
-                                <TextBlock Grid.Row="1" Text="正式库引用合计" />
+                                <TextBlock x:Uid="TaxonomyPageTextBlock021" Grid.Row="1" Text="正式库引用合计" />
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.SelectedLibraryReferenceCount, Mode=OneWay}" />
-                                <TextBlock Grid.Row="2" FontWeight="SemiBold" Text="总引用合计" />
+                                <TextBlock x:Uid="TaxonomyPageTextBlock022" Grid.Row="2" FontWeight="SemiBold" Text="总引用合计" />
                                 <TextBlock Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" Text="{x:Bind ViewModel.SelectedReferenceCount, Mode=OneWay}" />
                             </Grid>
                         </StackPanel>
 
-                        <StackPanel
+                        <StackPanel x:Uid="TaxonomyPageTaxonomyDeleteBlockers"
                             AutomationProperties.AutomationId="TaxonomyDeleteBlockers"
                             AutomationProperties.Name="阻止删除的已引用词条"
                             Spacing="6"
                             Visibility="{x:Bind ViewModel.DeleteBlockersVisibility, Mode=OneWay}">
-                            <TextBlock FontWeight="SemiBold" Text="无法删除" />
-                            <TextBlock
+                            <TextBlock x:Uid="TaxonomyPageTextBlock023" FontWeight="SemiBold" Text="无法删除" />
+                            <TextBlock x:Uid="TaxonomyPageTextBlock024"
                                 FontSize="12"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="以下词条仍被资料引用；删除采用整批阻止。"
@@ -340,7 +340,7 @@
                         </StackPanel>
 
                         <StackPanel Spacing="8">
-                            <Button
+                            <Button x:Uid="TaxonomyPageTaxonomyMergeButton"
                                 AutomationProperties.AutomationId="TaxonomyMergeButton"
                                 AutomationProperties.HelpText="先选择可合并的词条"
                                 AutomationProperties.Name="合并所选词条"
@@ -348,7 +348,7 @@
                                 Content="合并…"
                                 HorizontalAlignment="Stretch"
                                 IsEnabled="{x:Bind ViewModel.CanMerge, Mode=OneWay}" />
-                            <Button
+                            <Button x:Uid="TaxonomyPageTaxonomyDeleteButton"
                                 AutomationProperties.AutomationId="TaxonomyDeleteButton"
                                 AutomationProperties.HelpText="只能删除未被引用的词条"
                                 AutomationProperties.Name="删除所选未使用词条"
@@ -364,10 +364,10 @@
                             CornerRadius="6"
                             Visibility="{x:Bind ViewModel.RenameConflictVisibility, Mode=OneWay}">
                             <StackPanel Spacing="8">
-                                <TextBlock
+                                <TextBlock x:Uid="TaxonomyPageTextBlock025"
                                     Text="同名词条已存在。可以将当前词条合并到该词条。"
                                     TextWrapping="Wrap" />
-                                <Button
+                                <Button x:Uid="TaxonomyPageTaxonomyRenameConflictMergeButton"
                                     AutomationProperties.AutomationId="TaxonomyRenameConflictMergeButton"
                                     AutomationProperties.HelpText="只有可合并的重命名冲突才能继续"
                                     AutomationProperties.Name="将重命名冲突改为合并"

@@ -27,7 +27,8 @@ public sealed record ProcessingSummaryDto(
     string StepText,
     int ProgressPercent,
     string? ErrorCode,
-    bool IsRetryable);
+    bool IsRetryable,
+    string? StepKey = null);
 
 public sealed record RecoverySummaryDto(
     Guid OperationId,
@@ -55,6 +56,22 @@ public sealed record InboxSourceFileDto(
     bool IsPresent,
     bool IsPrimary);
 
+public sealed record InboxMissingReview(
+    Guid QueryScopeId,
+    Guid InboxItemId,
+    string ActualFilename,
+    DateTimeOffset ObservedVersion,
+    long MetadataVersion);
+
+public enum InboxMissingClearOutcome
+{
+    Unavailable,
+    Changed,
+    AlreadyAbsent,
+    HistoryRetained,
+    Cleared
+}
+
 public sealed record InboxDetailsDto(
     InboxCardDto Card,
     IReadOnlyList<InboxSourceFileDto> SourceFiles,
@@ -65,10 +82,15 @@ public sealed record InboxDetailsDto(
     string? RequiredCapability,
     bool IsRetryable,
     ProcessingSummaryDto? Processing = null,
-    RecoverySummaryDto? Recovery = null);
+    RecoverySummaryDto? Recovery = null,
+    InboxMissingReview? MissingReview = null);
 
 public interface IInboxQueryStore
 {
+    Task<InboxMissingClearOutcome> ClearReviewedMissingAsync(
+        InboxMissingReview review,
+        CancellationToken cancellationToken);
+
     Task<IReadOnlyList<InboxCardDto>> SearchAsync(
         InboxQuery query,
         CancellationToken cancellationToken);
@@ -84,6 +106,11 @@ public interface IInboxQueryStore
 
 public interface IInboxQueryService
 {
+    Task<InboxMissingClearOutcome> ClearReviewedMissingAsync(
+        InboxMissingReview review,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(InboxMissingClearOutcome.Unavailable);
+
     Task<IReadOnlyList<InboxCardDto>> SearchAsync(
         InboxQuery query,
         CancellationToken cancellationToken);

@@ -22,6 +22,13 @@ public static class PackageProbeOptions
     public const string Stage5CBResultFilename =
         "stage5cb-diagnostics-probe-result.json";
 
+    public static bool IsRequested(IReadOnlyList<string> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        return HasLegacyArgument(arguments)
+            || HasGenericArgument(arguments);
+    }
+
     public static PackageProbeOptionResult Parse(IReadOnlyList<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -30,13 +37,8 @@ public static class PackageProbeOptions
             return new(PackageProbeOptionState.NotRequested, null, null);
         }
 
-        bool hasLegacyArgument = arguments.Any(argument => argument is
-            Stage4PackageProbeOptions.RootArgument or
-            Stage4PackageProbeOptions.TokenArgument or
-            Stage4PackageProbeOptions.ModeArgument or
-            Stage4PackageProbeOptions.FaultArgument);
-        bool hasGenericArgument = arguments.Any(argument => argument is
-            RootArgument or TokenArgument or ScenarioArgument);
+        bool hasLegacyArgument = HasLegacyArgument(arguments);
+        bool hasGenericArgument = HasGenericArgument(arguments);
         if (hasLegacyArgument && hasGenericArgument)
         {
             return Invalid("probe.invalid_arguments");
@@ -48,6 +50,19 @@ public static class PackageProbeOptions
                 ? ParseStage4(arguments)
                 : Invalid("probe.invalid_arguments");
     }
+
+    private static bool HasLegacyArgument(
+        IReadOnlyList<string> arguments) =>
+        arguments.Any(argument => argument is
+            Stage4PackageProbeOptions.RootArgument or
+            Stage4PackageProbeOptions.TokenArgument or
+            Stage4PackageProbeOptions.ModeArgument or
+            Stage4PackageProbeOptions.FaultArgument);
+
+    private static bool HasGenericArgument(
+        IReadOnlyList<string> arguments) =>
+        arguments.Any(argument => argument is
+            RootArgument or TokenArgument or ScenarioArgument);
 
     private static PackageProbeOptionResult ParseStage4(IReadOnlyList<string> arguments)
     {

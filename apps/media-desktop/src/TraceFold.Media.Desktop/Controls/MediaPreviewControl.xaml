@@ -11,7 +11,6 @@
         <Grid>
             <Image
                 x:Name="ImagePreview"
-                ImageFailed="OnImageFailed"
                 Stretch="Uniform"
                 Visibility="Collapsed" />
             <MediaPlayerElement
@@ -31,6 +30,7 @@
                     FontSize="36"
                     Glyph="&#xEB9F;" />
                 <TextBlock
+                    x:Uid="MediaPreviewEmpty"
                     HorizontalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="选择媒体以查看预览"
@@ -38,6 +38,7 @@
                     TextWrapping="Wrap" />
                 <TextBlock
                     x:Name="FailureMessage"
+                    x:Uid="MediaPreviewUnavailable"
                     HorizontalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="无法预览此文件，但仍可安全入库。"

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TraceFold 文字稿审阅</title>
+  <link rel="stylesheet" href="/review.css">
+</head>
+<body>
+  <header>
+    <div>
+      <strong>TraceFold 文字稿审阅</strong>
+      <span>本地合成场景 · 不联网 · 不自动播放</span>
+    </div>
+    <span id="review-id">127.0.0.1 · 正在建立审阅身份…</span>
+  </header>
+
+  <main>
+    <section class="card inputs">
+      <h2>1. 选择本地文件</h2>
+      <label>合成音频<input id="audio-file" type="file" accept="audio/*"></label>
+      <div class="file-field" role="group" aria-labelledby="segments-file-label">
+        <span id="segments-file-label">原始分段 JSON 或 whisper.cpp JSON</span>
+        <div class="file-picker-row">
+          <button id="segments-pick" type="button" aria-label="选择原始分段 JSON 或 whisper.cpp JSON" aria-describedby="segments-selection-state" aria-controls="segments-file">选择原始文字稿</button>
+          <span id="segments-selection-state" class="source-selection-state" role="status" aria-live="polite" data-state="idle">当前：尚未载入；候选：无。</span>
+        </div>
+        <input id="segments-file" type="file" accept=".json,application/json" hidden tabindex="-1">
+      </div>
+      <div class="file-field" role="group" aria-labelledby="resume-file-label">
+        <span id="resume-file-label">已下载校正 JSON（续校）</span>
+        <div class="file-picker-row">
+          <button id="resume-pick" type="button" aria-label="选择已下载的校正 JSON 用于续校" aria-describedby="resume-file-status" aria-controls="resume-file" disabled>选择校正 JSON</button>
+          <span id="resume-file-status" class="file-choice" role="status" aria-live="polite" data-state="idle">尚未载入校正稿</span>
+        </div>
+        <input id="resume-file" type="file" accept=".json,application/json" hidden tabindex="-1" disabled>
+      </div>
+      <p class="hint">支持现有 schemaVersion:1 分段文件，以及 whisper.cpp <code>-oj</code>/<code>-ojf</code> 输出。英文译文模式不会被冒充为原文。文件只由浏览器读取；音频通过本地临时 URL 播放，不上传到任何远程服务。</p>
+    </section>
+
+    <section class="card">
+      <h2>2. 播放与定位</h2>
+      <audio id="player" controls preload="metadata"></audio>
+      <p id="current-segment" class="current-segment" aria-live="polite">尚未选择音频。</p>
+      <div class="playback-locate">
+        <button id="locate-current" type="button" disabled>定位当前播放段</button>
+        <span id="locate-current-state" role="status" aria-live="polite" data-state="idle">先选择有效的分段 JSON。</span>
+      </div>
+      <p id="audio-state" role="status" aria-live="polite">尚未选择音频。</p>
+      <p id="segment-preview-state" class="keyword-state" role="status" aria-live="polite" data-state="idle">“仅试听本段”会从段首开始并到段尾暂停；普通片段点击只定位。</p>
+      <p class="hint">普通片段点击不开始播放。试听由每段的“仅试听本段”明确触发，可再次点击停止或改听另一段。</p>
+      <div class="keyword-nav">
+        <label>校对文本关键词<input id="keyword-query" type="search" autocomplete="off" placeholder="输入关键词"></label>
+        <button id="keyword-previous" type="button" disabled>上一匹配</button>
+        <button id="keyword-next" type="button" disabled>下一匹配</button>
+      </div>
+      <p id="keyword-state" class="keyword-state" aria-live="polite">输入关键词后可定位到匹配片段。</p>
+    </section>
+
+    <section class="card">
+      <h2>3. 校对文字稿</h2>
+      <p class="hint">每段可只读查看已核验原文；“恢复到原文”仅在当前文本有改动时可用，并会先确认，确认后也可撤销。</p>
+      <p id="review-state">先选择有效的分段 JSON。</p>
+      <div id="segments" class="segments"></div>
+    </section>
+
+    <section class="card outputs">
+      <h2>4. 导出新稿</h2>
+      <label>字幕格式
+        <select id="format">
+          <option value="txt">TXT</option>
+          <option value="srt">SRT</option>
+          <option value="vtt">WebVTT</option>
+        </select>
+      </label>
+      <button id="download-corrected" disabled>下载校正 JSON</button>
+      <button id="download-export" disabled>下载格式化字幕</button>
+      <p id="status" role="status">等待文件。</p>
+    </section>
+  </main>
+  <script type="module" src="/review.js"></script>
+</body>
+</html>

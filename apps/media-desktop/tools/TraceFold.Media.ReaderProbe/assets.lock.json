@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Browser-only ReaderProbe static assets; no install/scripts/Node runtime",
+  "readiumTag": "navigator/2.14.0",
+  "readiumCommit": "03ce8bbf1229515eab0f55f3ed1d48e95895af76",
+  "pdfjsTag": "v6.4.299",
+  "pdfjsCommit": "d0991a0d53f3bb3a7307e3b83f279c1d117aafb3",
+  "optionalExcluded": [
+    "pdfjs-dist optional @napi-rs/canvas: Node-only; no browser use"
+  ],
+  "packages": [
+    {
+      "name": "css-selector-generator",
+      "version": "3.9.4",
+      "url": "https://registry.npmjs.org/css-selector-generator/-/css-selector-generator-3.9.4.tgz",
+      "integrity": "sha512-UGmb2Llm6TZB3UYu0enMCqJZna1xNPFYujde5yQml6e7Igm/fBaeDYph8rE35C1/gGjaB8HRbwVsN8v+d3P30g==",
+      "sha256": "885ef632df9c0a55ca69e744398a03ff4c4fc11667f28e4874d6b02ad9bbdaa9",
+      "bytes": 71842,
+      "license": "MIT",
+      "dependencies": null,
+      "gitHead": "25d2047cf332e8dd085201a5affb4f97b5ed2132"
+    },
+    {
+      "name": "i18next",
+      "version": "26.4.0",
+      "url": "https://registry.npmjs.org/i18next/-/i18next-26.4.0.tgz",
+      "integrity": "sha512-rsmK5bFqsD1AetSFSIa43wtNR4WpvvH4p0tLEsTxkC7QTrfdFm06nbQ95bh8Og4wwaCnUEcm9DVYL2cgxitiQg==",
+      "sha256": "f518e48c0fcf0cdf16acb8a7fc95482da67cf12776b1d2575ea6ebec653d1f3f",
+      "bytes": 125444,
+      "license": "MIT",
+      "dependencies": null,
+      "gitHead": "652847e70fd68344d00456f20ef0584da51e59f7"
+    },
+    {
+      "name": "path-browserify",
+      "version": "1.0.1",
+      "url": "https://registry.npmjs.org/path-browserify/-/path-browserify-1.0.1.tgz",
+      "integrity": "sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g==",
+      "sha256": "74ad6965c6f8cb61d17b1798d48095c3238eca5707b517640a12150f17b8f93d",
+      "bytes": 12477,
+      "license": "MIT",
+      "dependencies": {},
+      "gitHead": "872fec31a8bac7b9b43be0e54ef3037e0202c5fb"
+    },
+    {
+      "name": "pdfjs-dist",
+      "version": "6.4.299",
+      "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.4.299.tgz",
+      "integrity": "sha512-AVl138zALtfaAPvADulE0PZThbYzCBS79nL4pOSL/6Sm/4AH5A21BD9VHt97OlCuzJuCpmeZtAtkinisF4Vb1g==",
+      "sha256": "86269b40170eb41740ea05ad2102d71d33de4f122b34eb2f478be0ea7779c415",
+      "bytes": 8539589,
+      "license": "Apache-2.0",
+      "dependencies": null,
+      "gitHead": "d0991a0d53f3bb3a7307e3b83f279c1d117aafb3"
+    },
+    {
+      "name": "@readium/css",
+      "version": "2.0.5",
+      "url": "https://registry.npmjs.org/@readium/css/-/css-2.0.5.tgz",
+      "integrity": "sha512-rQWeDFSS9UfRTFFdWIhlko0jtkL9dOfNTqFjgMumlguromsyHC9/lGmbWDde7deEeE5ns+yBOSGKixMU0wqZ4A==",
+      "sha256": "4982be50dc3b015ef6f98fd48d3a77192f218abd69c702246fb2ca3896bef44b",
+      "bytes": 20449,
+      "license": "BSD-3-Clause",
+      "dependencies": null,
+      "gitHead": "ffd817b73601818c4775c14c1f21fc18e8c75e69"
+    },
+    {
+      "name": "@readium/decorator",
+      "version": "1.3.2",
+      "url": "https://registry.npmjs.org/@readium/decorator/-/decorator-1.3.2.tgz",
+      "integrity": "sha512-0ECYCgPwvXna97Zk38x3FfjF35903OL/yLhp6W8lWQSRXoUReMcU2KzTqwZIehuI28w1F97oNW07nd1g7b/SSA==",
+      "sha256": "fd75412eb870ff2494432d53664ed6e3f88b5e122422cf39a6089b31940e7b61",
+      "bytes": 10965,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "@readium/shared": "2.8.0",
+        "@readium/navigator-html-injectables": "2.9.2"
+      },
+      "gitHead": null
+    },
+    {
+      "name": "@readium/guided-navigation",
+      "version": "1.2.2",
+      "url": "https://registry.npmjs.org/@readium/guided-navigation/-/guided-navigation-1.2.2.tgz",
+      "integrity": "sha512-Ad1JE3mxsj8cN8ccNv+tIGI93ITyplEgiep4SNA2UappSOEsh5Tfjt1hLw1aL1q/fnCWxigi0WzXCpl/l9KX+w==",
+      "sha256": "bca69dd28e9f86a5dba855f4fd36ff0f75e9ff152e5351100d0acaa067923853",
+      "bytes": 107975,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "@readium/shared": "2.8.0",
+        "@readium/helpers": "1.2.1",
+        "css-selector-generator": "^3.9.4"
+      },
+      "gitHead": null
+    },
+    {
+      "name": "@readium/helpers",
+      "version": "1.2.1",
+      "url": "https://registry.npmjs.org/@readium/helpers/-/helpers-1.2.1.tgz",
+      "integrity": "sha512-QLqduapOxERYl8qr0yL8o8WhjCVcU4Hgu72xhrai3Ph3tXLA7BRXKbL1g7+wTFKEBtmkkXM1gVWdTpBQZZ3/CA==",
+      "sha256": "f7403bd3a0ecf89d87e97f821fd420d5d891707bfdefa3b73c205a8e41a3c64c",
+      "bytes": 48520,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "user-agent-data-types": "^0.4.2"
+      },
+      "gitHead": null
+    },
+    {
+      "name": "@readium/navigator-html-injectables",
+      "version": "2.9.2",
+      "url": "https://registry.npmjs.org/@readium/navigator-html-injectables/-/navigator-html-injectables-2.9.2.tgz",
+      "integrity": "sha512-Ynr7ey1JGSNmiiZ/hTFB3DtOdGy7sUowmApLfipIMspTbDoocppMfq2jj7g78hIj+pBSpRsuew7A9RFml/f84g==",
+      "sha256": "d0dd6110dea9b1e0e2ce7c92839191a5ab6e3351dcd5710cf90dd6c40499cb91",
+      "bytes": 131279,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "@readium/shared": "2.8.0",
+        "@readium/helpers": "1.2.1"
+      },
+      "gitHead": null
+    },
+    {
+      "name": "@readium/navigator",
+      "version": "2.14.0",
+      "url": "https://registry.npmjs.org/@readium/navigator/-/navigator-2.14.0.tgz",
+      "integrity": "sha512-+drMndjNmRFhnEefbr4EfVAcLD8kEG925qNU1saxfydGTjjxnxJas1QgcykgRSdiIKiBLHyJt0KJRVOq7/iGFA==",
+      "sha256": "6a37b68fe28a545754df0e5c697334586f4539711e7f2c8b18572fd6a94f4b7a",
+      "bytes": 303588,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "@readium/shared": "2.8.0",
+        "@readium/speech": "^0.18.0",
+        "@readium/helpers": "1.2.1",
+        "@readium/decorator": "1.3.2",
+        "@readium/guided-navigation": "1.2.2",
+        "@readium/navigator-html-injectables": "2.9.2"
+      },
+      "gitHead": null
+    },
+    {
+      "name": "@readium/shared",
+      "version": "2.8.0",
+      "url": "https://registry.npmjs.org/@readium/shared/-/shared-2.8.0.tgz",
+      "integrity": "sha512-PQ31XF+FZmh4JIHoi6zVi4bCKalQXGD3F2ssiFb2iFKlM7dse2S3EEYZpnTQPdsYV/UN5mEpQmG3EIlgn7Mjuw==",
+      "sha256": "b1b02886d207b532e3d55797affd74d174fd071c990bf8807bfe95555156b179",
+      "bytes": 203661,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "@readium/helpers": "1.2.1"
+      },
+      "gitHead": null
+    },
+    {
+      "name": "@readium/speech",
+      "version": "0.18.0",
+      "url": "https://registry.npmjs.org/@readium/speech/-/speech-0.18.0.tgz",
+      "integrity": "sha512-NG/htmcWCIZLfKYofVFz8pLP0/Y4X4UJOhfUPvJDoy1PvwrjzWWXK/MXirVlh7Y1EJAjDdhLhbESZ1CJG+/OFQ==",
+      "sha256": "ea2693a4c98ebcde2878ef5ea00974f3738a4473cf9d82dac4b925312197fb48",
+      "bytes": 104979,
+      "license": "BSD-3-Clause",
+      "dependencies": {
+        "i18next": "^26.4.0",
+        "@readium/shared": "^2.8.0",
+        "@readium/helpers": "^1.2.0",
+        "@readium/decorator": "^1.2.5",
+        "@readium/guided-navigation": "^1.2.2"
+      },
+      "gitHead": "983f66d70b271b308bc29fdf3e4661b84a7c0482"
+    },
+    {
+      "name": "user-agent-data-types",
+      "version": "0.4.2",
+      "url": "https://registry.npmjs.org/user-agent-data-types/-/user-agent-data-types-0.4.2.tgz",
+      "integrity": "sha512-jXep3kO/dGNmDOkbDa8ccp4QArgxR4I76m3QVcJ1aOF0B9toc+YtSXtX5gLdDTZXyWlpQYQrABr6L1L2GZOghw==",
+      "sha256": "664438181c9fe97c4eabdc2e70021f2c7a8e069f877942f40b14c29ffd506d96",
+      "bytes": 2214,
+      "license": "MIT",
+      "dependencies": null,
+      "gitHead": "5eafe444181f3d90265c3a939c79f2dae0100f22"
+    }
+  ]
+}

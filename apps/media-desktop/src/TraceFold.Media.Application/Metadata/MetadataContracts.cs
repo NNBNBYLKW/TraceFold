@@ -28,6 +28,12 @@ public sealed record TaxonomyValidationResult(
     public static TaxonomyValidationResult Success { get; } = new(true, null);
 }
 
+public sealed record TaxonomyReferenceValidationResult(
+    TaxonomyKind Kind,
+    Guid Id,
+    bool Succeeded,
+    string? ErrorCode);
+
 public sealed record TaxonomyMutationResult(
     bool Succeeded,
     string? ErrorCode);
@@ -62,6 +68,11 @@ public interface ITaxonomyLookup
     Task<TaxonomyValidationResult> ValidateAsync(
         MetadataSelection selection,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TaxonomyReferenceValidationResult>>
+        ValidateReferencesAsync(
+            IReadOnlyList<(TaxonomyKind Kind, Guid Id)> references,
+            CancellationToken cancellationToken);
 }
 
 public interface ITaxonomyStore

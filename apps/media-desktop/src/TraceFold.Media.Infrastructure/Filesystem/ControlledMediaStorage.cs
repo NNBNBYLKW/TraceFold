@@ -1,10 +1,16 @@
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Application.Storage;
 using TraceFold.Media.Application.Ingest;
+using TraceFold.Media.Application.Comics;
+using TraceFold.Media.Infrastructure.Comics;
+using TraceFold.Media.Infrastructure.Spaces;
 
 namespace TraceFold.Media.Infrastructure.Filesystem;
 
-public sealed partial class ControlledMediaStorage(IFileHasher hasher) : IControlledMediaStorage
+public sealed partial class ControlledMediaStorage(
+    IFileHasher hasher,
+    IRootIdentityProbe? rootIdentityProbe = null)
+    : IControlledMediaStorage, IComicSourceStorage
 {
     public async Task<IngestStorageEvidence> InspectOperationAsync(
         LibraryFolders folders,
@@ -14,6 +20,17 @@ public sealed partial class ControlledMediaStorage(IFileHasher hasher) : IContro
         ArgumentNullException.ThrowIfNull(folders);
         ArgumentNullException.ThrowIfNull(operation);
         cancellationToken.ThrowIfCancellationRequested();
+        if (operation.ExpectedComicSourceManifest is
+            {
+                Kind: ComicSourceKind.ImageDirectory
+            } manifest)
+        {
+            return await InspectDirectoryOperationAsync(
+                folders,
+                operation,
+                manifest,
+                cancellationToken);
+        }
 
         string expectedNewHash = RequireSha256(operation.SourceSha256);
         (string sourceRoot, string sourcePath) = ResolveInspectionSource(

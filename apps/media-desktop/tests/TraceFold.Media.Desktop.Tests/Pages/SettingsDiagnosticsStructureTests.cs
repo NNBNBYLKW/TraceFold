@@ -42,14 +42,25 @@ public sealed class SettingsDiagnosticsStructureTests
         AssertChineseAccessibleName(form);
 
         Assert.Single(document.Descendants(), element => element.Name.LocalName == "TabView");
-        Assert.Equal(2, document.Descendants()
+        Assert.Equal(4, document.Descendants()
             .Count(element => element.Name.LocalName == "TabViewItem"));
-        Assert.Equal(2, document.Descendants()
-            .Count(element => element.Name.LocalName == "ScrollViewer"));
+        Assert.Equal(4, document.Descendants(Presentation + "TabViewItem")
+            .Select(item => Assert.Single(
+                item.Elements(Presentation + "ScrollViewer")))
+            .Count());
+        XElement originalsScroll = Assert.Single(
+            document.Descendants(Presentation + "ScrollViewer"),
+            element => (string?)element.Attribute("MaxHeight") == "280");
+        Assert.Equal(
+            "Disabled",
+            (string?)originalsScroll.Attribute("HorizontalScrollMode"));
+        Assert.Single(
+            originalsScroll.Descendants(Presentation + "ItemsControl"),
+            element => AutomationId(element) == "DataProtectionReviewOriginals");
     }
 
     [Fact]
-    public void Settings_uses_two_fixed_native_tabs_with_folder_settings_first()
+    public void Settings_uses_four_fixed_native_tabs_with_folder_settings_first()
     {
         XDocument document = XDocument.Load(
             DesktopSource("Pages", "SettingsPage.xaml"));
@@ -60,13 +71,19 @@ public sealed class SettingsDiagnosticsStructureTests
         Assert.Equal("0", Attribute(tabs, "SelectedIndex"));
 
         XElement[] items = tabs.Elements(Presentation + "TabViewItem").ToArray();
-        Assert.Equal(2, items.Length);
+        Assert.Equal(4, items.Length);
         Assert.Equal("FolderSettingsTab", AutomationId(items[0]));
-        Assert.Equal("SystemDiagnosticsTab", AutomationId(items[1]));
+        Assert.Equal("ReadOnlyIpcTab", Attribute(items[1], "Name"));
+        Assert.Equal("SystemDiagnosticsTab", AutomationId(items[2]));
+        Assert.Equal("DataSpacesTab", AutomationId(items[3]));
         Assert.All(items, item =>
             Assert.Equal("False", Attribute(item, "IsClosable")));
         Assert.Equal("文件夹与扫描", Attribute(items[0], "Header"));
-        Assert.Equal("系统诊断", Attribute(items[1], "Header"));
+        Assert.Equal("外部只读连接", Attribute(items[1], "Header"));
+        Assert.Equal("系统诊断", Attribute(items[2], "Header"));
+        Assert.Equal(
+            "{x:Bind DataSpaces.TabTitle}",
+            Attribute(items[3], "Header"));
     }
 
     [Fact]
@@ -77,6 +94,7 @@ public sealed class SettingsDiagnosticsStructureTests
         string[] pageIds =
         [
             "SettingsTabs", "FolderSettingsTab", "SystemDiagnosticsTab",
+            "DataSpacesTab",
             "DiagnosticsOverallStatus", "DiagnosticsLastChecked",
             "DiagnosticsRefreshButton", "DiagnosticsCopySummaryButton"
         ];
@@ -84,7 +102,10 @@ public sealed class SettingsDiagnosticsStructureTests
         [
             "InboxFolderPath", "PickInboxFolder", "LibraryFolderPath",
             "PickLibraryFolder", "WorkFolderPath", "PickWorkFolder",
-            "LastScanStatus", "AutoScanToggle", "ProcessingToolStatus",
+            "LastScanStatus", "AutoScanToggle", "AutoScanIntervalSelector",
+            "AutoScanCustomInterval", "PageRefreshToggle",
+            "PageRefreshIntervalSelector", "PageRefreshCustomInterval",
+            "ProcessingToolStatus",
             "SettingsValidationErrors", "SaveFolderSettings"
         ];
 
@@ -143,6 +164,99 @@ public sealed class SettingsDiagnosticsStructureTests
         Assert.DoesNotContain(actions, issueDetails.Descendants());
         Assert.Equal("{x:Bind Facts}", Attribute(facts, "ItemsSource"));
         Assert.Equal("{x:Bind Actions}", Attribute(actions, "ItemsSource"));
+    }
+
+    [Fact]
+    public void Backup_request_preview_precedes_creation_and_binds_full_identity()
+    {
+        XDocument document = XDocument.Load(
+            DesktopSource("Pages", "SettingsPage.xaml"));
+        XElement preview = ElementByAutomationId(
+            document,
+            "DataProtectionBackupRequestPreview");
+        XElement create = ElementByAutomationId(
+            document,
+            "CreateDataProtectionBackup");
+        XElement space = ElementByAutomationId(
+            document,
+            "DataProtectionBackupRequestSpace");
+        XElement spaceId = ElementByAutomationId(
+            document,
+            "DataProtectionBackupRequestSpaceId");
+        XElement scope = ElementByAutomationId(
+            document,
+            "DataProtectionBackupRequestScope");
+        XElement count = ElementByAutomationId(
+            document,
+            "DataProtectionBackupRequestOriginalCount");
+        XElement[] elements = document.Descendants().ToArray();
+
+        Assert.True(Array.IndexOf(elements, preview)
+            < Array.IndexOf(elements, create));
+        Assert.Equal(
+            "{x:Bind DataProtection.HostIdentityDisplayName}",
+            Attribute(space, "Text"));
+        Assert.Equal(
+            "{x:Bind DataProtection.HostIdentityFullSpaceId}",
+            Attribute(spaceId, "Text"));
+        Assert.Equal(
+            "True",
+            Attribute(spaceId, "IsTextSelectionEnabled"));
+        Assert.Equal(
+            "{x:Bind DataProtection.BackupRequestScopeText, Mode=OneWay}",
+            Attribute(scope, "Text"));
+        Assert.Equal(
+            "{x:Bind DataProtection.BackupRequestOriginalCountText, Mode=OneWay}",
+            Attribute(count, "Text"));
+    }
+
+    [Fact]
+    public void Created_backup_folder_action_is_separate_from_inspection_and_restore()
+    {
+        XDocument document = XDocument.Load(
+            DesktopSource("Pages", "SettingsPage.xaml"));
+        XElement inspect = ElementByAutomationId(
+            document,
+            "InspectCreatedDataProtectionBackup");
+        XElement open = ElementByAutomationId(
+            document,
+            "OpenCreatedDataProtectionBackupFolder");
+        XElement status = ElementByAutomationId(
+            document,
+            "OpenCreatedDataProtectionBackupFolderStatus");
+        XElement backupStatus = ElementByAutomationId(
+            document,
+            "DataProtectionBackupStatus");
+
+        Assert.Equal("Button", open.Name.LocalName);
+        Assert.Equal(
+            "{x:Bind DataProtection.OpenCreatedBackupFolderCommand}",
+            Attribute(open, "Command"));
+        Assert.Equal(
+            "{x:Bind DataProtection.OpenCreatedBackupFolderLabel}",
+            Attribute(open, "Content"));
+        Assert.Equal(
+            "{x:Bind DataProtection.OpenCreatedBackupFolderHelpText, Mode=OneWay}",
+            Attribute(open, "AutomationProperties.HelpText"));
+        Assert.Equal(
+            "{x:Bind DataProtection.CanOpenCreatedBackupFolder, Mode=OneWay}",
+            Attribute(open, "IsEnabled"));
+        Assert.Equal(
+            "{x:Bind DataProtection.OpenCreatedBackupFolderVisibility, Mode=OneWay}",
+            Attribute(open, "Visibility"));
+        Assert.Equal(
+            inspect.Parent,
+            open.Parent);
+        Assert.Equal(
+            "{x:Bind DataProtection.OpenCreatedBackupFolderStatusMessage, Mode=OneWay}",
+            Attribute(status, "Text"));
+        Assert.Equal(
+            "{x:Bind DataProtection.OpenCreatedBackupFolderStatusVisibility, Mode=OneWay}",
+            Attribute(status, "Visibility"));
+        Assert.NotSame(backupStatus, status);
+        Assert.Equal(
+            "TextBlock",
+            status.Name.LocalName);
     }
 
     [Fact]

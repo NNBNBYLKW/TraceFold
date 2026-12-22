@@ -399,7 +399,10 @@ public sealed class TaxonomyMaintenanceServiceTests
 
         public List<InboxActivityKind> Published { get; } = [];
 
-        public void Publish(InboxActivityKind kind)
+        public void Publish(
+            InboxActivityKind kind,
+            bool hasChanges = false,
+            bool isFailure = false)
         {
             Published.Add(kind);
             Changed?.Invoke(this, new InboxActivityEventArgs(kind));

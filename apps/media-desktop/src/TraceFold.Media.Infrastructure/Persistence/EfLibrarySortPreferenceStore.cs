@@ -35,6 +35,7 @@ public sealed class EfLibrarySortPreferenceStore(
             LibrarySortField.DisplayName => "display_name",
             LibrarySortField.ActualFilename => "actual_filename",
             LibrarySortField.MediaKind => "media_kind",
+            LibrarySortField.AlbumTrack => "album_track",
             _ => throw new ArgumentOutOfRangeException(nameof(preference))
         };
         bool descending = preference.Direction switch

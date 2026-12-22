@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using TraceFold.Media.Application.Backup;
 using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Processing;
@@ -38,6 +39,8 @@ public sealed class ProcessingCommandServiceTests
 
         Assert.Equal(ProcessingCommandOutcome.Queued, first.Outcome);
         Assert.Equal(ProcessingCommandOutcome.AlreadyActive, duplicate.Outcome);
+        Assert.Equal(ProcessingCommandCode.Queued, first.Code);
+        Assert.Equal(ProcessingCommandCode.AlreadyActive, duplicate.Code);
         Assert.Equal(1, store.QueueCount);
         Assert.Equal(1, signal.SignalCount);
         Assert.All(store.QueuedPlan!.Plan.Inputs,
@@ -71,6 +74,7 @@ public sealed class ProcessingCommandServiceTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ProcessingCommandOutcome.StopRequested, result.Outcome);
+        Assert.Equal(ProcessingCommandCode.StopRequested, result.Code);
         Assert.Equal([running.Id], controller.CancelledJobIds);
     }
 
@@ -99,7 +103,122 @@ public sealed class ProcessingCommandServiceTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ProcessingCommandOutcome.SourceChanged, result.Outcome);
+        Assert.Equal(ProcessingCommandCode.SourceChanged, result.Code);
         Assert.Equal(0, store.QueueCount);
+    }
+
+    [Fact]
+    public async Task Retry_restore_marker_is_rejected_before_tool_hash_or_queue()
+    {
+        using var files = new CandidateFiles();
+        ProcessingCandidate candidate = files.Candidate() with
+        {
+            State = InboxItemState.ProcessingInterrupted,
+            IsRetryable = false,
+            ErrorCode = UserDataRestoreReconfirmationMarker.Processing
+        };
+        var store = new CommandStore(candidate);
+        var tool = new AvailableTool();
+        var hasher = new TestHasher();
+        var planner = new CommandPlanner();
+        var service = new ProcessingCommandService(
+            store,
+            planner,
+            tool,
+            hasher,
+            new MediaOperationCoordinator(),
+            new CommandSignal(),
+            new CommandController(),
+            new CommandActivity());
+
+        ProcessingCommandResult result = await service.RetryAsync(
+            candidate.InboxItemId,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProcessingCommandOutcome.NotEligible, result.Outcome);
+        Assert.Equal(
+            UserDataRestoreReconfirmationMarker.Processing,
+            result.Code);
+        Assert.Equal(0, tool.CheckCount);
+        Assert.Equal(0, hasher.ComputeCount);
+        Assert.Equal(0, planner.CreateCount);
+        Assert.Equal(0, store.QueueCount);
+    }
+
+    [Fact]
+    public async Task Retry_ordinary_interrupted_candidate_remains_eligible()
+    {
+        using var files = new CandidateFiles();
+        ProcessingCandidate candidate = files.Candidate() with
+        {
+            State = InboxItemState.ProcessingInterrupted,
+            IsRetryable = true,
+            ErrorCode = "processing.startup_interrupted"
+        };
+        var store = new CommandStore(candidate);
+        var tool = new AvailableTool();
+        var hasher = new TestHasher();
+        var planner = new CommandPlanner();
+        var service = new ProcessingCommandService(
+            store,
+            planner,
+            tool,
+            hasher,
+            new MediaOperationCoordinator(),
+            new CommandSignal(),
+            new CommandController(),
+            new CommandActivity());
+
+        ProcessingCommandResult result = await service.RetryAsync(
+            candidate.InboxItemId,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProcessingCommandOutcome.Queued, result.Outcome);
+        Assert.Equal(ProcessingCommandCode.Queued, result.Code);
+        Assert.Equal(1, tool.CheckCount);
+        Assert.Equal(2, hasher.ComputeCount);
+        Assert.Equal(1, planner.CreateCount);
+        Assert.Equal(
+            InboxItemState.RequiresProcessing,
+            planner.LastCandidateState);
+        Assert.Equal(1, store.QueueCount);
+    }
+
+    [Fact]
+    public async Task History_retry_forwards_job_and_inbox_identities_to_the_queue()
+    {
+        using var files = new CandidateFiles();
+        ProcessingCandidate candidate = files.Candidate() with
+        {
+            State = InboxItemState.Failed,
+            IsRetryable = true,
+            ErrorCode = "processing.ffmpeg_failed"
+        };
+        var store = new CommandStore(candidate);
+        var planner = new CommandPlanner();
+        var service = new ProcessingCommandService(
+            store,
+            planner,
+            new AvailableTool(),
+            new TestHasher(),
+            new MediaOperationCoordinator(),
+            new CommandSignal(),
+            new CommandController(),
+            new CommandActivity());
+        var target = new ProcessingRetryTarget(
+            Guid.Parse("33333333-3333-3333-3333-333333333333"),
+            candidate.InboxItemId);
+
+        ProcessingCommandResult result = await service.RetryHistoryAsync(
+            target,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(ProcessingCommandOutcome.Queued, result.Outcome);
+        Assert.Same(target, store.QueuedPlan!.RetryTarget);
+        Assert.Equal(target.InboxItemId, store.QueuedPlan.Plan.InboxItemId);
+        Assert.Equal(
+            InboxItemState.RequiresProcessing,
+            planner.LastCandidateState);
     }
 
     private sealed class CandidateFiles : IDisposable
@@ -132,6 +251,9 @@ public sealed class ProcessingCommandServiceTests
                 MediaKind.Video,
                 "paired.mp4",
                 "mp4_m4a_merge",
+                IsRetryable: false,
+                ErrorCode: null,
+                Sources:
                 [
                     new ProcessingCandidateSource(
                         Guid.NewGuid(), Video, video.Name, video.Extension,
@@ -140,7 +262,7 @@ public sealed class ProcessingCommandServiceTests
                         Guid.NewGuid(), Audio, audio.Name, audio.Extension,
                         audio.Length, audio.LastWriteTimeUtc, null, false)
                 ],
-                0);
+                PreviousAttempts: 0);
         }
 
         public void Dispose()
@@ -207,8 +329,13 @@ public sealed class ProcessingCommandServiceTests
 
     private sealed class CommandPlanner : IProcessingPlanner
     {
+        public int CreateCount { get; private set; }
+        public InboxItemState? LastCandidateState { get; private set; }
+
         public PlannedProcessing Create(ProcessingCandidate candidate)
         {
+            LastCandidateState = candidate.State;
+            CreateCount++;
             Guid jobId = Guid.NewGuid();
             var plan = new ProcessingPlanDefinition(
                 Guid.NewGuid(), jobId, candidate.InboxItemId,
@@ -244,18 +371,29 @@ public sealed class ProcessingCommandServiceTests
 
     private sealed class AvailableTool : IMediaTool
     {
+        public int CheckCount { get; private set; }
+
         public Task<MediaToolAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(new MediaToolAvailability(true, "fake", null));
+            Task.FromResult(Checked());
 
         public Task<MediaProbeResult> ProbeAsync(string trustedPath, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<FfmpegResult> RunFfmpegAsync(FfmpegRequest request, IProgress<int> progress, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        private MediaToolAvailability Checked()
+        {
+            CheckCount++;
+            return new MediaToolAvailability(true, "fake", null);
+        }
     }
 
     private sealed class TestHasher : IFileHasher
     {
+        public int ComputeCount { get; private set; }
+
         public async Task<string> ComputeSha256Async(string path, CancellationToken cancellationToken)
         {
+            ComputeCount++;
             await using FileStream stream = File.OpenRead(path);
             return Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
         }
@@ -287,7 +425,10 @@ public sealed class ProcessingCommandServiceTests
     {
         public event EventHandler<InboxActivityEventArgs>? Changed;
 
-        public void Publish(InboxActivityKind kind) =>
+        public void Publish(
+            InboxActivityKind kind,
+            bool hasChanges = false,
+            bool isFailure = false) =>
             Changed?.Invoke(this, new InboxActivityEventArgs(kind));
 
         public Task WaitForCandidateAsync(CancellationToken cancellationToken) => Task.CompletedTask;

@@ -63,28 +63,74 @@ API 使用该 app 的 `.env`、UTF-8 编码与大小写敏感的变量名。配�
 - Feishu 的 `TRACEFOLD_FEISHU_APP_ID`、`TRACEFOLD_FEISHU_APP_SECRET`、`TRACEFOLD_FEISHU_VERIFICATION_TOKEN` 和 `TRACEFOLD_FEISHU_API_BASE_URL` 必填；其余实际字段见对应配置入口与示例。
 - 媒体 API 的 inbox/library/work/database、扫描间隔、Web origin/dist 配置以其 `BootstrapSettings` 为准；不套用原生桌面的数据目录规则。
 
-## 原生 PowerShell 与临时目录
+## 原生 PowerShell、.NET 与临时目录
 
 使用已验证的原生 PowerShell 7；受影响脚本同时覆盖系统 Windows PowerShell 5.1。不要修改全局 shell、用户环境或永久网络/TLS 设置。
 
-从仓库根选择本轮 owned 临时叶，在真正调用目标命令的最外层设置 `TEMP/TMP` 并恢复。下面是外层包装示例；把所需的测试或发布命令放到 `try` 中：
+任何新的 `dotnet restore/build/test/run/publish/tool` 外层调用都必须在进程级设置
+`DOTNET_GENERATE_ASPNET_CERTIFICATE=false` 和
+`DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false`。前者禁止 SDK 生成 ASP.NET Core
+开发证书；后者禁止首次使用 SDK 时把工具目录加入用户 PATH，尤其避免每轮
+不同的 `DOTNET_CLI_HOME/.dotnet/tools` 累积为持久路径。这两个开关默认均为
+`true`，详见 [.NET environment variables](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-environment-variables)。
+使用 `ProcessStartInfo`、包装脚本或另一个 PowerShell 启动目标时，必须把两个
+`false` 传入实际子进程环境，不能只依赖某个已打开终端的继承值。
+不得以 `DOTNET_SKIP_FIRST_TIME_EXPERIENCE` 替代——该变量自 .NET Core 3.0
+起不再支持。
+
+从仓库根选择本轮 owned 临时叶，在真正调用目标命令的最外层设置
+`TEMP/TMP/DOTNET_CLI_HOME` 和上述两个开关，并在 `finally` 恢复。
+下面是外层包装示例；把所需的 .NET 或发布命令放到 `try` 中：
 
 ~~~powershell
 $repoRoot = (Resolve-Path -LiteralPath '.').Path
 $nativePs7 = (Get-Command pwsh.exe -ErrorAction Stop).Source
 $ownedTmp = Join-Path $repoRoot ('.cache/tmp/' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($ownedTmp)
+$ownedDotnetHome = Join-Path $ownedTmp 'dotnet-cli-home'
+[void][IO.Directory]::CreateDirectory($ownedDotnetHome)
 $priorTemp = $env:TEMP
 $priorTmp = $env:TMP
+$priorDotnetCliHome = $env:DOTNET_CLI_HOME
+$priorGenerateAspNetCertificate = $env:DOTNET_GENERATE_ASPNET_CERTIFICATE
+$priorAddGlobalToolsToPath = $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH
 try {
     $env:TEMP = $ownedTmp
     $env:TMP = $ownedTmp
-    # 在这里执行所需命令；检查并记录实际退出码。
+    $env:DOTNET_CLI_HOME = $ownedDotnetHome
+    $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+    $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
+    # 在这里执行所需 dotnet/发布命令；检查并记录实际退出码。
 } finally {
     $env:TEMP = $priorTemp
     $env:TMP = $priorTmp
+    $env:DOTNET_CLI_HOME = $priorDotnetCliHome
+    $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = $priorGenerateAspNetCertificate
+    $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = $priorAddGlobalToolsToPath
 }
 ~~~
+
+### 缺失环境值、空字符串与 JSON 日期
+
+PowerShell 7.5 起，环境 provider 可以保存空字符串；缺少变量与“存在但值为空”是不同状态。
+恢复前用 provider 判断名称是否存在，而不是只看读取值是否为 `$null`。恢复缺失变量使用
+`Remove-Item Env:<name>`；恢复空值在 PowerShell 7.5+ 使用空字符串。通过 .NET 方法删除变量时，
+从 PowerShell 传真正 CLR null，即 `[NullString]::Value`，不能依赖 `$null` 到字符串参数的绑定。
+为子进程构造 `ProcessStartInfo.Environment`/`EnvironmentVariables` 时，.NET 9 中空值使用
+`[string]::Empty`，删除使用 CLR null。共享 PS5.1 路径继续遵守原有兼容契约，不假设支持
+PowerShell 7.5 的空值行为。参考
+[PowerShell environment variables](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_environment_variables?view=powershell-7.6)
+和 [.NET 9 empty environment variables](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/9.0/empty-env-variable)。
+
+读取 JSON 时间值时，先保留原始 JSON 字符串，再按合同显式解析为 UTC `DateTimeOffset`，不要先转成
+当前文化的 `DateTime` 字符串再重新 `Parse`。PowerShell 7.5+ 可使用
+`ConvertFrom-Json -DateKind String` 保留时间原文；共享 PS5.1 路径也必须从原字符串使用显式格式、
+不变文化和 UTC 规则解析。参考
+[ConvertFrom-Json](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertfrom-json?view=powershell-7.5)。
+
+自动化默认不把这些开关写到用户或系统环境。新外层工具、包装脚本或手工命令均显式设置并恢复；临时工具路径只在需要的进程环境内使用，不用 `setx` 或把整个进程 PATH 写回 User/Machine。运行前后核对持久 PATH 原值和类型，不能以进程环境恢复代替该检查。发现未授权变化时保留证据并停止后续 SDK 调用，不自行覆盖用户值。
+
+若历史运行已报告证书副作用，先保留日志并记录先前全局状态；不得仅凭证书 subject 或时间猜测归属，也不得自行 trust、删除或改写用户证书。
 
 持久证据放 `artifacts/evidence`，报告和 TRX 放 `artifacts/reports`；下载与可再生临时输入放 `.cache`。项目 `apps/media-desktop/.packages`、常规 `bin/obj` 与便携工具包自己的 `resultsRoot` 保持各自契约，不统改到临时目录。
 

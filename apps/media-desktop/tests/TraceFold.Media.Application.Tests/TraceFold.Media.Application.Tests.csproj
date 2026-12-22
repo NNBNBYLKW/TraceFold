@@ -4,6 +4,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(TraceFoldAuto03AudioMetering)' == 'true'">
+    <DefineConstants>$(DefineConstants);TRACEFOLD_AUTO03_AUDIO_METERING</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Audio\AudioAcceptanceMeterTests.cs" />
+    <Compile Include="Audio\AudioAcceptanceMeterTests.cs"
+             Condition="'$(TraceFoldAuto03AudioMetering)' == 'true'" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />

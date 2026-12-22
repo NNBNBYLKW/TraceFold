@@ -121,6 +121,132 @@ function Get-TestCases {
             }
         },
         @{
+            Name = 'human contract text follows the explicit UI language and never silently falls back to Chinese'
+            Body = {
+                # Explicit code points preserve these inputs when PS5.1 reads an ASCII script.
+                $zhText = -join @([char]0x4E2D, [char]0x6587)
+                $legacyText = -join @([char]0x4EC5, [char]0x4E2D, [char]0x6587)
+                $localized = [pscustomobject] @{
+                    name = $zhText
+                    nameByLanguage = [pscustomobject] @{
+                        'zh-Hans' = $zhText
+                        'en-US' = 'English'
+                    }
+                }
+                Assert-Equal $zhText (Resolve-UiAcceptanceLocalizedText -InputObject $localized -Property 'name' -Language 'zh-Hans')
+                Assert-Equal 'English' (Resolve-UiAcceptanceLocalizedText -InputObject $localized -Property 'name' -Language 'en-US')
+
+                $fallbackOnly = [pscustomobject] @{ name = $legacyText }
+                Assert-Equal $legacyText (Resolve-UiAcceptanceLocalizedText -InputObject $fallbackOnly -Property 'name' -Language 'zh-Hans')
+                Assert-Throws {
+                    Resolve-UiAcceptanceLocalizedText -InputObject $fallbackOnly -Property 'name' -Language 'en-US' -FailureCode 'contract.localization_missing'
+                }
+
+                $incomplete = [pscustomobject] @{
+                    name = $zhText
+                    nameByLanguage = [pscustomobject] @{ 'zh-Hans' = $zhText }
+                }
+                Assert-Throws {
+                    Resolve-UiAcceptanceLocalizedText -InputObject $incomplete -Property 'name' -Language 'en-US'
+                }
+            }
+        },
+        @{
+            Name = 'Chinese legacy remains usable when only the English projection exists'
+            Body = {
+                $record = [pscustomobject] @{ name = 'legacy'; nameByLanguage = [pscustomobject] @{ 'en-US' = 'English' } }
+                Assert-Equal 'legacy' (Resolve-UiAcceptanceLocalizedText -InputObject $record -Property 'name' -Language 'zh-Hans')
+                Assert-Equal 'English' (Resolve-UiAcceptanceLocalizedText -InputObject $record -Property 'name' -Language 'en-US')
+                $record.nameByLanguage | Add-Member -NotePropertyName 'zh-Hans' -NotePropertyValue ''
+                Assert-Throws { Resolve-UiAcceptanceLocalizedText -InputObject $record -Property 'name' -Language 'zh-Hans' }
+            }
+        },
+        @{
+            Name = 'localized values reject non-string or blank data instead of coercing it'
+            Body = {
+                foreach ($value in @($null, 0, $false, @('wrong'), [pscustomobject] @{ value = 'wrong' }, ' ')) {
+                    $record = [pscustomobject] @{ name = 'legacy'; nameByLanguage = [pscustomobject] @{ 'en-US' = $value } }
+                    Assert-Throws { Resolve-UiAcceptanceLocalizedText -InputObject $record -Property 'name' -Language 'en-US' }
+                }
+                foreach ($map in @($null, 42, ([psobject] 42), 'not a language map', ([psobject] 'wrapped scalar'), @('wrong'))) {
+                    $record = [pscustomobject] @{ name = 'legacy'; nameByLanguage = $map }
+                    Assert-Throws { Resolve-UiAcceptanceLocalizedText -InputObject $record -Property 'name' -Language 'zh-Hans' }
+                }
+            }
+        },
+        @{
+            Name = 'localized JSON objects dictionaries and ordered dictionaries keep the same contract'
+            Body = {
+                foreach ($record in @(
+                    [pscustomobject] @{ name = 'legacy'; nameByLanguage = [pscustomobject] @{ 'en-US' = 'English' } },
+                    @{ name = 'legacy'; nameByLanguage = @{ 'en-US' = 'English' } },
+                    ([ordered] @{ name = 'legacy'; nameByLanguage = [ordered] @{ 'en-US' = 'English' } })
+                )) {
+                    Assert-Equal 'English' (Resolve-UiAcceptanceLocalizedText -InputObject $record -Property 'name' -Language 'en-US')
+                    Assert-Equal 'legacy' (Resolve-UiAcceptanceLocalizedText -InputObject $record -Property 'name' -Language 'zh-Hans')
+                }
+            }
+        },
+        @{
+            Name = 'scenario text preserves old Chinese contracts only when the whole container is absent'
+            Body = {
+                $legacy = [pscustomobject] @{ schemaVersion = 1 }
+                Assert-Equal 'old label' (Resolve-UiAcceptanceScenarioText -InputObject $legacy -Key 'missing' -Language 'zh-Hans' -LegacyText 'old label')
+                Assert-Throws { Resolve-UiAcceptanceScenarioText -InputObject $legacy -Key 'missing' -Language 'en-US' -LegacyText 'old label' }
+                foreach ($present in @(
+                    [pscustomobject] @{ scenarioText = [pscustomobject] @{} },
+                    [pscustomobject] @{ scenarioText = $null },
+                    [pscustomobject] @{ scenarioText = ([psobject] 42) }
+                )) {
+                    Assert-Throws { Resolve-UiAcceptanceScenarioText -InputObject $present -Key 'missing' -Language 'zh-Hans' -LegacyText 'old label' }
+                }
+            }
+        },
+        @{
+            Name = 'scenario keys and readiness states are exact while Pending Chinese text remains usable'
+            Body = {
+                $item = [pscustomobject] @{ text = 'legacy'; textByLanguage = [pscustomobject] @{ 'zh-Hans' = 'selected' }; localizationState = 'Pending' }
+                $document = [pscustomobject] @{ scenarioText = [pscustomobject] @{ 'Case.Key' = $item } }
+                Assert-Equal 'selected' (Resolve-UiAcceptanceScenarioText -InputObject $document -Key 'Case.Key' -Language 'zh-Hans')
+                Assert-Throws { Resolve-UiAcceptanceScenarioText -InputObject $document -Key 'case.key' -Language 'zh-Hans' -LegacyText 'must not hide a missing key' }
+                Assert-Throws { Resolve-UiAcceptanceScenarioText -InputObject $document -Key 'Case.Key' -Language 'en-US' }
+                $item.localizationState = 'pending'
+                Assert-Throws { Resolve-UiAcceptanceScenarioText -InputObject $document -Key 'Case.Key' -Language 'zh-Hans' }
+                $item.localizationState = 'Ready'
+                Assert-Throws { Resolve-UiAcceptanceScenarioText -InputObject $document -Key 'Case.Key' -Language 'en-US' }
+            }
+        },
+        @{
+            Name = 'scenario resolution is read only and template arguments keep user data unchanged'
+            Body = {
+                $document = [pscustomobject] @{ scenarioText = [pscustomobject] @{
+                    'row.name' = [pscustomobject] @{
+                        text = 'legacy {0} {1}'
+                        textByLanguage = [pscustomobject] @{ 'en-US' = 'Asset {0}, file {1}' }
+                        localizationState = 'Ready'
+                    }
+                } }
+                $before = ConvertTo-Json -InputObject $document -Depth 8 -Compress
+                $template = Resolve-UiAcceptanceScenarioText -InputObject $document -Key 'row.name' -Language 'en-US'
+                $userName = -join @([char]0x7528, [char]0x6237)
+                $filename = 'photo{original}.jpg'
+                Assert-Equal ('Asset ' + $userName + ', file ' + $filename) ($template -f $userName, $filename)
+                Assert-Equal $before (ConvertTo-Json -InputObject $document -Depth 8 -Compress)
+            }
+        },
+        @{
+            Name = 'missing English retains the callers stable localization error code'
+            Body = {
+                $record = [pscustomobject] @{ name = 'legacy' }
+                $failure = ''
+                try { $null = Resolve-UiAcceptanceLocalizedText -InputObject $record -Property 'name' -Language 'en-US' -FailureCode 'scenario.localization_missing' }
+                catch { $failure = $_.Exception.Message }
+                Assert-Equal 'scenario.localization_missing' $failure
+                $wrongCase = [pscustomobject] @{ name = 'legacy'; nameByLanguage = [pscustomobject] @{ 'EN-US' = 'wrong key' } }
+                Assert-Throws { Resolve-UiAcceptanceLocalizedText -InputObject $wrongCase -Property 'name' -Language 'en-US' }
+            }
+        },
+        @{
             Name = 'redaction keeps a serialized document parseable when a quoted no-space path is masked'
             Body = {
                 $document = [ordered] @{

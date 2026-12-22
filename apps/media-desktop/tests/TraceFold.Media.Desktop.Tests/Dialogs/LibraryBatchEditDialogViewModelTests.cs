@@ -1,5 +1,6 @@
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Desktop.Dialogs;
+using TraceFold.Media.Desktop.Tests.Support;
 using Xunit;
 
 namespace TraceFold.Media.Desktop.Tests.Dialogs;
@@ -62,7 +63,7 @@ public sealed class LibraryBatchEditDialogViewModelTests
         string errorCode,
         string expected)
     {
-        Assert.Equal(expected, LibraryBatchEditDialogViewModel.ErrorMessage(errorCode));
+        Assert.Equal(expected, CreateDialog().ErrorMessage(errorCode));
     }
 
     private static LibraryBatchEditDialogViewModel CreateDialog(
@@ -77,6 +78,7 @@ public sealed class LibraryBatchEditDialogViewModelTests
             LibraryDialogTestData.PreviewService(),
             new LibraryDialogTestData.FakeNamingPresetService(),
             new LibraryDialogTestData.EmptyTaxonomySearchService(),
+            UiStringTestData.LibraryBatch(),
             editor);
     }
 

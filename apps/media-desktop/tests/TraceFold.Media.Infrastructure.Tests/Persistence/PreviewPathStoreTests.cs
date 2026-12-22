@@ -35,6 +35,8 @@ public sealed class PreviewPathStoreTests
             Path.GetFullPath(source),
             descriptor.TrustedFullPath));
         Assert.False(descriptor.Exists);
+        Assert.Null(descriptor.AssetId);
+        Assert.Null(descriptor.NormalizedRelativePath);
     }
 
     [Fact]
@@ -63,6 +65,8 @@ public sealed class PreviewPathStoreTests
         Assert.Equal(MediaKind.Image, descriptor.MediaKind);
         Assert.Equal(Path.GetFullPath(path), descriptor.TrustedFullPath);
         Assert.True(descriptor.Exists);
+        Assert.Equal(assetId, descriptor.AssetId);
+        Assert.Equal("PHOTO.JPG", descriptor.NormalizedRelativePath);
     }
 
     [Fact]
@@ -90,7 +94,7 @@ public sealed class PreviewPathStoreTests
     }
 
     [Fact]
-    public async Task Database_relative_path_escape_is_rejected()
+    public async Task Database_relative_path_escape_is_not_resolved()
     {
         await using TestMediaDatabase database = await TestMediaDatabase.CreateAsync();
         await database.MigrateAsync();
@@ -102,9 +106,11 @@ public sealed class PreviewPathStoreTests
         await InsertAssetAsync(database, assetId, "../outside.jpg");
         var store = new EfPreviewPathStore(database.CreateContextFactory());
 
-        await Assert.ThrowsAsync<ControlledPathException>(() => store.FindAsync(
+        PreviewPathRecord? preview = await store.FindAsync(
             new MetadataOwner(MetadataOwnerKind.MediaAsset, assetId),
-            TestContext.Current.CancellationToken));
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(preview);
     }
 
     private static async Task<Guid> RegisterInboxAsync(

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using TraceFold.Media.Application.Processing;
+using TraceFold.Media.Infrastructure.Processes;
 
 namespace TraceFold.Media.Infrastructure.MediaTools;
 
@@ -9,6 +10,7 @@ public sealed class FfmpegMediaTool(BundledMediaToolLocator locator) : IMediaToo
 {
     private static readonly TimeSpan AvailabilityTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan ReaderCleanupTimeout = TimeSpan.FromSeconds(2);
 
     public async Task<MediaToolAvailability> CheckAvailabilityAsync(
         CancellationToken cancellationToken)
@@ -122,6 +124,7 @@ public sealed class FfmpegMediaTool(BundledMediaToolLocator locator) : IMediaToo
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(progress);
+        cancellationToken.ThrowIfCancellationRequested();
         MediaToolLocation location = RequireLocation();
         var startInfo = new ProcessStartInfo
         {
@@ -144,46 +147,23 @@ public sealed class FfmpegMediaTool(BundledMediaToolLocator locator) : IMediaToo
         using var process = new Process { StartInfo = startInfo };
         var diagnostics = new TailBuffer();
         var parser = new FfmpegProgressParser(request.ExpectedDuration);
-        bool started;
+        using OwnedProcessJob? job = await StartContainedAsync(process, mapLaunchFailure: true);
+        Task? stdout = null;
+        Task? stderr = null;
         try
         {
-            started = process.Start();
+            using CancellationTokenRegistration registration = cancellationToken.Register(
+                static state => TryKill((Process)state!), process);
+            stdout = ReadProgressAsync(process, parser, progress);
+            stderr = ReadDiagnosticsAsync(process.StandardError, diagnostics);
+            await WaitForProcessAndReadersAsync(process, stdout, stderr, cancellationToken);
         }
-        catch (Exception error) when (error is Win32Exception
-            or InvalidOperationException)
+        catch (Exception error)
         {
-            throw new MediaToolException(
-                "processing.tool_unavailable",
-                string.Empty,
-                isRetryable: false);
-        }
-
-        if (!started)
-        {
-            throw new MediaToolException(
-                "processing.tool_unavailable",
-                string.Empty,
-                isRetryable: false);
-        }
-
-        using CancellationTokenRegistration registration = cancellationToken.Register(
-            static state => TryKill((Process)state!),
-            process);
-        Task stdout = ReadProgressAsync(process, parser, progress);
-        Task stderr = ReadDiagnosticsAsync(process.StandardError, diagnostics);
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            TryKill(process);
-            await WaitForExitAndReadersAsync(process, stdout, stderr);
-            cancellationToken.ThrowIfCancellationRequested();
+            await StopAndObserveAsync(process, job, error, stdout, stderr);
             throw;
         }
 
-        await Task.WhenAll(stdout, stderr);
         if (process.ExitCode != 0)
         {
             throw new MediaToolException(
@@ -220,42 +200,75 @@ public sealed class FfmpegMediaTool(BundledMediaToolLocator locator) : IMediaToo
             startInfo.ArgumentList.Add(argument);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         using var process = new Process { StartInfo = startInfo };
-        if (!process.Start())
-        {
-            throw new InvalidOperationException("The media tool did not start.");
-        }
-
-        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(
-            cancellationToken);
-        timeoutSource.CancelAfter(timeout);
-        using CancellationTokenRegistration registration = timeoutSource.Token.Register(
-            static state => TryKill((Process)state!),
-            process);
-        Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+        using OwnedProcessJob? job = await StartContainedAsync(process);
+        Task<string>? stdout = null;
+        Task? stderr = null;
         var diagnostics = new TailBuffer();
-        Task stderr = ReadDiagnosticsAsync(process.StandardError, diagnostics);
         try
         {
-            await process.WaitForExitAsync(timeoutSource.Token);
+            using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutSource.CancelAfter(timeout);
+            using CancellationTokenRegistration registration = timeoutSource.Token.Register(
+                static state => TryKill((Process)state!), process);
+            stdout = process.StandardOutput.ReadToEndAsync();
+            stderr = ReadDiagnosticsAsync(process.StandardError, diagnostics);
+            await WaitForProcessAndReadersAsync(process, stdout, stderr, timeoutSource.Token);
         }
-        catch (OperationCanceledException)
+        catch (Exception error)
         {
-            TryKill(process);
-            await WaitForExitAndReadersAsync(process, stdout, stderr);
-            if (cancellationToken.IsCancellationRequested)
+            await StopAndObserveAsync(process, job, error, stdout, stderr);
+            if (error is OperationCanceledException)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException(error.Message, error, cancellationToken);
+                }
+                throw new TimeoutException("The media tool timed out.", error);
             }
-
-            throw new TimeoutException("The media tool timed out.");
+            throw;
         }
 
-        await Task.WhenAll(stdout, stderr);
         return new CapturedProcess(
             process.ExitCode,
-            await stdout,
+            await stdout!,
             diagnostics.Value);
+    }
+
+    private static async Task<OwnedProcessJob?> StartContainedAsync(
+        Process process,
+        bool mapLaunchFailure = false)
+    {
+        OwnedProcessJob? job = null;
+        bool started = false;
+        try
+        {
+            job = OwnedProcessJob.CreateForCurrentPlatform();
+            started = process.Start();
+            if (!started)
+            {
+                throw new InvalidOperationException("The media tool did not start.");
+            }
+            // No await, notification or stream processing between Start and Assign.
+            job?.Assign(process);
+            return job;
+        }
+        catch (Exception error)
+        {
+            if (started)
+            {
+                await StopAndObserveAsync(process, job, error);
+            }
+            job?.Dispose();
+            if (mapLaunchFailure && (error is Win32Exception or InvalidOperationException))
+            {
+                var failure = new MediaToolException("processing.tool_unavailable", string.Empty, isRetryable: false);
+                failure.Data["processing.owned_process.launch_failure"] = error;
+                throw failure;
+            }
+            throw;
+        }
     }
 
     private static async Task ReadProgressAsync(
@@ -283,24 +296,82 @@ public sealed class FfmpegMediaTool(BundledMediaToolLocator locator) : IMediaToo
         }
     }
 
-    private static async Task WaitForExitAndReadersAsync(
+    private static async Task WaitForProcessAndReadersAsync(
         Process process,
         Task stdout,
-        Task stderr)
+        Task stderr,
+        CancellationToken cancellationToken)
+    {
+        // Observe an individual reader failure immediately: a failed progress
+        // callback must not leave the writer blocked on its now-undrained pipe.
+        var pending = new List<Task>
+        {
+            process.WaitForExitAsync(CancellationToken.None), stdout, stderr
+        };
+        while (pending.Count > 0)
+        {
+            Task completed = await Task.WhenAny(pending).WaitAsync(cancellationToken);
+            await completed;
+            pending.Remove(completed);
+        }
+    }
+
+    private static async Task StopAndObserveAsync(
+        Process process,
+        OwnedProcessJob? job,
+        Exception primaryFailure,
+        Task? stdout = null,
+        Task? stderr = null)
+    {
+        TryKill(process, primaryFailure);
+        try
+        {
+            // Root exit is observed on the same held Process without a timeout
+            // or caller cancellation; closing a job alone is not exit evidence.
+            await process.WaitForExitAsync(CancellationToken.None);
+            primaryFailure.Data["processing.owned_process.exit_observed"] = true;
+        }
+        catch (Exception cleanupFailure)
+        {
+            primaryFailure.Data["processing.owned_process.exit_observed"] = false;
+            primaryFailure.Data["processing.owned_process.exit_observation_failure"] = cleanupFailure;
+        }
+
+        // The root wait above precedes handle closure. Any assigned descendants
+        // are also asked to stop; this is not proof of whole-tree quiescence.
+        job?.Dispose();
+        Task[] readers = new[] { stdout, stderr }.OfType<Task>().ToArray();
+        try
+        {
+            await Task.WhenAll(readers).WaitAsync(ReaderCleanupTimeout);
+        }
+        catch (Exception cleanupFailure)
+        {
+            primaryFailure.Data["processing.owned_process.reader_cleanup_failure"] = cleanupFailure;
+            DisposeReaderSafely(process, standardError: false, primaryFailure);
+            DisposeReaderSafely(process, standardError: true, primaryFailure);
+            foreach (Task reader in readers)
+            {
+                _ = reader.ContinueWith(static completed => _ = completed.Exception,
+                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted
+                        | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            }
+        }
+    }
+
+    private static void DisposeReaderSafely(Process process, bool standardError, Exception primaryFailure)
     {
         try
         {
-            await process.WaitForExitAsync(CancellationToken.None);
+            (standardError ? process.StandardError : process.StandardOutput).Dispose();
         }
-        catch (InvalidOperationException)
+        catch (Exception cleanupFailure)
         {
-            // The exact process instance failed before it fully started.
+            primaryFailure.Data["processing.owned_process.stream_dispose_failure"] = cleanupFailure;
         }
-
-        await Task.WhenAll(stdout, stderr);
     }
 
-    private static void TryKill(Process process)
+    private static void TryKill(Process process, Exception? primaryFailure = null)
     {
         try
         {
@@ -309,11 +380,13 @@ public sealed class FfmpegMediaTool(BundledMediaToolLocator locator) : IMediaToo
                 process.Kill(entireProcessTree: true);
             }
         }
-        catch (Exception error) when (error is InvalidOperationException
-            or Win32Exception
-            or NotSupportedException)
+        catch (Exception error)
         {
             // Exit races are expected while cancellation is being observed.
+            if (primaryFailure is not null)
+            {
+                primaryFailure.Data["processing.owned_process.kill_failure"] = error;
+            }
         }
     }
 

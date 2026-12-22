@@ -292,6 +292,89 @@ function Assert-UiAcceptanceFields {
 
 <#
 .SYNOPSIS
+    Resolves one human-readable contract field for the active UI language.
+
+.DESCRIPTION
+    Legacy fields such as name and savedStatusText are the zh-Hans fallback. A localized
+    field named <Property>ByLanguage may provide explicit zh-Hans and en-US values. An
+    English run must never silently consume a Chinese-only fallback: a missing English
+    projection is a contract gap and is refused with the caller's stable failure code.
+#>
+function Find-UiAcceptanceExactField {
+    param($InputObject, [string] $Name)
+
+    if ($null -eq $InputObject) { return $null }
+    if ($InputObject -is [System.Collections.IDictionary]) {
+        $keys = @($InputObject.Keys | Where-Object { $_ -is [string] -and $_ -ceq $Name })
+        if ($keys.Count -ne 1) { return $null }
+        return [pscustomobject] @{ Value = $InputObject[$keys[0]] }
+    }
+    if ($InputObject -isnot [System.Management.Automation.PSCustomObject]) { return $null }
+    $properties = @($InputObject.PSObject.Properties | Where-Object { $_.Name -ceq $Name })
+    if ($properties.Count -ne 1) { return $null }
+    return $properties[0]
+}
+
+function Resolve-UiAcceptanceLocalizedText {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] $InputObject,
+        [Parameter(Mandatory)][string] $Property,
+        [Parameter(Mandatory)][ValidateSet('zh-Hans', 'en-US')][string] $Language,
+        [string] $FailureCode = 'ui_acceptance.localization_missing'
+    )
+
+    $fallback = Find-UiAcceptanceExactField -InputObject $InputObject -Name $Property
+    if ($null -eq $fallback -or $fallback.Value -isnot [string] -or
+        [string]::IsNullOrWhiteSpace($fallback.Value)) { throw $FailureCode }
+
+    $map = Find-UiAcceptanceExactField -InputObject $InputObject -Name ($Property + 'ByLanguage')
+    if ($null -ne $map) {
+        if ($map.Value -isnot [System.Collections.IDictionary] -and
+            $map.Value -isnot [System.Management.Automation.PSCustomObject]) { throw $FailureCode }
+        $selected = Find-UiAcceptanceExactField -InputObject $map.Value -Name $Language
+        if ($null -ne $selected) {
+            if ($selected.Value -isnot [string] -or
+                [string]::IsNullOrWhiteSpace($selected.Value)) { throw $FailureCode }
+            return $selected.Value
+        }
+    }
+
+    if ($Language -cne 'zh-Hans') { throw $FailureCode }
+    return $fallback.Value
+}
+
+function Resolve-UiAcceptanceScenarioText {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)] $InputObject,
+        [Parameter(Mandatory)][string] $Key,
+        [Parameter(Mandatory)][ValidateSet('zh-Hans', 'en-US')][string] $Language,
+        [AllowEmptyString()][string] $LegacyText = '',
+        [string] $FailureCode = 'ui_acceptance.localization_missing'
+    )
+
+    $texts = Find-UiAcceptanceExactField -InputObject $InputObject -Name 'scenarioText'
+    # Only a wholly absent legacy container permits a Chinese-only caller fallback.
+    if ($null -eq $texts) {
+        if ($Language -ceq 'zh-Hans' -and -not [string]::IsNullOrWhiteSpace($LegacyText)) {
+            return $LegacyText
+        }
+        throw $FailureCode
+    }
+    if ($texts.Value -isnot [System.Collections.IDictionary] -and
+        $texts.Value -isnot [System.Management.Automation.PSCustomObject]) { throw $FailureCode }
+    $item = Find-UiAcceptanceExactField -InputObject $texts.Value -Name $Key
+    if ($null -eq $item) { throw $FailureCode }
+    $state = Find-UiAcceptanceExactField -InputObject $item.Value -Name 'localizationState'
+    if ($null -eq $state -or $state.Value -isnot [string] -or
+        @('Ready', 'Pending') -cnotcontains $state.Value) { throw $FailureCode }
+    return (Resolve-UiAcceptanceLocalizedText -InputObject $item.Value -Property 'text' `
+        -Language $Language -FailureCode $FailureCode)
+}
+
+<#
+.SYNOPSIS
     Refuses a document that still contains a live capability value.
 
 .DESCRIPTION
@@ -331,5 +414,7 @@ Export-ModuleMember -Function @(
     'Get-UiAcceptanceRequiredViewport',
     'Get-UiAcceptanceDynamicRowPhase',
     'ConvertFrom-UiAcceptanceJson',
-    'Assert-UiAcceptanceFields'
+    'Assert-UiAcceptanceFields',
+    'Resolve-UiAcceptanceLocalizedText',
+    'Resolve-UiAcceptanceScenarioText'
 )

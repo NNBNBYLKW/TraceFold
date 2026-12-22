@@ -38,6 +38,7 @@ publisher 在 dist 下使用自己的 staging/backup 事务目录。回滚未完
 ## 运行路径规则
 
 - 实际最外层调用将 TEMP/TMP 设置为本工作区 .cache/tmp 下新建的短任务叶，并在 finally 恢复。不修改用户全局 shell、环境或 NuGet 配置。
+- 每轮独立 DOTNET_CLI_HOME 及临时工具路径只用于进程隔离；外层和实际子进程均设置 DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false、DOTNET_GENERATE_ASPNET_CERTIFICATE=false，结束后恢复。不得把临时 `.dotnet/tools` 持久写入用户 PATH；参数及前后检查见[环境约定](../ENV_CONVENTIONS.md#原生-powershellnet-与临时目录)。
 - PS7、原生 PS5.1 与 dotnet 串行；运行期间冻结受测源码，以实际磁盘字节 SHA 绑定证据，重跑使用新持久输出叶并保留首败。
 - 源码验收显式 -OutputDirectory 按实际 argv/cwd 解析，目标必须是全新叶。默认输出如上表。
 - 便携工具包依据自身 toolkit.json 解析 support、driver、contract 和 resultsRoot，默认结果位于包内 results/；启动器按自身位置定位相邻产品或显式 -ProductDirectory。它不回退到源码、Git、SDK 或仓库缓存。

@@ -14,6 +14,7 @@ public sealed class ConflictContractTests
                 Guid.NewGuid(),
                 Guid.NewGuid(),
                 replacementMetadataVersion: 0,
+                replacementLifecycleVersion: 1,
                 target: null!));
     }
 
@@ -59,10 +60,13 @@ public sealed class ConflictContractTests
 
         Assert.Throws<ArgumentException>(() =>
             IngestExecutionPlan.ReplaceRegistered(
-                Guid.NewGuid(), Guid.Empty, 0, target));
+                Guid.NewGuid(), Guid.Empty, 0, 1, target));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             IngestExecutionPlan.ReplaceRegistered(
-                Guid.NewGuid(), Guid.NewGuid(), -1, target));
+                Guid.NewGuid(), Guid.NewGuid(), -1, 1, target));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            IngestExecutionPlan.ReplaceRegistered(
+                Guid.NewGuid(), Guid.NewGuid(), 0, 0, target));
     }
 
     [Fact]
@@ -82,7 +86,7 @@ public sealed class ConflictContractTests
         LibraryFileSnapshot target = Target("photo.jpg");
 
         IngestExecutionPlan registered = IngestExecutionPlan.ReplaceRegistered(
-            caseId, assetId, 7, target);
+            caseId, assetId, 7, 1, target);
         IngestExecutionPlan unmanaged = IngestExecutionPlan.ReplaceUnregistered(
             caseId, target);
 

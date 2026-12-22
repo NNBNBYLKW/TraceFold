@@ -1,0 +1,195 @@
+<ContentDialog
+    x:Class="TraceFold.Media.Desktop.Dialogs.SoftwareLaunchDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="using:TraceFold.Media.Desktop.Dialogs"
+    AutomationProperties.AutomationId="SoftwareLaunchDialog"
+    AutomationProperties.Name="{x:Bind ViewModel.Title}"
+    DefaultButton="None"
+    Title="{x:Bind ViewModel.Title}">
+    <Grid
+        x:Name="DialogRoot"
+        MinWidth="480"
+        RowDefinitions="Auto,*,Auto"
+        RowSpacing="14">
+        <Border
+            Grid.Row="0"
+            Padding="12"
+            AutomationProperties.AutomationId="SoftwareLaunchIdentity"
+            AutomationProperties.Name="{x:Bind ViewModel.IdentityHeading}"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            CornerRadius="6"
+            Visibility="{x:Bind ViewModel.IdentityVisibility}">
+            <StackPanel Spacing="6">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Text="{x:Bind ViewModel.IdentityHeading}"
+                    TextWrapping="Wrap" />
+                <Grid
+                    ColumnDefinitions="Auto,*"
+                    ColumnSpacing="12"
+                    RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                    RowSpacing="5">
+                    <TextBlock
+                        Grid.Row="0"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.SpaceNameLabel}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        AutomationProperties.AutomationId="SoftwareLaunchSpaceName"
+                        AutomationProperties.Name="{x:Bind ViewModel.SpaceAccessibleName}"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.SpaceDisplayName}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock
+                        Grid.Row="1"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.SpaceIdLabel}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        AutomationProperties.AutomationId="SoftwareLaunchSpaceId"
+                        AutomationProperties.Name="{x:Bind ViewModel.SpaceIdAccessibleName}"
+                        FontFamily="Consolas"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.SpaceFullId}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock
+                        Grid.Row="2"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.PackageNameLabel}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        AutomationProperties.AutomationId="SoftwareLaunchPackageName"
+                        AutomationProperties.Name="{x:Bind ViewModel.PackageDisplayName}"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.PackageDisplayName}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock
+                        Grid.Row="3"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.PackageFilenameLabel}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Grid.Row="3"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        AutomationProperties.AutomationId="SoftwareLaunchPackageFilename"
+                        AutomationProperties.Name="{x:Bind ViewModel.PackageActualFilename}"
+                        FontFamily="Consolas"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind ViewModel.PackageActualFilename}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock
+                        Grid.Row="4"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.SelectedEntryLabel}"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        Grid.Row="4"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        AutomationProperties.AutomationId="SoftwareLaunchSelectedEntry"
+                        AutomationProperties.Name="{x:Bind ViewModel.SelectedEntryText, Mode=OneWay}"
+                        FontWeight="SemiBold"
+                        Text="{x:Bind ViewModel.SelectedEntryText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer
+            x:Name="SoftwareLaunchScrollRoot"
+            Grid.Row="1"
+            AutomationProperties.AutomationId="SoftwareLaunchScrollRoot"
+            AutomationProperties.Name="{x:Bind ViewModel.Title}"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+                <TextBlock
+                    Text="{x:Bind ViewModel.Description}"
+                    TextWrapping="Wrap" />
+                <ProgressRing
+                    Width="20"
+                    Height="20"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.Name="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                    IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.BusyVisibility, Mode=OneWay}" />
+                <TextBlock
+                    AutomationProperties.AutomationId="SoftwareLaunchStatus"
+                    AutomationProperties.Name="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                    Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <StackPanel
+                    Spacing="6"
+                    Visibility="{x:Bind ViewModel.ChoicesVisibility, Mode=OneWay}">
+                    <TextBlock
+                        FontWeight="SemiBold"
+                        Text="{x:Bind ViewModel.ChoiceLabel}" />
+                    <TextBlock
+                        AutomationProperties.AutomationId="SoftwareLaunchVerifiedEntry"
+                        AutomationProperties.Name="{x:Bind ViewModel.VerifiedEntryText, Mode=OneWay}"
+                        FontWeight="SemiBold"
+                        Text="{x:Bind ViewModel.VerifiedEntryText, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.VerifiedEntryVisibility, Mode=OneWay}" />
+                    <ComboBox
+                        x:Name="ChoiceBox"
+                        MinWidth="0"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.AutomationId="SoftwareLaunchChoice"
+                        AutomationProperties.Name="{x:Bind ViewModel.ChoiceLabel}"
+                        IsEnabled="{x:Bind ViewModel.CanSelect, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.Choices}"
+                        PlaceholderText="{x:Bind ViewModel.ChoiceLabel}"
+                        SelectedItem="{x:Bind ViewModel.SelectedChoice, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="dialogs:SoftwareLaunchChoiceItem">
+                                <TextBlock
+                                    Text="{x:Bind DisplayLabel}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel
+            Grid.Row="2"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button
+                AutomationProperties.AutomationId="SoftwareLaunchRefresh"
+                AutomationProperties.Name="{x:Bind ViewModel.RefreshLabel}"
+                Command="{x:Bind ViewModel.RefreshCommand}"
+                Content="{x:Bind ViewModel.RefreshLabel}" />
+            <Button
+                AutomationProperties.AutomationId="SoftwareLaunchStart"
+                AutomationProperties.Name="{x:Bind ViewModel.StartLabel}"
+                Command="{x:Bind ViewModel.StartCommand}"
+                Content="{x:Bind ViewModel.StartLabel}"
+                Style="{StaticResource AccentButtonStyle}" />
+            <Button
+                x:Name="CloseButton"
+                AutomationProperties.AutomationId="SoftwareLaunchClose"
+                AutomationProperties.Name="{x:Bind ViewModel.CloseLabel}"
+                Click="OnCloseClicked"
+                Content="{x:Bind ViewModel.CloseLabel}" />
+        </StackPanel>
+    </Grid>
+</ContentDialog>

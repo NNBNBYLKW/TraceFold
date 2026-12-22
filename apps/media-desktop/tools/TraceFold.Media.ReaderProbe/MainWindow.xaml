@@ -1,0 +1,13 @@
+<Window x:Class="TraceFold.Media.ReaderProbe.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="TraceFold ReaderProbe — controlled offline fixtures">
+ <Grid Loaded="OnLoaded" Padding="8" RowSpacing="6">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <StackPanel Orientation="Horizontal" Spacing="12">
+   <Button Content="Capture host/resource snapshot" Click="CaptureSnapshot" />
+   <TextBlock x:Name="Status" Text="NotRun — waiting for explicit profile initialization" VerticalAlignment="Center" TextWrapping="Wrap" />
+  </StackPanel>
+  <WebView2 x:Name="Reader" Grid.Row="1" />
+ </Grid>
+</Window>

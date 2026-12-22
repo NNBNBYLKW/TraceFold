@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using TraceFold.Media.Desktop.Controls;
+using TraceFold.Media.Desktop.Localization;
 using Microsoft.UI.Xaml.Input;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Domain.Metadata;
@@ -12,15 +13,18 @@ namespace TraceFold.Media.Desktop.Pages;
 public sealed partial class TaxonomyPage : Page
 {
     private readonly ILogger<TaxonomyPage> _logger;
+    private readonly IUiStringProvider _strings;
     private CancellationTokenSource? _pageLifetime;
     private bool _synchronizingTermSelection;
 
     public TaxonomyPage(
         TaxonomyViewModel viewModel,
-        ILogger<TaxonomyPage> logger)
+        ILogger<TaxonomyPage> logger,
+        IUiStringProvider strings)
     {
         ViewModel = viewModel;
         _logger = logger;
+        _strings = strings;
         InitializeComponent();
         ViewModel.TermsReplacing += OnTermsReplacing;
         ViewModel.TermsReplaced += OnTermsReplaced;
@@ -279,7 +283,9 @@ public sealed partial class TaxonomyPage : Page
             async token =>
             {
                 string? name = await PromptForNameAsync(
-                    $"新建{ViewModel.SelectedKindDisplayName}词条",
+                    string.Format(
+                        _strings.Get(UiTextKey.TaxonomyCreateTermTitleFormat),
+                        ViewModel.SelectedKindDisplayName),
                     string.Empty);
                 token.ThrowIfCancellationRequested();
                 if (name is not null)
@@ -305,7 +311,7 @@ public sealed partial class TaxonomyPage : Page
             async token =>
             {
                 string? name = await PromptForNameAsync(
-                    "重命名词条",
+                    _strings.Get(UiTextKey.TaxonomyRenameTermTitle),
                     selected.DisplayName);
                 token.ThrowIfCancellationRequested();
                 if (name is not null)
@@ -363,22 +369,27 @@ public sealed partial class TaxonomyPage : Page
         var input = new TextBox
         {
             Text = initialValue,
-            PlaceholderText = "词条名称",
+            PlaceholderText = _strings.Get(
+                UiTextKey.TaxonomyTermNamePlaceholder),
             MinWidth = 320
         };
         AutomationProperties.SetAutomationId(input, "TaxonomyNameInput");
-        AutomationProperties.SetName(input, "输入词条名称");
+        AutomationProperties.SetName(
+            input,
+            _strings.Get(UiTextKey.TaxonomyTermNameInputName));
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
             Title = title,
             Content = input,
-            PrimaryButtonText = "确定",
-            CloseButtonText = "取消",
+            PrimaryButtonText = _strings.Get(UiTextKey.CommonConfirm),
+            CloseButtonText = _strings.Get(UiTextKey.CommonCancel),
             DefaultButton = ContentDialogButton.Primary
         };
         AutomationProperties.SetAutomationId(dialog, "TaxonomyNameDialog");
-        AutomationProperties.SetName(dialog, "词条名称编辑对话框");
+        AutomationProperties.SetName(
+            dialog,
+            _strings.Get(UiTextKey.TaxonomyNameDialogName));
         return await dialog.ShowAsync() == ContentDialogResult.Primary
             ? input.Text
             : null;

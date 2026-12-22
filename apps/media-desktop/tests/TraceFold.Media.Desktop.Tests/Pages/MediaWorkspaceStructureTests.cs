@@ -56,6 +56,11 @@ public sealed class MediaWorkspaceStructureTests
         Assert.Contains("FocusSelectedInboxItem", code, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.SetName(args.ItemContainer, card.AccessibleName)",
             code, StringComparison.Ordinal);
+        Assert.Contains(
+            "ViewModel.StartAutomaticRefresh);",
+            code,
+            StringComparison.Ordinal);
+        Assert.Contains("ViewModel.StopPageSessionAsync()", code, StringComparison.Ordinal);
         Assert.DoesNotContain("GridViewItem", code, StringComparison.Ordinal);
     }
 
@@ -122,19 +127,20 @@ public sealed class MediaWorkspaceStructureTests
         Assert.Equal("Extended", (string?)list.Attribute("SelectionMode"));
         XElement header = Assert.Single(document.Descendants(), element =>
             (string?)element.Attribute("AutomationProperties.AutomationId") == "LibraryListHeader");
-        Assert.Equal("32,*,180,90", (string?)header.Attribute("ColumnDefinitions"));
+        Assert.Equal("32,*,160,150,70", (string?)header.Attribute("ColumnDefinitions"));
         Assert.Equal("{StaticResource TraceFoldMediaListStyle}", (string?)list.Attribute("Style"));
         Assert.Equal("Disabled", (string?)list.Attribute("ScrollViewer.HorizontalScrollMode"));
         XElement row = Assert.Single(list.Descendants(), element =>
             element.Name.LocalName == "DataTemplate");
         Assert.Contains(row.DescendantsAndSelf(), element =>
-            (string?)element.Attribute("ColumnDefinitions") == "32,*,180,90");
+            (string?)element.Attribute("ColumnDefinitions") == "32,*,160,150,70");
         Assert.Contains(row.DescendantsAndSelf(), element =>
             (string?)element.Attribute("Height") == "{StaticResource TraceFoldFileRowHeight}");
         Assert.Contains(row.DescendantsAndSelf(), element =>
             (string?)element.Attribute("AutomationProperties.Name") == "{x:Bind AccessibleName, Mode=OneWay}");
         Assert.DoesNotContain("ItemsWrapGrid", list.ToString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("Width=\"190\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain(document.Root!.DescendantsAndSelf(), element =>
+            (string?)element.Attribute("Width") == "190");
         Assert.DoesNotContain("RowDefinitions=\"120,", xaml, StringComparison.Ordinal);
 
         foreach (string id in new[]
@@ -156,11 +162,13 @@ public sealed class MediaWorkspaceStructureTests
         Assert.DoesNotContain(openButton.Ancestors(), element =>
             ((string?)element.Attribute("Visibility"))?.Contains(
                 "ActiveFiltersVisibility", StringComparison.Ordinal) == true);
-        Assert.Equal("*,150,112,Auto,Auto", (string?)openButton.Parent?.Attribute("ColumnDefinitions"));
-        Assert.Equal("4", (string?)openButton.Attribute("Grid.Column"));
+        Assert.Equal(
+            "*,150,112,Auto,Auto,Auto,Auto,Auto",
+            (string?)openButton.Parent?.Attribute("ColumnDefinitions"));
+        Assert.Equal("7", (string?)openButton.Attribute("Grid.Column"));
         XElement summary = Assert.Single(document.Descendants(), element =>
             (string?)element.Attribute("AutomationProperties.AutomationId") == "LibrarySelectionSummary");
-        Assert.Equal("1", (string?)summary.Attribute("Grid.Row"));
+        Assert.Equal("2", (string?)summary.Attribute("Grid.Row"));
         XElement inspector = Assert.Single(document.Descendants(), element =>
             (string?)element.Attribute("AutomationProperties.AutomationId") == "LibraryInspectorPane");
         Assert.Contains(inspector.Descendants(), element =>
@@ -172,6 +180,73 @@ public sealed class MediaWorkspaceStructureTests
         Assert.Contains("WorkspaceHost.CloseDrawer()", code, StringComparison.Ordinal);
         Assert.Contains("FocusSelectedLibraryItem", code, StringComparison.Ordinal);
         Assert.Contains("IsFocusWithinLibraryList", code, StringComparison.Ordinal);
+        Assert.Contains(
+            "ViewModel.ProgrammaticSelectionPublished +=",
+            code,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "LibraryProgrammaticSelection.SynchronizePublishedSelection(",
+            code,
+            StringComparison.Ordinal);
+        int programmaticPresentationStart = code.IndexOf(
+            "private void ScheduleProgrammaticSelectionPresentation",
+            StringComparison.Ordinal);
+        int programmaticApplyStart = code.IndexOf(
+            "private bool TryApplyProgrammaticSelection",
+            StringComparison.Ordinal);
+        int programmaticInvalidationStart = code.IndexOf(
+            "private void InvalidateProgrammaticSelectionPresentation",
+            StringComparison.Ordinal);
+        Assert.True(
+            programmaticApplyStart >= 0
+            && programmaticPresentationStart > programmaticApplyStart
+            && programmaticInvalidationStart > programmaticPresentationStart);
+        string programmaticApply = code[
+            programmaticApplyStart..programmaticPresentationStart];
+        Assert.Contains(
+            "_programmaticSelection.TryConsume(request)",
+            programmaticApply,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "_activeProgrammaticSelection",
+            code,
+            StringComparison.Ordinal);
+        string programmaticPresentation = code[
+            programmaticPresentationStart..programmaticInvalidationStart];
+        Assert.Contains(
+            "LibraryGrid.ScrollIntoView(",
+            programmaticPresentation,
+            StringComparison.Ordinal);
+        int layoutUpdate = programmaticPresentation.IndexOf(
+            "LibraryGrid.UpdateLayout();",
+            StringComparison.Ordinal);
+        int currentLayoutTarget = programmaticPresentation.IndexOf(
+            "CurrentProgrammaticSelectionTarget(request)",
+            layoutUpdate,
+            StringComparison.Ordinal);
+        int secondScroll = programmaticPresentation.IndexOf(
+            "LibraryGrid.ScrollIntoView(",
+            currentLayoutTarget,
+            StringComparison.Ordinal);
+        Assert.True(
+            layoutUpdate >= 0
+            && currentLayoutTarget > layoutUpdate
+            && secondScroll > currentLayoutTarget);
+        Assert.Contains(
+            "ReferenceEquals(layoutTarget, target)",
+            programmaticPresentation,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            ".Focus(",
+            programmaticPresentation,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "_programmaticSelection.Clear()",
+            code[programmaticInvalidationStart..
+                code.IndexOf("private void FocusSelectedLibraryItem",
+                    programmaticInvalidationStart,
+                    StringComparison.Ordinal)],
+            StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.SetName(args.ItemContainer, card.AccessibleName)",
             code, StringComparison.Ordinal);
         Assert.DoesNotContain("GridViewItem", code, StringComparison.Ordinal);
@@ -182,6 +257,76 @@ public sealed class MediaWorkspaceStructureTests
             "ViewModel.LoadAsync",
             code[layoutStart..code.IndexOf("private ", layoutStart + 10, StringComparison.Ordinal)],
             StringComparison.Ordinal);
+        int loadedStart = code.IndexOf("private async void OnLoaded", StringComparison.Ordinal);
+        int unloadedStart = code.IndexOf("private async void OnUnloaded", StringComparison.Ordinal);
+        Assert.True(loadedStart >= 0 && unloadedStart > loadedStart);
+        string loadedCode = code[loadedStart..unloadedStart];
+        Assert.Contains("await ViewModel.LoadAsync(",
+            loadedCode, StringComparison.Ordinal);
+        int programmaticLoadProjection = loadedCode.IndexOf(
+            "TryApplyProgrammaticSelection(",
+            StringComparison.Ordinal);
+        int legacyReplay = loadedCode.IndexOf(
+            "ViewModel.ReplaceSelectionFromGrid(",
+            StringComparison.Ordinal);
+        Assert.True(
+            programmaticLoadProjection >= 0
+            && legacyReplay > programmaticLoadProjection);
+        Assert.Contains("isCurrent: () =>",
+            loadedCode, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.StartAutomaticRefresh()",
+            loadedCode, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.StopAutomaticRefreshAsync()",
+            code[unloadedStart..], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Library_missing_candidate_result_is_visible_outside_the_flyout()
+    {
+        XDocument document = XDocument.Parse(
+            File.ReadAllText(DesktopSource("Pages", "LibraryPage.xaml")));
+        XElement status = Assert.Single(
+            document.Descendants(),
+            element => (string?)element.Attribute(
+                "AutomationProperties.AutomationId")
+                == "LibraryMissingCandidateStatus");
+
+        Assert.Equal("TextBox", status.Name.LocalName);
+        Assert.DoesNotContain(
+            status.Ancestors(),
+            element => element.Name.LocalName == "Flyout");
+        Assert.Equal(
+            "{x:Bind ViewModel.MissingRecords.CandidateComparisonText, Mode=OneWay}",
+            (string?)status.Attribute("Text"));
+        Assert.Equal(
+            "{x:Bind ViewModel.MissingRecords.CandidateComparisonVisibility, Mode=OneWay}",
+            (string?)status.Attribute("Visibility"));
+
+        XElement flyout = Assert.Single(
+            document.Descendants(),
+            element => (string?)element.Attribute(
+                "AutomationProperties.AutomationId")
+                == "LibraryMissingRecordsFlyout");
+        Assert.DoesNotContain(
+            flyout.Descendants(),
+            element => (string?)element.Attribute(
+                "AutomationProperties.AutomationId")
+                == "LibraryMissingCandidateStatus");
+
+        XDocument oldShape = new(document);
+        XElement oldStatus = Assert.Single(
+            oldShape.Descendants(),
+            element => (string?)element.Attribute(
+                "AutomationProperties.AutomationId")
+                == "LibraryMissingCandidateStatus");
+        XElement oldFlyout = Assert.Single(
+            oldShape.Descendants(),
+            element => (string?)element.Attribute(
+                "AutomationProperties.AutomationId")
+                == "LibraryMissingRecordsFlyout");
+        oldStatus.Remove();
+        oldFlyout.Add(oldStatus);
+        Assert.False(HasPageLevelMissingCandidateStatus(oldShape));
     }
 
     [Fact]
@@ -402,6 +547,51 @@ public sealed class MediaWorkspaceStructureTests
             xaml,
             StringComparison.Ordinal);
         Assert.Contains(
+            "AutomationProperties.AutomationId=\"LibrarySearchScope\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "SelectionChanged=\"OnSearchScopeSelectionChanged\"",
+            xaml,
+            StringComparison.Ordinal);
+        XDocument library = XDocument.Parse(xaml);
+        XNamespace presentation =
+            "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        XElement search = Assert.Single(
+            library.Descendants(presentation + "AutoSuggestBox"),
+            item => (string?)item.Attribute(
+                "AutomationProperties.AutomationId")
+                == "LibrarySearchBox");
+        XElement scope = Assert.Single(
+            library.Descendants(presentation + "ComboBox"),
+            item => (string?)item.Attribute(
+                "AutomationProperties.AutomationId")
+                == "LibrarySearchScope");
+        XElement toolbar = Assert.Single(
+            search.Ancestors(presentation + "Grid"),
+            item => (string?)item.Attribute("RowDefinitions")
+                == "Auto,Auto");
+        Assert.Same(toolbar, Assert.Single(
+            scope.AncestorsAndSelf(presentation + "Grid"),
+            item => (string?)item.Attribute("RowDefinitions")
+                == "Auto,Auto"));
+        XElement scopeStack = Assert.IsType<XElement>(scope.Parent);
+        XElement scopeRow = Assert.IsType<XElement>(scopeStack.Parent);
+        Assert.Equal("1", (string?)scopeRow.Attribute("Grid.Row"));
+        Assert.Equal("8", (string?)scopeRow.Attribute("Grid.ColumnSpan"));
+        Assert.Equal("Auto,Auto,*", (string?)scopeRow.Attribute("ColumnDefinitions"));
+        Assert.NotSame(search.Parent, scopeStack);
+        XElement bookmarkToggle = Assert.Single(scopeRow.Descendants(), element =>
+            (string?)element.Attribute(
+                "AutomationProperties.AutomationId")
+            == "LibraryEBookBookmarkSearchToggleButton");
+        Assert.Equal("1", (string?)bookmarkToggle.Attribute("Grid.Column"));
+        Assert.Contains("Tag=\"Names\"", xaml, StringComparison.Ordinal);
+        Assert.Contains(
+            "Tag=\"NamesAndMusicTags\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
             "AutomationProperties.AutomationId=\"LibraryGrid\"",
             xaml,
             StringComparison.Ordinal);
@@ -413,6 +603,39 @@ public sealed class MediaWorkspaceStructureTests
             "AutomationProperties.AutomationId=\"RevealAssetButton\"",
             xaml,
             StringComparison.Ordinal);
+        Assert.Contains(
+            "AutomationProperties.AutomationId=\"LibraryEmptyResultsReset\"",
+            xaml,
+            StringComparison.Ordinal);
+        AssertElementHasAccessibleName(xaml, "LibraryEmptyResultsReset");
+        Assert.Contains(
+            "Command=\"{x:Bind ViewModel.ResetLibraryEmptyResultsCommand, Mode=OneWay}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Visibility=\"{x:Bind ViewModel.LibraryEmptyResultsResetVisibility, Mode=OneWay}\"",
+            xaml,
+            StringComparison.Ordinal);
+        foreach (string id in new[]
+        {
+            "LibraryRefreshButton",
+            "LibraryMissingRecordsButton",
+            "LibraryMissingRecordsFlyout",
+            "LibraryMissingRecordsGrid",
+            "LibraryRemoveMissingRecordButton"
+        })
+        {
+            Assert.Contains(
+                $"AutomationProperties.AutomationId=\"{id}\"",
+                xaml,
+                StringComparison.Ordinal);
+        }
+
+        Assert.Contains(
+            "仅移除 TraceFold 记录，不删除磁盘文件；该记录的电子书书签和自动阅读进度会一并删除，此操作不可撤销。",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("ContentDialog", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("DeleteAsset", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("PhysicalFilename", xaml, StringComparison.Ordinal);
     }
@@ -575,6 +798,133 @@ public sealed class MediaWorkspaceStructureTests
     }
 
     [Fact]
+    public void Library_page_exposes_batch_audio_append_and_explicit_status()
+    {
+        string xaml = File.ReadAllText(
+            DesktopSource("Pages", "LibraryPage.xaml"));
+
+        foreach (string id in new[]
+        {
+            "LibraryBatchAppendAudioButton",
+            "LibraryBatchAudioAppendStatus"
+        })
+        {
+            Assert.Contains(
+                $"AutomationProperties.AutomationId=\"{id}\"",
+                xaml,
+                StringComparison.Ordinal);
+            AssertElementHasAccessibleName(xaml, id);
+        }
+        Assert.Contains(
+            "Command=\"{x:Bind ViewModel.AppendSelectedAudioToQueueCommand}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "AutomationProperties.HelpText=\"只有所选的至少两项均为当前可用且未归档的音频时才能整批追加；混选或包含不可用项时不会改动队列。\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Text=\"{x:Bind ViewModel.BatchAudioAppendStatusMessage, Mode=OneWay}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Visibility=\"{x:Bind ViewModel.BatchAudioAppendStatusVisibility, Mode=OneWay}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "AutomationProperties.LiveSetting=\"Polite\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "TextWrapping=\"Wrap\"",
+            xaml,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Library_page_exposes_batch_audio_play_next_and_explicit_status()
+    {
+        string xaml = File.ReadAllText(
+            DesktopSource("Pages", "LibraryPage.xaml"));
+
+        foreach (string id in new[]
+        {
+            "LibraryBatchPlayNextAudioButton",
+            "LibraryBatchAudioPlayNextStatus"
+        })
+        {
+            Assert.Contains(
+                $"AutomationProperties.AutomationId=\"{id}\"",
+                xaml,
+                StringComparison.Ordinal);
+            AssertElementHasAccessibleName(xaml, id);
+        }
+        Assert.Contains(
+            "Command=\"{x:Bind ViewModel.PlaySelectedAudioAfterCurrentCommand}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "AutomationProperties.HelpText=\"只有所选的至少两项均为当前可用且未归档的音频时才能按列表顺序紧接当前曲目排列；现有条目只移动位置并保留已有信息，不会开始播放；没有当前曲目、随机播放或单曲循环时不会改动队列。\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Text=\"{x:Bind ViewModel.BatchAudioPlayNextStatusMessage, Mode=OneWay}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Visibility=\"{x:Bind ViewModel.BatchAudioPlayNextStatusVisibility, Mode=OneWay}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "AutomationProperties.LiveSetting=\"Polite\"",
+            xaml,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Library_page_exposes_explicit_comic_folder_preview_and_confirmation()
+    {
+        string xaml = File.ReadAllText(
+            DesktopSource("Pages", "LibraryPage.xaml"));
+
+        foreach (string id in new[]
+        {
+            "LibraryImportComicFolderButton",
+            "LibraryImportComicFolderTargetFilename",
+            "LibraryImportComicFolderConfirmButton",
+            "LibraryImportComicFolderCancelButton"
+        })
+        {
+            Assert.Contains(
+                $"AutomationProperties.AutomationId=\"{id}\"",
+                xaml,
+                StringComparison.Ordinal);
+        }
+        Assert.Contains(
+            "Command=\"{x:Bind ViewModel.ChooseComicFolderForImportCommand}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Command=\"{x:Bind ViewModel.ConfirmComicFolderImportCommand}\"",
+            xaml,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Visibility=\"{x:Bind ViewModel.ComicFolderImportReviewVisibility, Mode=OneWay}\"",
+            xaml,
+            StringComparison.Ordinal);
+        string code = File.ReadAllText(
+            DesktopSource("Pages", "LibraryPage.xaml.cs"));
+        Assert.Contains(
+            "ViewModel.ChooseComicFolderForImportCommand.Cancel();",
+            code,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "ViewModel.ConfirmComicFolderImportCommand.Cancel();",
+            code,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Taxonomy_workspace_and_merge_dialog_expose_stage_five_c_controls()
     {
         string taxonomy = await File.ReadAllTextAsync(
@@ -712,6 +1062,18 @@ public sealed class MediaWorkspaceStructureTests
             "TraceFold.Media.Desktop",
             folder,
             filename));
+
+    private static bool HasPageLevelMissingCandidateStatus(XDocument document)
+    {
+        XElement[] statuses = document.Descendants()
+            .Where(element => (string?)element.Attribute(
+                "AutomationProperties.AutomationId")
+                == "LibraryMissingCandidateStatus")
+            .ToArray();
+        return statuses.Length == 1
+            && statuses[0].Ancestors()
+                .All(element => element.Name.LocalName != "Flyout");
+    }
 
     private static int Count(string value, string search)
     {

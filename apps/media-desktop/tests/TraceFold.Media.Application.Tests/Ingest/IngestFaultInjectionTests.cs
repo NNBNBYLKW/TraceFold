@@ -51,7 +51,8 @@ public sealed class IngestFaultInjectionTests
             storage,
             cleanup,
             injector,
-            NullLogger<IngestExecutionService>.Instance);
+            NullLogger<IngestExecutionService>.Instance,
+            new TestIngestLifecycleUseGate());
 
         IngestResult result = await executor.ExecuteAsync(
             Preparation(),
@@ -100,7 +101,8 @@ public sealed class IngestFaultInjectionTests
             storage,
             cleanup,
             injector,
-            NullLogger<IngestExecutionService>.Instance);
+            NullLogger<IngestExecutionService>.Instance,
+            new TestIngestLifecycleUseGate());
 
         InjectedFaultException error = await Assert.ThrowsAsync<InjectedFaultException>(
             () => executor.ExecuteAsync(

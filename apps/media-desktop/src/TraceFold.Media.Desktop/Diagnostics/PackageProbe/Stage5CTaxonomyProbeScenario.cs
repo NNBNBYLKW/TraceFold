@@ -21,6 +21,7 @@ public sealed class Stage5CTaxonomyProbeScenario : IPackageProbeScenario
         CancellationToken cancellationToken)
     {
         environment.CreateRuntimeDirectories();
+        await environment.PrepareSpaceAsync(cancellationToken);
         environment.ValidateOwnedProbeTree([.. environment.RuntimeDirectoryPaths]);
 
         var clock = new ProbeTimeProvider(

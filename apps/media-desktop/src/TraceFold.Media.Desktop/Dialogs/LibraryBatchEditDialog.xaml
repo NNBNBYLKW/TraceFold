@@ -1,4 +1,4 @@
-<ContentDialog
+<ContentDialog x:Uid="LibraryBatchEditDialogLibraryBatchEditDialog"
     x:Class="TraceFold.Media.Desktop.Dialogs.LibraryBatchEditDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -64,7 +64,7 @@
                 <TextBlock
                     FontWeight="SemiBold"
                     Text="{x:Bind ViewModel.SelectedCount, Mode=OneWay}" />
-                <TextBlock
+                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock001"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="仅修改软件中的资料和显示名称；实际文件名、文件内容和所在位置保持不变。"
                     TextWrapping="Wrap" />
@@ -74,11 +74,11 @@
                 Padding="10,5"
                 Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                 CornerRadius="12">
-                <TextBlock Text="原子提交 · 可撤销一次" />
+                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock002" Text="原子提交 · 可撤销一次" />
             </Border>
         </Grid>
 
-        <ScrollViewer
+        <ScrollViewer x:Uid="LibraryBatchEditDialogLibraryBatchEditScrollRoot"
             x:Name="LibraryBatchEditScrollRoot"
             AutomationProperties.AutomationId="LibraryBatchEditScrollRoot"
             AutomationProperties.Name="正式文件库批量编辑滚动区域"
@@ -89,22 +89,22 @@
             CanDragTabs="False"
             IsAddTabButtonVisible="False"
             SelectionChanged="OnEditorTabSelectionChanged">
-            <TabViewItem
+            <TabViewItem x:Uid="LibraryBatchEditDialogLibraryBatchMetadataTab"
                 AutomationProperties.AutomationId="LibraryBatchMetadataTab"
                 AutomationProperties.Name="批量编辑资料选项卡"
                 Header="资料">
                 <Grid x:Name="MetadataLayoutGrid" Padding="4,12" ColumnDefinitions="180,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="12">
                     <StackPanel x:Name="MetadataModePane" Spacing="8">
-                        <TextBlock FontWeight="SemiBold" Text="操作方式" />
-                        <ListView
+                        <TextBlock x:Uid="LibraryBatchEditDialogTextBlock003" FontWeight="SemiBold" Text="操作方式" />
+                        <ListView x:Uid="LibraryBatchEditDialogLibraryBatchMetadataModeList"
                             x:Name="MetadataModeList"
                             AutomationProperties.AutomationId="LibraryBatchMetadataModeList"
                             AutomationProperties.Name="选择资料批量操作方式"
                             SelectedIndex="0"
                             SelectionChanged="OnMetadataModeSelectionChanged">
-                            <ListViewItem Content="添加作者或标签" />
-                            <ListViewItem Content="移除已有资料" />
-                            <ListViewItem Content="替换或清空" />
+                            <ListViewItem x:Uid="LibraryBatchEditDialogListViewItem004" Content="添加作者或标签" />
+                            <ListViewItem x:Uid="LibraryBatchEditDialogListViewItem005" Content="移除已有资料" />
+                            <ListViewItem x:Uid="LibraryBatchEditDialogListViewItem006" Content="替换或清空" />
                         </ListView>
                     </StackPanel>
 
@@ -113,13 +113,13 @@
                             x:Name="MetadataAddPanel"
                             VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="10">
-                                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="添加资料" />
-                                <TextBlock
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock007" Style="{ThemeResource SubtitleTextBlockStyle}" Text="添加资料" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock008"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Text="输入新名称后按 Enter；不存在的名称会在提交时一并创建。"
                                     TextWrapping="Wrap" />
-                                <TextBlock FontWeight="SemiBold" Text="作者" />
-                                <AutoSuggestBox
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock009" FontWeight="SemiBold" Text="作者" />
+                                <AutoSuggestBox x:Uid="LibraryBatchEditDialogLibraryBatchAddAuthorInput"
                                     x:Name="MetadataFirstInput"
                                     AutomationProperties.AutomationId="LibraryBatchAddAuthorInput"
                                     AutomationProperties.Name="输入要添加的作者"
@@ -134,13 +134,13 @@
                                         <DataTemplate x:DataType="dialogs:BatchTaxonomyChoiceViewModel">
                                             <Grid Margin="0,2" ColumnDefinitions="*,Auto">
                                                 <TextBlock VerticalAlignment="Center" Text="{x:Bind DisplayText}" />
-                                                <Button Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除所选作者" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" />
+                                                <Button x:Uid="LibraryBatchEditDialogButton010" Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除所选作者" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock FontWeight="SemiBold" Text="内容标签" />
-                                <AutoSuggestBox
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock011" FontWeight="SemiBold" Text="内容标签" />
+                                <AutoSuggestBox x:Uid="LibraryBatchEditDialogLibraryBatchAddTagInput"
                                     AutomationProperties.AutomationId="LibraryBatchAddTagInput"
                                     AutomationProperties.Name="输入要添加的内容标签"
                                     ItemsSource="{x:Bind ViewModel.Metadata.AddTagPicker.Suggestions, Mode=OneWay}"
@@ -154,7 +154,7 @@
                                         <DataTemplate x:DataType="dialogs:BatchTaxonomyChoiceViewModel">
                                             <Grid Margin="0,2" ColumnDefinitions="*,Auto">
                                                 <TextBlock VerticalAlignment="Center" Text="{x:Bind DisplayText}" />
-                                                <Button Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除所选内容标签" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" />
+                                                <Button x:Uid="LibraryBatchEditDialogButton012" Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除所选内容标签" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -167,30 +167,30 @@
                             Visibility="Collapsed"
                             VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="10">
-                                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="移除已有资料" />
-                                <TextBlock
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock013" Style="{ThemeResource SubtitleTextBlockStyle}" Text="移除已有资料" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock014"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Text="仅列出当前选择中已使用的作者和标签。"
                                     TextWrapping="Wrap" />
-                                <TextBlock FontWeight="SemiBold" Text="作者" />
-                                <ItemsControl
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock015" FontWeight="SemiBold" Text="作者" />
+                                <ItemsControl x:Uid="LibraryBatchEditDialogLibraryBatchRemoveAuthorList"
                                     AutomationProperties.AutomationId="LibraryBatchRemoveAuthorList"
                                     AutomationProperties.Name="选择要移除的作者"
                                     ItemsSource="{x:Bind ViewModel.Metadata.RemoveAuthors, Mode=OneWay}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="dialogs:BatchTermCoverageOptionViewModel">
-                                            <CheckBox AutomationProperties.AutomationId="{x:Bind SelectionAutomationId}" AutomationProperties.Name="选择要移除的作者" Content="{x:Bind DisplayText}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
+                                            <CheckBox x:Uid="LibraryBatchEditDialogCheckBox016" AutomationProperties.AutomationId="{x:Bind SelectionAutomationId}" AutomationProperties.Name="选择要移除的作者" Content="{x:Bind DisplayText}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock FontWeight="SemiBold" Text="内容标签" />
-                                <ItemsControl
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock017" FontWeight="SemiBold" Text="内容标签" />
+                                <ItemsControl x:Uid="LibraryBatchEditDialogLibraryBatchRemoveTagList"
                                     AutomationProperties.AutomationId="LibraryBatchRemoveTagList"
                                     AutomationProperties.Name="选择要移除的内容标签"
                                     ItemsSource="{x:Bind ViewModel.Metadata.RemoveTags, Mode=OneWay}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="dialogs:BatchTermCoverageOptionViewModel">
-                                            <CheckBox AutomationProperties.AutomationId="{x:Bind SelectionAutomationId}" AutomationProperties.Name="选择要移除的内容标签" Content="{x:Bind DisplayText}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
+                                            <CheckBox x:Uid="LibraryBatchEditDialogCheckBox018" AutomationProperties.AutomationId="{x:Bind SelectionAutomationId}" AutomationProperties.Name="选择要移除的内容标签" Content="{x:Bind DisplayText}" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -202,17 +202,17 @@
                             Visibility="Collapsed"
                             VerticalScrollBarVisibility="Auto">
                             <StackPanel Spacing="12">
-                                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="替换或清空资料" />
-                                <TextBlock
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock019" Style="{ThemeResource SubtitleTextBlockStyle}" Text="替换或清空资料" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock020"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Text="每个字段必须先启用；空白输入不会被当作清空。"
                                     TextWrapping="Wrap" />
 
                                 <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
-                                    <CheckBox AutomationProperties.AutomationId="LibraryBatchReplaceAuthorsToggle" AutomationProperties.Name="启用替换作者" Content="替换作者" IsChecked="{x:Bind ViewModel.Metadata.ReplaceAuthorsEnabled, Mode=TwoWay}" />
-                                    <CheckBox Grid.Column="1" AutomationProperties.AutomationId="LibraryBatchClearAuthorsToggle" AutomationProperties.Name="明确清空作者" Content="明确清空" IsChecked="{x:Bind ViewModel.Metadata.ClearAuthors, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Metadata.ReplaceAuthorsEnabled, Mode=OneWay}" />
+                                    <CheckBox x:Uid="LibraryBatchEditDialogLibraryBatchReplaceAuthorsToggle" AutomationProperties.AutomationId="LibraryBatchReplaceAuthorsToggle" AutomationProperties.Name="启用替换作者" Content="替换作者" IsChecked="{x:Bind ViewModel.Metadata.ReplaceAuthorsEnabled, Mode=TwoWay}" />
+                                    <CheckBox x:Uid="LibraryBatchEditDialogLibraryBatchClearAuthorsToggle" Grid.Column="1" AutomationProperties.AutomationId="LibraryBatchClearAuthorsToggle" AutomationProperties.Name="明确清空作者" Content="明确清空" IsChecked="{x:Bind ViewModel.Metadata.ClearAuthors, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Metadata.ReplaceAuthorsEnabled, Mode=OneWay}" />
                                 </Grid>
-                                <AutoSuggestBox
+                                <AutoSuggestBox x:Uid="LibraryBatchEditDialogLibraryBatchReplaceAuthorInput"
                                     AutomationProperties.AutomationId="LibraryBatchReplaceAuthorInput"
                                     AutomationProperties.Name="输入替换后的作者"
                                     IsEnabled="{x:Bind ViewModel.Metadata.ReplaceAuthorsInputEnabled, Mode=OneWay}"
@@ -225,16 +225,16 @@
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.Metadata.ReplaceAuthorPicker.SelectedChoices, Mode=OneWay}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="dialogs:BatchTaxonomyChoiceViewModel">
-                                            <Grid Margin="0,2" ColumnDefinitions="*,Auto"><TextBlock VerticalAlignment="Center" Text="{x:Bind DisplayText}" /><Button Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除替换作者" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" /></Grid>
+                                            <Grid Margin="0,2" ColumnDefinitions="*,Auto"><TextBlock VerticalAlignment="Center" Text="{x:Bind DisplayText}" /><Button x:Uid="LibraryBatchEditDialogButton021" Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除替换作者" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" /></Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
                                 <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
-                                    <CheckBox AutomationProperties.AutomationId="LibraryBatchReplaceSeriesToggle" AutomationProperties.Name="启用替换系列" Content="替换系列" IsChecked="{x:Bind ViewModel.Metadata.ReplaceSeriesEnabled, Mode=TwoWay}" />
-                                    <CheckBox Grid.Column="1" AutomationProperties.AutomationId="LibraryBatchClearSeriesToggle" AutomationProperties.Name="明确清空系列" Content="明确清空" IsChecked="{x:Bind ViewModel.Metadata.ClearSeries, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Metadata.ReplaceSeriesEnabled, Mode=OneWay}" />
+                                    <CheckBox x:Uid="LibraryBatchEditDialogLibraryBatchReplaceSeriesToggle" AutomationProperties.AutomationId="LibraryBatchReplaceSeriesToggle" AutomationProperties.Name="启用替换系列" Content="替换系列" IsChecked="{x:Bind ViewModel.Metadata.ReplaceSeriesEnabled, Mode=TwoWay}" />
+                                    <CheckBox x:Uid="LibraryBatchEditDialogLibraryBatchClearSeriesToggle" Grid.Column="1" AutomationProperties.AutomationId="LibraryBatchClearSeriesToggle" AutomationProperties.Name="明确清空系列" Content="明确清空" IsChecked="{x:Bind ViewModel.Metadata.ClearSeries, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Metadata.ReplaceSeriesEnabled, Mode=OneWay}" />
                                 </Grid>
-                                <AutoSuggestBox
+                                <AutoSuggestBox x:Uid="LibraryBatchEditDialogLibraryBatchReplaceSeriesInput"
                                     AutomationProperties.AutomationId="LibraryBatchReplaceSeriesInput"
                                     AutomationProperties.Name="输入替换后的系列"
                                     IsEnabled="{x:Bind ViewModel.Metadata.ReplaceSeriesInputEnabled, Mode=OneWay}"
@@ -247,16 +247,16 @@
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.Metadata.ReplaceSeriesPicker.SelectedChoices, Mode=OneWay}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="dialogs:BatchTaxonomyChoiceViewModel">
-                                            <Grid Margin="0,2" ColumnDefinitions="*,Auto"><TextBlock VerticalAlignment="Center" Text="{x:Bind DisplayText}" /><Button Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除替换系列" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" /></Grid>
+                                            <Grid Margin="0,2" ColumnDefinitions="*,Auto"><TextBlock VerticalAlignment="Center" Text="{x:Bind DisplayText}" /><Button x:Uid="LibraryBatchEditDialogButton022" Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除替换系列" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" /></Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
                                 <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
-                                    <CheckBox AutomationProperties.AutomationId="LibraryBatchReplaceTagsToggle" AutomationProperties.Name="启用替换内容标签" Content="替换内容标签" IsChecked="{x:Bind ViewModel.Metadata.ReplaceTagsEnabled, Mode=TwoWay}" />
-                                    <CheckBox Grid.Column="1" AutomationProperties.AutomationId="LibraryBatchClearTagsToggle" AutomationProperties.Name="明确清空内容标签" Content="明确清空" IsChecked="{x:Bind ViewModel.Metadata.ClearTags, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Metadata.ReplaceTagsEnabled, Mode=OneWay}" />
+                                    <CheckBox x:Uid="LibraryBatchEditDialogLibraryBatchReplaceTagsToggle" AutomationProperties.AutomationId="LibraryBatchReplaceTagsToggle" AutomationProperties.Name="启用替换内容标签" Content="替换内容标签" IsChecked="{x:Bind ViewModel.Metadata.ReplaceTagsEnabled, Mode=TwoWay}" />
+                                    <CheckBox x:Uid="LibraryBatchEditDialogLibraryBatchClearTagsToggle" Grid.Column="1" AutomationProperties.AutomationId="LibraryBatchClearTagsToggle" AutomationProperties.Name="明确清空内容标签" Content="明确清空" IsChecked="{x:Bind ViewModel.Metadata.ClearTags, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Metadata.ReplaceTagsEnabled, Mode=OneWay}" />
                                 </Grid>
-                                <AutoSuggestBox
+                                <AutoSuggestBox x:Uid="LibraryBatchEditDialogLibraryBatchReplaceTagInput"
                                     AutomationProperties.AutomationId="LibraryBatchReplaceTagInput"
                                     AutomationProperties.Name="输入替换后的内容标签"
                                     IsEnabled="{x:Bind ViewModel.Metadata.ReplaceTagsInputEnabled, Mode=OneWay}"
@@ -269,7 +269,7 @@
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.Metadata.ReplaceTagPicker.SelectedChoices, Mode=OneWay}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="dialogs:BatchTaxonomyChoiceViewModel">
-                                            <Grid Margin="0,2" ColumnDefinitions="*,Auto"><TextBlock VerticalAlignment="Center" Text="{x:Bind DisplayText}" /><Button Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除替换内容标签" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" /></Grid>
+                                            <Grid Margin="0,2" ColumnDefinitions="*,Auto"><TextBlock VerticalAlignment="Center" Text="{x:Bind DisplayText}" /><Button x:Uid="LibraryBatchEditDialogButton023" Grid.Column="1" AutomationProperties.AutomationId="{x:Bind RemoveAutomationId}" AutomationProperties.Name="移除替换内容标签" Click="OnRemoveChoiceClicked" Content="移除" Tag="{x:Bind Value}" /></Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -279,7 +279,7 @@
                 </Grid>
             </TabViewItem>
 
-            <TabViewItem
+            <TabViewItem x:Uid="LibraryBatchEditDialogLibraryBatchNamingTab"
                 AutomationProperties.AutomationId="LibraryBatchNamingTab"
                 AutomationProperties.Name="批量编辑显示名称选项卡"
                 Header="命名">
@@ -290,20 +290,20 @@
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         CornerRadius="8">
                         <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
-                            <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="预设与来源" />
+                            <TextBlock x:Uid="LibraryBatchEditDialogTextBlock024" Style="{ThemeResource SubtitleTextBlockStyle}" Text="预设与来源" />
                             <StackPanel Grid.Row="1" Spacing="6">
-                                <TextBlock FontWeight="SemiBold" Text="名称来源" />
-                                <ComboBox
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock025" FontWeight="SemiBold" Text="名称来源" />
+                                <ComboBox x:Uid="LibraryBatchEditDialogLibraryNamingSourceSelector"
                                     x:Name="NamingSourceSelector"
                                     AutomationProperties.AutomationId="LibraryNamingSourceSelector"
                                     AutomationProperties.Name="选择命名来源"
                                     SelectedIndex="0"
                                     SelectionChanged="OnNamingSourceChanged">
-                                    <ComboBoxItem Content="实际文件名" />
-                                    <ComboBoxItem Content="当前显示名称" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem026" Content="实际文件名" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem027" Content="当前显示名称" />
                                 </ComboBox>
                             </StackPanel>
-                            <ListView
+                            <ListView x:Uid="LibraryBatchEditDialogLibraryNamingPresetList"
                                 x:Name="PresetList"
                                 Grid.Row="2"
                                 AutomationProperties.AutomationId="LibraryNamingPresetList"
@@ -321,17 +321,17 @@
                                 </ListView.ItemTemplate>
                             </ListView>
                             <StackPanel Grid.Row="3" Spacing="6">
-                                <TextBox
+                                <TextBox x:Uid="LibraryBatchEditDialogLibraryNamingPresetNameInput"
                                     AutomationProperties.AutomationId="LibraryNamingPresetNameInput"
                                     AutomationProperties.Name="命名预设名称"
                                     Header="预设名称"
                                     PlaceholderText="另存为新预设"
                                     Text="{x:Bind ViewModel.Naming.PresetName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                    <Button AutomationProperties.AutomationId="LibraryNamingSavePresetButton" AutomationProperties.Name="保存命名预设" Command="{x:Bind ViewModel.Naming.SavePresetCommand}" Content="保存预设" />
-                                    <Button Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingDeletePresetButton" AutomationProperties.Name="删除命名预设" Command="{x:Bind ViewModel.Naming.DeletePresetCommand}" Content="删除" />
+                                    <Button x:Uid="LibraryBatchEditDialogLibraryNamingSavePresetButton" AutomationProperties.AutomationId="LibraryNamingSavePresetButton" AutomationProperties.Name="保存命名预设" Command="{x:Bind ViewModel.Naming.SavePresetCommand}" Content="保存预设" />
+                                    <Button x:Uid="LibraryBatchEditDialogLibraryNamingDeletePresetButton" Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingDeletePresetButton" AutomationProperties.Name="删除命名预设" Command="{x:Bind ViewModel.Naming.DeletePresetCommand}" Content="删除" />
                                 </Grid>
-                                <Button
+                                <Button x:Uid="LibraryBatchEditDialogLibraryNamingOverwritePresetButton"
                                     AutomationProperties.AutomationId="LibraryNamingOverwritePresetButton"
                                     AutomationProperties.Name="覆盖同名命名预设"
                                     Command="{x:Bind ViewModel.Naming.OverwritePresetCommand}"
@@ -348,23 +348,23 @@
                         CornerRadius="8">
                         <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="操作规则" />
-                                <TextBlock Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="按顺序执行" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock028" Style="{ThemeResource SubtitleTextBlockStyle}" Text="操作规则" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock029" Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="按顺序执行" />
                             </Grid>
                             <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <ComboBox x:Name="RuleKindSelector" AutomationProperties.AutomationId="LibraryNamingRuleKindSelector" AutomationProperties.Name="选择要添加的命名规则" SelectedIndex="0">
-                                    <ComboBoxItem Content="添加前缀" Tag="prefix" />
-                                    <ComboBoxItem Content="添加后缀" Tag="suffix" />
-                                    <ComboBoxItem Content="替换文本" Tag="replace" />
-                                    <ComboBoxItem Content="移除文本" Tag="remove_text" />
-                                    <ComboBoxItem Content="移除括号内容" Tag="remove_brackets" />
-                                    <ComboBoxItem Content="字母大小写" Tag="case" />
-                                    <ComboBoxItem Content="添加序号" Tag="sequence" />
-                                    <ComboBoxItem Content="资料模板" Tag="metadata_template" />
+                                <ComboBox x:Uid="LibraryBatchEditDialogLibraryNamingRuleKindSelector" x:Name="RuleKindSelector" AutomationProperties.AutomationId="LibraryNamingRuleKindSelector" AutomationProperties.Name="选择要添加的命名规则" SelectedIndex="0">
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem030" Content="添加前缀" Tag="prefix" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem031" Content="添加后缀" Tag="suffix" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem032" Content="替换文本" Tag="replace" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem033" Content="移除文本" Tag="remove_text" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem034" Content="移除括号内容" Tag="remove_brackets" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem035" Content="字母大小写" Tag="case" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem036" Content="添加序号" Tag="sequence" />
+                                    <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem037" Content="资料模板" Tag="metadata_template" />
                                 </ComboBox>
-                                <Button Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingAddRuleButton" AutomationProperties.Name="添加命名规则" Click="OnAddRuleClicked" Content="添加规则" />
+                                <Button x:Uid="LibraryBatchEditDialogLibraryNamingAddRuleButton" Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingAddRuleButton" AutomationProperties.Name="添加命名规则" Click="OnAddRuleClicked" Content="添加规则" />
                             </Grid>
-                            <ListView
+                            <ListView x:Uid="LibraryBatchEditDialogLibraryNamingRuleList"
                                 x:Name="RuleList"
                                 MinHeight="220"
                                 Grid.Row="2"
@@ -379,14 +379,14 @@
                                             AutomationProperties.AutomationId="{x:Bind AutomationId}"
                                             ColumnDefinitions="Auto,*,Auto,Auto,Auto"
                                             ColumnSpacing="5">
-                                            <CheckBox AutomationProperties.AutomationId="{x:Bind EnabledAutomationId}" AutomationProperties.Name="启用或停用命名规则" IsChecked="{x:Bind IsEnabled, Mode=TwoWay}" />
+                                            <CheckBox x:Uid="LibraryBatchEditDialogCheckBox038" AutomationProperties.AutomationId="{x:Bind EnabledAutomationId}" AutomationProperties.Name="启用或停用命名规则" IsChecked="{x:Bind IsEnabled, Mode=TwoWay}" />
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock FontWeight="SemiBold" Text="{x:Bind DisplayName}" />
                                                 <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ParameterSummary}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
-                                            <Button Grid.Column="2" AutomationProperties.AutomationId="{x:Bind MoveUpAutomationId}" AutomationProperties.Name="上移命名规则" Click="OnMoveRuleUpClicked" Content="↑" Tag="{Binding}" />
-                                            <Button Grid.Column="3" AutomationProperties.AutomationId="{x:Bind MoveDownAutomationId}" AutomationProperties.Name="下移命名规则" Click="OnMoveRuleDownClicked" Content="↓" Tag="{Binding}" />
-                                            <Button Grid.Column="4" AutomationProperties.AutomationId="{x:Bind DeleteAutomationId}" AutomationProperties.Name="删除命名规则" Click="OnDeleteRuleClicked" Content="×" Tag="{Binding}" />
+                                            <Button x:Uid="LibraryBatchEditDialogButton039" Grid.Column="2" AutomationProperties.AutomationId="{x:Bind MoveUpAutomationId}" AutomationProperties.Name="上移命名规则" Click="OnMoveRuleUpClicked" Content="↑" Tag="{Binding}" />
+                                            <Button x:Uid="LibraryBatchEditDialogButton040" Grid.Column="3" AutomationProperties.AutomationId="{x:Bind MoveDownAutomationId}" AutomationProperties.Name="下移命名规则" Click="OnMoveRuleDownClicked" Content="↓" Tag="{Binding}" />
+                                            <Button x:Uid="LibraryBatchEditDialogButton041" Grid.Column="4" AutomationProperties.AutomationId="{x:Bind DeleteAutomationId}" AutomationProperties.Name="删除命名规则" Click="OnDeleteRuleClicked" Content="×" Tag="{Binding}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
@@ -401,43 +401,47 @@
                                     DataContext="{x:Bind ViewModel.Naming.SelectedRule, Mode=OneWay}"
                                     Visibility="Collapsed">
                                     <StackPanel Spacing="8">
-                                        <TextBlock FontWeight="SemiBold" Text="所选规则参数" />
+                                        <TextBlock x:Uid="LibraryBatchEditDialogTextBlock042" FontWeight="SemiBold" Text="所选规则参数" />
                                         <StackPanel x:Name="TextRuleEditor" Spacing="5">
-                                            <TextBox AutomationProperties.AutomationId="LibraryNamingTextParameter" AutomationProperties.Name="命名规则文本参数" Header="文本" Text="{Binding TextParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Uid="LibraryBatchEditDialogLibraryNamingTextParameter" AutomationProperties.AutomationId="LibraryNamingTextParameter" AutomationProperties.Name="命名规则文本参数" Header="文本" Text="{Binding TextParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                         </StackPanel>
                                         <StackPanel x:Name="ReplaceRuleEditor" Spacing="5" Visibility="Collapsed">
-                                            <TextBox AutomationProperties.AutomationId="LibraryNamingSearchParameter" AutomationProperties.Name="查找文本参数" Header="查找" Text="{Binding SearchParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                            <TextBox AutomationProperties.AutomationId="LibraryNamingReplacementParameter" AutomationProperties.Name="替换文本参数" Header="替换为" Text="{Binding ReplacementParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                            <CheckBox AutomationProperties.AutomationId="LibraryNamingCaseSensitiveParameter" AutomationProperties.Name="替换时区分大小写" Content="区分大小写" IsChecked="{Binding CaseSensitiveParameter, Mode=TwoWay}" />
+                                            <TextBox x:Uid="LibraryBatchEditDialogLibraryNamingSearchParameter" AutomationProperties.AutomationId="LibraryNamingSearchParameter" AutomationProperties.Name="查找文本参数" Header="查找" Text="{Binding SearchParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Uid="LibraryBatchEditDialogLibraryNamingReplacementParameter" AutomationProperties.AutomationId="LibraryNamingReplacementParameter" AutomationProperties.Name="替换文本参数" Header="替换为" Text="{Binding ReplacementParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <CheckBox x:Uid="LibraryBatchEditDialogLibraryNamingCaseSensitiveParameter" AutomationProperties.AutomationId="LibraryNamingCaseSensitiveParameter" AutomationProperties.Name="替换时区分大小写" Content="区分大小写" IsChecked="{Binding CaseSensitiveParameter, Mode=TwoWay}" />
                                         </StackPanel>
                                         <StackPanel x:Name="BracketRuleEditor" Spacing="5" Visibility="Collapsed">
-                                            <ComboBox x:Name="BracketPairSelector" AutomationProperties.AutomationId="LibraryNamingBracketPairParameter" AutomationProperties.Name="括号类型参数" Header="括号类型" SelectedIndex="0" SelectionChanged="OnBracketPairChanged">
-                                                <ComboBoxItem Content="( )" /><ComboBoxItem Content="[ ]" /><ComboBoxItem Content="{}{ }" /><ComboBoxItem Content="（ ）" /><ComboBoxItem Content="【 】" />
+                                            <ComboBox x:Uid="LibraryBatchEditDialogLibraryNamingBracketPairParameter" x:Name="BracketPairSelector" AutomationProperties.AutomationId="LibraryNamingBracketPairParameter" AutomationProperties.Name="括号类型参数" Header="括号类型" SelectedIndex="0" SelectionChanged="OnBracketPairChanged">
+                                                <ComboBoxItem x:Uid="LibraryBatchEditDialogBracketPairRound" Content="( )" />
+                                                <ComboBoxItem x:Uid="LibraryBatchEditDialogBracketPairSquare" Content="[ ]" />
+                                                <ComboBoxItem x:Uid="LibraryBatchEditDialogBracketPairCurly" Content="{}{ }" />
+                                                <ComboBoxItem x:Uid="LibraryBatchEditDialogBracketPairFullWidthRound" Content="（ ）" />
+                                                <ComboBoxItem x:Uid="LibraryBatchEditDialogBracketPairFullWidthSquare" Content="【 】" />
                                             </ComboBox>
                                         </StackPanel>
                                         <StackPanel x:Name="CaseRuleEditor" Spacing="5" Visibility="Collapsed">
-                                            <ComboBox x:Name="CaseModeSelector" AutomationProperties.AutomationId="LibraryNamingCaseModeParameter" AutomationProperties.Name="英文字母大小写参数" Header="字母形式" SelectedIndex="0" SelectionChanged="OnCaseModeChanged">
-                                                <ComboBoxItem Content="大写" /><ComboBoxItem Content="小写" />
+                                            <ComboBox x:Uid="LibraryBatchEditDialogLibraryNamingCaseModeParameter" x:Name="CaseModeSelector" AutomationProperties.AutomationId="LibraryNamingCaseModeParameter" AutomationProperties.Name="英文字母大小写参数" Header="字母形式" SelectedIndex="0" SelectionChanged="OnCaseModeChanged">
+                                                <ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem043" Content="大写" /><ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem044" Content="小写" />
                                             </ComboBox>
                                         </StackPanel>
                                         <StackPanel x:Name="SequenceRuleEditor" Spacing="5" Visibility="Collapsed">
                                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
-                                                <NumberBox AutomationProperties.AutomationId="LibraryNamingSequenceStartParameter" AutomationProperties.Name="序号起始值参数" Header="起始" Minimum="0" Value="{Binding SequenceStartParameter, Mode=TwoWay}" />
-                                                <NumberBox Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingSequenceStepParameter" AutomationProperties.Name="序号步长参数" Header="步长" Minimum="1" Value="{Binding SequenceStepParameter, Mode=TwoWay}" />
-                                                <NumberBox Grid.Column="2" AutomationProperties.AutomationId="LibraryNamingSequenceDigitsParameter" AutomationProperties.Name="序号最少位数参数" Header="最少位数" Minimum="1" Maximum="10" Value="{Binding SequenceMinimumDigitsParameter, Mode=TwoWay}" />
+                                                <NumberBox x:Uid="LibraryBatchEditDialogLibraryNamingSequenceStartParameter" AutomationProperties.AutomationId="LibraryNamingSequenceStartParameter" AutomationProperties.Name="序号起始值参数" Header="起始" Minimum="0" Value="{Binding SequenceStartParameter, Mode=TwoWay}" />
+                                                <NumberBox x:Uid="LibraryBatchEditDialogLibraryNamingSequenceStepParameter" Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingSequenceStepParameter" AutomationProperties.Name="序号步长参数" Header="步长" Minimum="1" Value="{Binding SequenceStepParameter, Mode=TwoWay}" />
+                                                <NumberBox x:Uid="LibraryBatchEditDialogLibraryNamingSequenceDigitsParameter" Grid.Column="2" AutomationProperties.AutomationId="LibraryNamingSequenceDigitsParameter" AutomationProperties.Name="序号最少位数参数" Header="最少位数" Minimum="1" Maximum="10" Value="{Binding SequenceMinimumDigitsParameter, Mode=TwoWay}" />
                                             </Grid>
                                             <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                                <ComboBox x:Name="SequencePlacementSelector" AutomationProperties.AutomationId="LibraryNamingSequencePlacementParameter" AutomationProperties.Name="序号位置参数" Header="位置" SelectedIndex="1" SelectionChanged="OnSequencePlacementChanged"><ComboBoxItem Content="前缀" /><ComboBoxItem Content="后缀" /></ComboBox>
-                                                <TextBox Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingSequenceSeparatorParameter" AutomationProperties.Name="序号分隔符参数" Header="分隔符" Text="{Binding SequenceSeparatorParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <ComboBox x:Uid="LibraryBatchEditDialogLibraryNamingSequencePlacementParameter" x:Name="SequencePlacementSelector" AutomationProperties.AutomationId="LibraryNamingSequencePlacementParameter" AutomationProperties.Name="序号位置参数" Header="位置" SelectedIndex="1" SelectionChanged="OnSequencePlacementChanged"><ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem045" Content="前缀" /><ComboBoxItem x:Uid="LibraryBatchEditDialogComboBoxItem046" Content="后缀" /></ComboBox>
+                                                <TextBox x:Uid="LibraryBatchEditDialogLibraryNamingSequenceSeparatorParameter" Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingSequenceSeparatorParameter" AutomationProperties.Name="序号分隔符参数" Header="分隔符" Text="{Binding SequenceSeparatorParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                             </Grid>
                                         </StackPanel>
                                         <StackPanel x:Name="TemplateRuleEditor" Spacing="5" Visibility="Collapsed">
-                                            <TextBox AutomationProperties.AutomationId="LibraryNamingTemplateParameter" AutomationProperties.Name="资料模板参数" Header="模板" PlaceholderText="{}{authors}-{series}-{name}-{number}" Text="{Binding TemplateParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                            <TextBox AutomationProperties.AutomationId="LibraryNamingMultiValueSeparatorParameter" AutomationProperties.Name="资料多值分隔符参数" Header="多值分隔符" Text="{Binding MultiValueSeparatorParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Uid="LibraryBatchEditDialogLibraryNamingTemplateParameter" AutomationProperties.AutomationId="LibraryNamingTemplateParameter" AutomationProperties.Name="资料模板参数" Header="模板" PlaceholderText="{}{authors}-{series}-{name}-{number}" Text="{Binding TemplateParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox x:Uid="LibraryBatchEditDialogLibraryNamingMultiValueSeparatorParameter" AutomationProperties.AutomationId="LibraryNamingMultiValueSeparatorParameter" AutomationProperties.Name="资料多值分隔符参数" Header="多值分隔符" Text="{Binding MultiValueSeparatorParameter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
-                                                <NumberBox AutomationProperties.AutomationId="LibraryNamingTemplateSequenceStartParameter" AutomationProperties.Name="模板序号起始值参数" Header="序号起始" Minimum="0" Value="{Binding SequenceStartParameter, Mode=TwoWay}" />
-                                                <NumberBox Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingTemplateSequenceStepParameter" AutomationProperties.Name="模板序号步长参数" Header="序号步长" Minimum="1" Value="{Binding SequenceStepParameter, Mode=TwoWay}" />
-                                                <NumberBox Grid.Column="2" AutomationProperties.AutomationId="LibraryNamingTemplateSequenceDigitsParameter" AutomationProperties.Name="模板序号位数参数" Header="序号位数" Minimum="1" Maximum="10" Value="{Binding SequenceMinimumDigitsParameter, Mode=TwoWay}" />
+                                                <NumberBox x:Uid="LibraryBatchEditDialogLibraryNamingTemplateSequenceStartParameter" AutomationProperties.AutomationId="LibraryNamingTemplateSequenceStartParameter" AutomationProperties.Name="模板序号起始值参数" Header="序号起始" Minimum="0" Value="{Binding SequenceStartParameter, Mode=TwoWay}" />
+                                                <NumberBox x:Uid="LibraryBatchEditDialogLibraryNamingTemplateSequenceStepParameter" Grid.Column="1" AutomationProperties.AutomationId="LibraryNamingTemplateSequenceStepParameter" AutomationProperties.Name="模板序号步长参数" Header="序号步长" Minimum="1" Value="{Binding SequenceStepParameter, Mode=TwoWay}" />
+                                                <NumberBox x:Uid="LibraryBatchEditDialogLibraryNamingTemplateSequenceDigitsParameter" Grid.Column="2" AutomationProperties.AutomationId="LibraryNamingTemplateSequenceDigitsParameter" AutomationProperties.Name="模板序号位数参数" Header="序号位数" Minimum="1" Maximum="10" Value="{Binding SequenceMinimumDigitsParameter, Mode=TwoWay}" />
                                             </Grid>
                                         </StackPanel>
                                     </StackPanel>
@@ -454,16 +458,16 @@
                         CornerRadius="8">
                         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="逐项预览" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock047" Style="{ThemeResource SubtitleTextBlockStyle}" Text="逐项预览" />
                                 <TextBlock Grid.Column="1" Foreground="{ThemeResource SystemFillColorCautionBrush}" Text="{x:Bind ViewModel.WarningCount, Mode=OneWay}" />
                                 <TextBlock Grid.Column="2" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind ViewModel.ErrorCount, Mode=OneWay}" />
                             </Grid>
                             <Grid Grid.Row="1" ColumnDefinitions="1.2*,1.2*,1.2*" ColumnSpacing="8">
-                                <TextBlock FontWeight="SemiBold" Text="实际文件" />
-                                <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="当前显示" />
-                                <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="生成预览" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock048" FontWeight="SemiBold" Text="实际文件" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock049" Grid.Column="1" FontWeight="SemiBold" Text="当前显示" />
+                                <TextBlock x:Uid="LibraryBatchEditDialogTextBlock050" Grid.Column="2" FontWeight="SemiBold" Text="生成预览" />
                             </Grid>
-                            <ListView
+                            <ListView x:Uid="LibraryBatchEditDialogLibraryNamingPreviewList"
                                 x:Name="PreviewList"
                                 Grid.Row="2"
                                 AutomationProperties.AutomationId="LibraryNamingPreviewList"
@@ -489,7 +493,7 @@
         </TabView>
         </ScrollViewer>
 
-        <TextBlock
+        <TextBlock x:Uid="LibraryBatchEditDialogLibraryBatchDialogStatus"
             x:Name="DialogStatus"
             Grid.Row="2"
             AutomationProperties.AutomationId="LibraryBatchDialogStatus"
@@ -499,12 +503,12 @@
             TextWrapping="Wrap" />
 
         <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <TextBlock
+            <TextBlock x:Uid="LibraryBatchEditDialogTextBlock051"
                 VerticalAlignment="Center"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="关闭或按 Esc 不会修改任何资料。" />
-            <Button Grid.Column="1" AutomationProperties.AutomationId="LibraryBatchCancelButton" AutomationProperties.Name="取消正式文件库批量修改" Click="OnCancelClicked" Content="取消" />
-            <Button
+            <Button x:Uid="LibraryBatchEditDialogLibraryBatchCancelButton" Grid.Column="1" AutomationProperties.AutomationId="LibraryBatchCancelButton" AutomationProperties.Name="取消正式文件库批量修改" Click="OnCancelClicked" Content="取消" />
+            <Button x:Uid="LibraryBatchEditDialogLibraryBatchApplyButton"
                 Grid.Column="2"
                 AutomationProperties.AutomationId="LibraryBatchApplyButton"
                 AutomationProperties.HelpText="请先完成有效的批量修改并检查预览"

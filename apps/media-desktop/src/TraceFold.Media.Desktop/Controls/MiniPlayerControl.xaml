@@ -1,0 +1,512 @@
+<UserControl
+    x:Class="TraceFold.Media.Desktop.Controls.MiniPlayerControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:audio="using:TraceFold.Media.Desktop.Audio">
+    <Border
+        x:Uid="AudioMiniPlayerRoot"
+        Padding="14,10"
+        AutomationProperties.AutomationId="AudioMiniPlayer"
+        AutomationProperties.Name="音频迷你播放器"
+        Background="{ThemeResource LayerFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="0,1,0,0">
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Border
+                    Width="38"
+                    Height="38"
+                    Background="{ThemeResource AccentFillColorSecondaryBrush}"
+                    CornerRadius="8">
+                    <FontIcon
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontSize="20"
+                        Glyph="&#xE8D6;" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock
+                        FontWeight="SemiBold"
+                        Text="{x:Bind ViewModel.CurrentTitle, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.CurrentSubtitle, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        AutomationProperties.AutomationId="AudioMiniPlayerCurrentSongTitle"
+                        AutomationProperties.Name="{x:Bind ViewModel.CurrentSongTitle, Mode=OneWay}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        MaxLines="1"
+                        Text="{x:Bind ViewModel.CurrentSongTitleText, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.CurrentSongTitleText, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.CurrentSongTitleVisibility, Mode=OneWay}" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="2"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center"
+                    >
+                    <Button
+                        x:Uid="AudioMiniPlayerShowInLibrary"
+                        AutomationProperties.AutomationId="AudioMiniPlayerShowInLibrary"
+                        AutomationProperties.HelpText="当前没有可显示的播放曲目时不可用"
+                        AutomationProperties.Name="{x:Bind ViewModel.ShowCurrentTrackInLibraryAccessibleName, Mode=OneWay}"
+                        Click="OnShowCurrentTrackInLibraryClick"
+                        Content="{x:Bind ViewModel.ShowCurrentTrackInLibraryLabel, Mode=OneWay}"
+                        IsEnabled="{x:Bind ViewModel.CanShowCurrentTrackInLibrary, Mode=OneWay}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.StateText, Mode=OneWay}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Text="{x:Bind ViewModel.PositionText, Mode=OneWay}" />
+                <Button
+                    Grid.Column="1"
+                    MinWidth="44"
+                    AutomationProperties.AutomationId="AudioMiniPlayerSeekBackward10"
+                    AutomationProperties.HelpText="{x:Bind ViewModel.SeekBackwardHelpText, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind ViewModel.SeekBackwardAccessibleName, Mode=OneWay}"
+                    Click="OnSeekBackward10Click"
+                    Content="{x:Bind ViewModel.SeekBackwardButtonText, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanSeekBackward, Mode=OneWay}"
+                    IsTabStop="True"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.SeekBackwardHelpText, Mode=OneWay}" />
+                <Slider
+                    x:Name="PositionSlider"
+                    x:Uid="AudioMiniPlayerPosition"
+                    Grid.Column="2"
+                    AutomationProperties.AutomationId="AudioMiniPlayerPosition"
+                    AutomationProperties.Name="音频播放位置"
+                    IsEnabled="{x:Bind ViewModel.CanSeek, Mode=OneWay}"
+                    KeyUp="OnPositionSliderKeyUp"
+                    LostFocus="OnPositionSliderLostFocus"
+                    Maximum="{x:Bind ViewModel.DurationSeconds, Mode=OneWay}"
+                    Minimum="0"
+                    PointerReleased="OnPositionSliderPointerReleased"
+                    Value="{x:Bind ViewModel.PositionSeconds, Mode=OneWay}" />
+                <Button
+                    Grid.Column="3"
+                    MinWidth="44"
+                    AutomationProperties.AutomationId="AudioMiniPlayerSeekForward10"
+                    AutomationProperties.HelpText="{x:Bind ViewModel.SeekForwardHelpText, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind ViewModel.SeekForwardAccessibleName, Mode=OneWay}"
+                    Click="OnSeekForward10Click"
+                    Content="{x:Bind ViewModel.SeekForwardButtonText, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanSeekForward, Mode=OneWay}"
+                    IsTabStop="True"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.SeekForwardHelpText, Mode=OneWay}" />
+                <Button
+                    Grid.Column="4"
+                    MinWidth="64"
+                    Padding="4,2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="AudioMiniPlayerDurationMode"
+                    AutomationProperties.HelpText="{x:Bind ViewModel.DurationModeHelpText, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind ViewModel.DurationModeAccessibleName, Mode=OneWay}"
+                    Click="OnDurationModeClick"
+                    Content="{x:Bind ViewModel.DurationDisplayText, Mode=OneWay}"
+                    IsTabStop="True"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.DurationModeHelpText, Mode=OneWay}"
+                    VerticalContentAlignment="Center"
+                    HorizontalContentAlignment="Center" />
+            </Grid>
+
+            <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
+                <Button
+                    x:Uid="AudioMiniPlayerPrevious"
+                    AutomationProperties.AutomationId="AudioMiniPlayerPrevious"
+                    AutomationProperties.HelpText="没有上一首时不可用"
+                    AutomationProperties.Name="{x:Bind ViewModel.PreviousLabel, Mode=OneWay}"
+                    Click="OnPreviousClick"
+                    Content="{x:Bind ViewModel.PreviousLabel, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanPrevious, Mode=OneWay}" />
+                <Button
+                    x:Uid="AudioMiniPlayerPlayPause"
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="AudioMiniPlayerPlayPause"
+                    AutomationProperties.HelpText="没有可控制的当前音频时不可用"
+                    AutomationProperties.Name="{x:Bind ViewModel.PlayPauseLabel, Mode=OneWay}"
+                    Click="OnPlayPauseClick"
+                    Content="{x:Bind ViewModel.PlayPauseLabel, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanControlCurrent, Mode=OneWay}" />
+                <Button
+                    x:Uid="AudioMiniPlayerNext"
+                    Grid.Column="2"
+                    AutomationProperties.AutomationId="AudioMiniPlayerNext"
+                    AutomationProperties.HelpText="没有下一首时不可用"
+                    AutomationProperties.Name="{x:Bind ViewModel.NextLabel, Mode=OneWay}"
+                    Click="OnNextClick"
+                    Content="{x:Bind ViewModel.NextLabel, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanNext, Mode=OneWay}" />
+                <StackPanel
+                    Grid.Column="3"
+                    HorizontalAlignment="Right"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        x:Uid="AudioMiniPlayerPlaybackRate"
+                        MinWidth="52"
+                        AutomationProperties.AutomationId="AudioMiniPlayerPlaybackRate"
+                        AutomationProperties.HelpText="{x:Bind ViewModel.PlaybackRateHelpText, Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind ViewModel.PlaybackRateAccessibleName, Mode=OneWay}"
+                        Content="{x:Bind ViewModel.PlaybackRateButtonLabel, Mode=OneWay}"
+                        IsEnabled="{x:Bind ViewModel.CanAdjustPlaybackRate, Mode=OneWay}">
+                        <Button.Flyout>
+                            <Flyout x:Name="PlaybackRateFlyout">
+                                <StackPanel Width="180" Spacing="8">
+                                    <TextBlock
+                                        x:Uid="AudioMiniPlayerPlaybackRateMenuTitle"
+                                        FontWeight="SemiBold"
+                                        Text="{x:Bind ViewModel.PlaybackRateMenuTitle, Mode=OneWay}" />
+                                    <Button
+                                        AutomationProperties.Name="0.75×"
+                                        Click="OnPlaybackRateOptionClick"
+                                        Content="0.75×"
+                                        HorizontalAlignment="Stretch"
+                                        IsEnabled="{x:Bind ViewModel.CanAdjustPlaybackRate, Mode=OneWay}"
+                                        Tag="0.75" />
+                                    <Button
+                                        AutomationProperties.Name="1×"
+                                        Click="OnPlaybackRateOptionClick"
+                                        Content="1×"
+                                        HorizontalAlignment="Stretch"
+                                        IsEnabled="{x:Bind ViewModel.CanAdjustPlaybackRate, Mode=OneWay}"
+                                        Tag="1" />
+                                    <Button
+                                        AutomationProperties.Name="1.25×"
+                                        Click="OnPlaybackRateOptionClick"
+                                        Content="1.25×"
+                                        HorizontalAlignment="Stretch"
+                                        IsEnabled="{x:Bind ViewModel.CanAdjustPlaybackRate, Mode=OneWay}"
+                                        Tag="1.25" />
+                                    <Button
+                                        AutomationProperties.Name="1.5×"
+                                        Click="OnPlaybackRateOptionClick"
+                                        Content="1.5×"
+                                        HorizontalAlignment="Stretch"
+                                        IsEnabled="{x:Bind ViewModel.CanAdjustPlaybackRate, Mode=OneWay}"
+                                        Tag="1.5" />
+                                    <Button
+                                        AutomationProperties.Name="2×"
+                                        Click="OnPlaybackRateOptionClick"
+                                        Content="2×"
+                                        HorizontalAlignment="Stretch"
+                                        IsEnabled="{x:Bind ViewModel.CanAdjustPlaybackRate, Mode=OneWay}"
+                                        Tag="2" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button
+                        x:Uid="AudioMiniPlayerVolume"
+                        AutomationProperties.AutomationId="AudioMiniPlayerVolume"
+                        AutomationProperties.HelpText="调整本窗口播放器音量或静音；不会改变系统音量。"
+                        AutomationProperties.Name="{x:Bind ViewModel.VolumeButtonLabel, Mode=OneWay}"
+                        Content="{x:Bind ViewModel.VolumeButtonLabel, Mode=OneWay}"
+                        IsEnabled="{x:Bind ViewModel.CanAdjustVolume, Mode=OneWay}">
+                        <Button.Flyout>
+                            <Flyout>
+                                <StackPanel Width="240" Spacing="8">
+                                    <TextBlock
+                                        FontWeight="SemiBold"
+                                        Text="{x:Bind ViewModel.VolumeButtonLabel, Mode=OneWay}" />
+                                    <Slider
+                                        x:Uid="AudioMiniPlayerVolumeSlider"
+                                        x:Name="VolumeSlider"
+                                        AutomationProperties.AutomationId="AudioMiniPlayerVolumeSlider"
+                                        AutomationProperties.Name="本窗口播放器音量"
+                                        IsEnabled="{x:Bind ViewModel.CanAdjustVolume, Mode=OneWay}"
+                                        Maximum="100"
+                                        Minimum="0"
+                                        ValueChanged="OnVolumeSliderValueChanged"
+                                        StepFrequency="1" />
+                                    <ToggleButton
+                                        x:Uid="AudioMiniPlayerMute"
+                                        AutomationProperties.AutomationId="AudioMiniPlayerMute"
+                                        AutomationProperties.Name="{x:Bind ViewModel.MuteLabel, Mode=OneWay}"
+                                        Click="OnMuteClick"
+                                        Content="{x:Bind ViewModel.MuteLabel, Mode=OneWay}"
+                                        IsChecked="{x:Bind ViewModel.IsMuted, Mode=OneWay}"
+                                        IsEnabled="{x:Bind ViewModel.CanAdjustVolume, Mode=OneWay}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+
+                <Button
+                    Grid.Column="4"
+                    AutomationProperties.AutomationId="AudioMiniPlayerQueue"
+                    AutomationProperties.Name="{x:Bind ViewModel.QueueHeading, Mode=OneWay}"
+                    Content="{x:Bind ViewModel.QueueHeading, Mode=OneWay}">
+                    <Button.Flyout>
+                        <Flyout x:Name="QueueFlyout">
+                            <Grid Width="440" MaxHeight="520" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                                <StackPanel Spacing="6">
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Style="{ThemeResource SubtitleTextBlockStyle}"
+                                        Text="{x:Bind ViewModel.QueueHeading, Mode=OneWay}" />
+                                    <TextBlock
+                                        AutomationProperties.AutomationId="AudioMiniPlayerQueueDurationSummary"
+                                        AutomationProperties.Name="{x:Bind ViewModel.QueueDurationSummary, Mode=OneWay}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind ViewModel.QueueDurationSummary, Mode=OneWay}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind ViewModel.QueueDurationSummaryVisibility, Mode=OneWay}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Button
+                                            x:Uid="AudioMiniPlayerLocateCurrent"
+                                            AutomationProperties.AutomationId="AudioMiniPlayerLocateCurrent"
+                                            AutomationProperties.HelpText="当前没有可定位的播放曲目时不可用"
+                                            AutomationProperties.Name="{x:Bind ViewModel.LocateCurrentQueueItemLabel, Mode=OneWay}"
+                                            Click="OnLocateCurrentQueueItemClick"
+                                            Content="{x:Bind ViewModel.LocateCurrentQueueItemLabel, Mode=OneWay}"
+                                            IsEnabled="{x:Bind ViewModel.CanLocateCurrentQueueItem, Mode=OneWay}" />
+                                        <Button
+                                            AutomationProperties.AutomationId="AudioMiniPlayerUndoClearQueue"
+                                            AutomationProperties.Name="{x:Bind ViewModel.UndoClearQueueLabel, Mode=OneWay}"
+                                            Command="{x:Bind ViewModel.UndoClearQueueCommand, Mode=OneWay}"
+                                            Content="{x:Bind ViewModel.UndoClearQueueLabel, Mode=OneWay}"
+                                            Visibility="{x:Bind ViewModel.UndoClearQueueVisibility, Mode=OneWay}" />
+                                        <Button
+                                            AutomationProperties.AutomationId="AudioMiniPlayerUndoRemoveQueueEntry"
+                                            AutomationProperties.Name="{x:Bind ViewModel.UndoQueueEntryRemovalLabel, Mode=OneWay}"
+                                            Command="{x:Bind ViewModel.UndoQueueEntryRemovalCommand, Mode=OneWay}"
+                                            Content="{x:Bind ViewModel.UndoQueueEntryRemovalLabel, Mode=OneWay}"
+                                            Visibility="{x:Bind ViewModel.UndoQueueEntryRemovalVisibility, Mode=OneWay}" />
+                                    <Button
+                                        x:Uid="AudioMiniPlayerClearQueue"
+                                        AutomationProperties.AutomationId="AudioMiniPlayerClearQueue"
+                                        AutomationProperties.Name="清空当前空间的播放队列"
+                                        Command="{x:Bind ViewModel.ClearQueueCommand, Mode=OneWay}"
+                                        Content="清空播放队列" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                        <TextBox
+                                            x:Uid="AudioMiniPlayerQueueLocateInput"
+                                            AutomationProperties.AutomationId="AudioMiniPlayerQueueLocateInput"
+                                            AutomationProperties.Name="Search the current queue by display name, artist, album, or song title"
+                                            Header="{x:Bind ViewModel.QueueLocateLabel, Mode=OneWay}"
+                                            KeyDown="OnQueueLocateQueryKeyDown"
+                                            PlaceholderText="{x:Bind ViewModel.QueueLocatePlaceholder, Mode=OneWay}"
+                                            Text="{x:Bind ViewModel.QueueLocateQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button
+                                            x:Uid="AudioMiniPlayerQueueLocateSearch"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Bottom"
+                                            AutomationProperties.AutomationId="AudioMiniPlayerQueueLocateSearch"
+                                            AutomationProperties.HelpText="队列为空或查找内容为空时不可用。"
+                                            AutomationProperties.Name="{x:Bind ViewModel.QueueLocateActionLabel, Mode=OneWay}"
+                                            Command="{x:Bind ViewModel.SearchQueueLocateCommand, Mode=OneWay}"
+                                            Content="{x:Bind ViewModel.QueueLocateActionLabel, Mode=OneWay}"
+                                            IsEnabled="{x:Bind ViewModel.CanSearchQueueLocate, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock
+                                        x:Uid="AudioMiniPlayerQueueLocateStatus"
+                                        AutomationProperties.AutomationId="AudioMiniPlayerQueueLocateStatus"
+                                        AutomationProperties.Name="Queue search status"
+                                        AutomationProperties.LiveSetting="Polite"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind ViewModel.QueueLocateStatusMessage, Mode=OneWay}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind ViewModel.QueueLocateStatusVisibility, Mode=OneWay}" />
+                                    <Button
+                                        x:Uid="AudioMiniPlayerQueueLocateShowMore"
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.AutomationId="AudioMiniPlayerQueueLocateShowMore"
+                                        AutomationProperties.HelpText="每次继续显示最多 20 个匹配项；不会播放或改变队列顺序。"
+                                        AutomationProperties.Name="{x:Bind ViewModel.QueueLocateShowMoreLabel, Mode=OneWay}"
+                                        Click="OnShowMoreQueueLocateClick"
+                                        Content="{x:Bind ViewModel.QueueLocateShowMoreLabel, Mode=OneWay}"
+                                        IsEnabled="{x:Bind ViewModel.CanShowMoreQueueLocate, Mode=OneWay}"
+                                        Visibility="{x:Bind ViewModel.QueueLocateShowMoreVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                                <ListView
+                                    x:Uid="AudioMiniPlayerQueueLocateResults"
+                                    x:Name="QueueLocateResultsList"
+                                    Grid.Row="1"
+                                    MaxHeight="150"
+                                    AutomationProperties.AutomationId="AudioMiniPlayerQueueLocateResults"
+                                    AutomationProperties.Name="Matching queue entries"
+                                    IsItemClickEnabled="True"
+                                    ItemClick="OnQueueLocateResultClick"
+                                    ItemsSource="{x:Bind ViewModel.QueueLocateResults, Mode=OneWay}"
+                                    SelectionMode="None"
+                                    Visibility="{x:Bind ViewModel.QueueLocateResultsVisibility, Mode=OneWay}">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="audio:AudioQueueLocateResult">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                <TextBlock
+                                                    VerticalAlignment="Top"
+                                                    FontWeight="SemiBold"
+                                                    Text="{x:Bind PositionText}" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock
+                                                        AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                        FontWeight="SemiBold"
+                                                        Text="{x:Bind Title}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Text="{x:Bind Subtitle}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        AutomationProperties.AutomationId="AudioMiniPlayerQueueLocateSongTitle"
+                                                        AutomationProperties.Name="{x:Bind SongTitleText}"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Text="{x:Bind SongTitleText}"
+                                                        TextWrapping="Wrap"
+                                                        Visibility="{x:Bind SongTitleVisibility}" />
+                                                    <TextBlock
+                                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                        FontSize="11"
+                                                        Text="{x:Bind EntryIdText}"
+                                                        TextWrapping="Wrap" />
+                                                    <Button
+                                                        x:Uid="AudioMiniPlayerQueueLocateSwitch"
+                                                        HorizontalAlignment="Left"
+                                                        AutomationProperties.AutomationId="AudioMiniPlayerQueueLocateSwitch"
+                                                        AutomationProperties.HelpText="将当前曲目切换到此条目；已是当前曲目时不可用。保持播放或暂停状态，不改变队列顺序。"
+                                                        AutomationProperties.Name="{x:Bind SwitchToTrackAccessibleName, Mode=OneTime}"
+                                                        Click="OnQueueLocateResultSwitchToTrackClick"
+                                                        Content="切到此曲"
+                                                        IsEnabled="{x:Bind CanSwitchToTrack, Mode=OneTime}"
+                                                        Tapped="OnQueueEntryActionTapped" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <TextBlock
+                                    Grid.Row="2"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.EmptyQueueText, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.EmptyQueueVisibility, Mode=OneWay}" />
+                                <ListView
+                                    x:Uid="AudioMiniPlayerQueueList"
+                                    x:Name="QueueList"
+                                    Grid.Row="2"
+                                    AutomationProperties.AutomationId="AudioMiniPlayerQueueList"
+                                    IsItemClickEnabled="True"
+                                    ItemClick="OnQueueItemClick"
+                                    ItemsSource="{x:Bind ViewModel.QueueRows, Mode=OneWay}"
+                                    SelectionMode="None"
+                                    Visibility="{x:Bind ViewModel.QueueListVisibility, Mode=OneWay}">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="audio:AudioQueueRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="4">
+                                                <FontIcon
+                                                    VerticalAlignment="Center"
+                                                    FontSize="12"
+                                                    Glyph="&#xE768;"
+                                                    Visibility="{x:Bind CurrentVisibility}" />
+                                                <StackPanel Grid.Column="1" Padding="4">
+                                                    <TextBlock
+                                                        FontWeight="SemiBold"
+                                                        Text="{x:Bind Title}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <TextBlock
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{x:Bind Subtitle}"
+                                                            TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            AutomationProperties.AutomationId="AudioMiniPlayerQueueEntryDuration"
+                                                            AutomationProperties.Name="{x:Bind DurationAccessibleText}"
+                                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                            Text="{x:Bind DurationText}"
+                                                            TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                    <TextBlock
+                                                        AutomationProperties.AutomationId="AudioMiniPlayerQueueSongTitle"
+                                                        AutomationProperties.Name="{x:Bind SongTitleText}"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Text="{x:Bind SongTitleText}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        Visibility="{x:Bind SongTitleVisibility}" />
+                                                    <Button
+                                                        x:Uid="AudioMiniPlayerQueueEntryShowInLibrary"
+                                                        HorizontalAlignment="Left"
+                                                        AutomationProperties.AutomationId="AudioMiniPlayerQueueEntryShowInLibrary"
+                                                        AutomationProperties.Name="{x:Bind ShowInLibraryName}"
+                                                        Click="OnShowQueueEntryInLibraryClick"
+                                                        Content="{x:Bind ShowInLibraryLabel}"
+                                                        Tapped="OnQueueEntryActionTapped" />
+                                                </StackPanel>
+                                                <Button
+                                                    Grid.Column="2"
+                                                    AutomationProperties.Name="{x:Bind MoveToStartName}"
+                                                    Click="OnMoveQueueItemToStart"
+                                                    Content="⤒"
+                                                    Visibility="{x:Bind MoveToStartVisibility}" />
+                                                <Button
+                                                    Grid.Column="3"
+                                                    AutomationProperties.Name="{x:Bind MoveUpName}"
+                                                    Click="OnMoveQueueItemUp"
+                                                    Content="↑"
+                                                    Visibility="{x:Bind MoveUpVisibility}" />
+                                                <Button
+                                                    Grid.Column="4"
+                                                    AutomationProperties.Name="{x:Bind MoveDownName}"
+                                                    Click="OnMoveQueueItemDown"
+                                                    Content="↓"
+                                                    Visibility="{x:Bind MoveDownVisibility}" />
+                                                <Button
+                                                    Grid.Column="5"
+                                                    AutomationProperties.Name="{x:Bind MoveToEndName}"
+                                                    Click="OnMoveQueueItemToEnd"
+                                                    Content="⤓"
+                                                    Visibility="{x:Bind MoveToEndVisibility}" />
+                                                <Button
+                                                    Grid.Column="6"
+                                                    AutomationProperties.Name="{x:Bind RemoveName}"
+                                                    Click="OnRemoveQueueItem"
+                                                    Content="×" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </Grid>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button
+                    x:Uid="AudioMiniPlayerRepeat"
+                    Grid.Column="5"
+                    AutomationProperties.AutomationId="AudioMiniPlayerRepeat"
+                    AutomationProperties.HelpText="没有可控制的当前音频时不可用"
+                    AutomationProperties.Name="{x:Bind ViewModel.RepeatLabel, Mode=OneWay}"
+                    Click="OnRepeatClick"
+                    Content="{x:Bind ViewModel.RepeatLabel, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanControlCurrent, Mode=OneWay}" />
+                <ToggleButton
+                    x:Uid="AudioMiniPlayerShuffle"
+                    Grid.Column="6"
+                    AutomationProperties.AutomationId="AudioMiniPlayerShuffle"
+                    AutomationProperties.Name="{x:Bind ViewModel.ShuffleLabel, Mode=OneWay}"
+                    Click="OnShuffleClick"
+                    Content="{x:Bind ViewModel.ShuffleLabel, Mode=OneWay}"
+                    IsChecked="{x:Bind ViewModel.Shuffle, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanControlCurrent, Mode=OneWay}" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

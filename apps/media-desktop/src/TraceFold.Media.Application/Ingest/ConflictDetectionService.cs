@@ -18,21 +18,36 @@ public sealed class ConflictDetectionService(
     {
         ArgumentNullException.ThrowIfNull(preparation);
         ArgumentNullException.ThrowIfNull(folders);
-        ConflictScan scan = await ScanAsync(
-            preparation,
-            folders,
-            existingIds: null,
-            cancellationToken);
-        if (scan.Matches.Count == 0)
+        const int maxAttempts = 2;
+        for (int attempt = 0; attempt < maxAttempts; attempt++)
         {
-            return null;
+            ConflictScan scan = await ScanAsync(
+                preparation,
+                folders,
+                existingIds: null,
+                cancellationToken);
+            if (scan.Matches.Count == 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                return await store.ReplaceOpenAsync(
+                    preparation.InboxItemId,
+                    ToInputSnapshot(preparation),
+                    scan.Matches,
+                    cancellationToken);
+            }
+            catch (ConflictCandidatesChangedException)
+                when (attempt < maxAttempts - 1)
+            {
+                // A registered asset changed between the detached candidate read
+                // and the transactional persistence. Re-scan from current state.
+            }
         }
 
-        return await store.ReplaceOpenAsync(
-            preparation.InboxItemId,
-            ToInputSnapshot(preparation),
-            scan.Matches,
-            cancellationToken);
+        throw new ConflictCandidatesChangedException();
     }
 
     public async Task<ConflictRevalidationResult> RevalidateAsync(
@@ -94,10 +109,15 @@ public sealed class ConflictDetectionService(
                     }
 
                     if (registered.AssetMetadataVersion
-                        != persisted.AssetMetadataVersion)
+                            != persisted.AssetMetadataVersion
+                        || registered.AssetLifecycleVersion
+                            != persisted.AssetLifecycleVersion)
                     {
                         return ConflictRevalidationResult.Invalid(
-                            "conflict.asset_version_changed");
+                            persisted.AssetLifecycleVersion is null
+                                or <= 0
+                                ? "conflict.asset_lifecycle_unknown"
+                                : "conflict.asset_version_changed");
                     }
                 }
 
@@ -113,10 +133,14 @@ public sealed class ConflictDetectionService(
             }
 
             if (candidate.AssetMetadataVersion
-                != persisted.AssetMetadataVersion)
+                    != persisted.AssetMetadataVersion
+                || candidate.AssetLifecycleVersion
+                    != persisted.AssetLifecycleVersion)
             {
                 return ConflictRevalidationResult.Invalid(
-                    "conflict.asset_version_changed");
+                    persisted.AssetLifecycleVersion is null or <= 0
+                        ? "conflict.asset_lifecycle_unknown"
+                        : "conflict.asset_version_changed");
             }
 
             if (!SameTargetIdentity(persisted, candidate))
@@ -232,7 +256,8 @@ public sealed class ConflictDetectionService(
                 snapshot.LastWriteTimeUtc,
                 snapshot.Sha256,
                 candidate.Metadata,
-                technical);
+                technical,
+                candidate.AssetLifecycleVersion);
         }
 
         LibraryFileSnapshot? target = await InspectAsync(
@@ -403,7 +428,10 @@ internal static class ConflictTechnicalMetadataReader
             .TrimStart('.')
             .ToLowerInvariant();
         TimeSpan? duration = null;
-        if (mediaKind == MediaKind.Video && mediaTool is not null)
+        TraceFold.Media.Application.Metadata.AudioTechnicalMetadata?
+            audioMetadata = null;
+        if (mediaKind is MediaKind.Video or MediaKind.Audio
+            && mediaTool is not null)
         {
             try
             {
@@ -413,6 +441,10 @@ internal static class ConflictTechnicalMetadataReader
                 if (probe.Duration > TimeSpan.Zero)
                 {
                     duration = probe.Duration;
+                }
+                if (mediaKind == MediaKind.Audio)
+                {
+                    audioMetadata = probe.AudioMetadata;
                 }
             }
             catch (OperationCanceledException)
@@ -429,6 +461,7 @@ internal static class ConflictTechnicalMetadataReader
             format,
             null,
             null,
-            duration);
+            duration,
+            audioMetadata);
     }
 }

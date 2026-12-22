@@ -1,5 +1,9 @@
 using Microsoft.Extensions.Logging;
+using TraceFold.Media.Application.Backup;
+using TraceFold.Media.Application.Comics;
 using TraceFold.Media.Application.Intake;
+using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Application.Processing;
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Application.Storage;
 using TraceFold.Media.Domain.Ingest;
@@ -15,7 +19,8 @@ public sealed class IngestRecoveryService(
     IIngestCleanupService? cleanup = null,
     IIngestCleanupWorkStore? cleanupWorkStore = null,
     IIngestCleanupSignal? cleanupSignal = null,
-    IInboxActivityNotifier? activity = null) : IIngestRecoveryService
+    IInboxActivityNotifier? activity = null,
+    IMediaTool? mediaTool = null) : IIngestRecoveryService
 {
     private readonly IIngestCleanupService cleanupService =
         cleanup ?? new IngestCleanupService(store, storage);
@@ -32,7 +37,9 @@ public sealed class IngestRecoveryService(
             await store.LoadIncompleteAsync(cancellationToken);
         foreach (IngestOperationRecord operation in incomplete)
         {
-            if (operation.Stage is
+            if (UserDataRestoreReconfirmationMarker.IsIngest(
+                    operation.ErrorCode)
+                || operation.Stage is
                 IngestOperationStage.RecoveryBlocked
                 or IngestOperationStage.CleanupPending)
             {
@@ -83,18 +90,36 @@ public sealed class IngestRecoveryService(
         Guid inboxItemId,
         CancellationToken cancellationToken)
     {
-        LibraryFolders? folders = await settingsStore.LoadAsync(cancellationToken);
         IngestOperationRecord? operation = await store.FindActiveAsync(
             inboxItemId,
             cancellationToken);
+        if (operation is null)
+        {
+            return new RecoveryResult(
+                false,
+                "recovery.not_retryable",
+                RecoveryResultKind.NotRetryable);
+        }
+
+        if (UserDataRestoreReconfirmationMarker.IsIngest(operation.ErrorCode))
+        {
+            return new RecoveryResult(
+                false,
+                UserDataRestoreReconfirmationMarker.RecoveryRetryRejected,
+                RecoveryResultKind.NotRetryable);
+        }
+
+        LibraryFolders? folders = await settingsStore.LoadAsync(cancellationToken);
         if (folders is null
-            || operation is null
             || operation.Stage is
                 IngestOperationStage.Completed
                 or IngestOperationStage.Failed
                 or IngestOperationStage.CleanupPending)
         {
-            return new RecoveryResult(false, "recovery.not_retryable");
+            return new RecoveryResult(
+                false,
+                "recovery.not_retryable",
+                RecoveryResultKind.NotRetryable);
         }
 
         bool progressed = await ReconcileOneAsync(
@@ -103,8 +128,14 @@ public sealed class IngestRecoveryService(
             allowBlockedRetry: true,
             cancellationToken);
         RecoveryResult result = progressed
-            ? new RecoveryResult(true, "recovery.reconciled")
-            : new RecoveryResult(false, "recovery.identity_ambiguous");
+            ? new RecoveryResult(
+                true,
+                "recovery.reconciled",
+                RecoveryResultKind.Completed)
+            : new RecoveryResult(
+                false,
+                "recovery.identity_ambiguous",
+                RecoveryResultKind.Unknown);
         activity?.Publish(InboxActivityKind.ItemChanged);
         return result;
     }
@@ -113,14 +144,33 @@ public sealed class IngestRecoveryService(
         Guid inboxItemId,
         CancellationToken cancellationToken)
     {
-        LibraryFolders? folders = await settingsStore.LoadAsync(cancellationToken);
         IngestOperationRecord? operation = await store.FindActiveAsync(
             inboxItemId,
             cancellationToken);
-        if (folders is null
-            || operation?.Stage != IngestOperationStage.CleanupPending)
+        if (operation is null)
         {
-            return new RecoveryResult(false, "recovery.cleanup_not_retryable");
+            return new RecoveryResult(
+                false,
+                "recovery.cleanup_not_retryable",
+                RecoveryResultKind.NotRetryable);
+        }
+
+        if (UserDataRestoreReconfirmationMarker.IsIngest(operation.ErrorCode))
+        {
+            return new RecoveryResult(
+                false,
+                UserDataRestoreReconfirmationMarker.RecoveryRetryRejected,
+                RecoveryResultKind.NotRetryable);
+        }
+
+        LibraryFolders? folders = await settingsStore.LoadAsync(cancellationToken);
+        if (folders is null
+            || operation.Stage != IngestOperationStage.CleanupPending)
+        {
+            return new RecoveryResult(
+                false,
+                "recovery.cleanup_not_retryable",
+                RecoveryResultKind.NotRetryable);
         }
 
         if (cleanupWorkStore is not null)
@@ -130,13 +180,21 @@ public sealed class IngestRecoveryService(
                 cancellationToken);
         }
 
-        await cleanupService.CleanupAsync(
+        CleanupResult cleanupResult = await cleanupService.CleanupAsync(
             operation with { NextCleanupAttemptAtUtc = null },
             folders,
             cancellationToken);
         cleanupSignal?.Signal();
         activity?.Publish(InboxActivityKind.ItemChanged);
-        return new RecoveryResult(true, "recovery.cleanup_retried");
+        return cleanupResult.Completed
+            ? new RecoveryResult(
+                true,
+                "recovery.cleanup_retried",
+                RecoveryResultKind.Completed)
+            : new RecoveryResult(
+                false,
+                cleanupResult.ErrorCode ?? "recovery.cleanup_pending",
+                RecoveryResultKind.StillPending);
     }
 
     private async Task<bool> ReconcileOneAsync(
@@ -148,6 +206,11 @@ public sealed class IngestRecoveryService(
         IngestOperationRecord current = initial;
         for (int transition = 0; transition < 4; transition++)
         {
+            if (UserDataRestoreReconfirmationMarker.IsIngest(current.ErrorCode))
+            {
+                return false;
+            }
+
             if (current.Stage is
                 IngestOperationStage.Completed or IngestOperationStage.Failed)
             {
@@ -184,6 +247,27 @@ public sealed class IngestRecoveryService(
                 return false;
             }
 
+            bool typedDirectory =
+                effective.ExpectedComicSourceManifest?.Kind
+                    == ComicSourceKind.ImageDirectory;
+            if (typedDirectory
+                && (effective.Stage is
+                    IngestOperationStage.Created
+                    or IngestOperationStage.Staged)
+                && (effective.ExpectedComicSourceStageOperationId
+                        is null
+                    || effective.PreCopyRegistration is null))
+            {
+                if (!wasBlocked)
+                {
+                    await store.MarkRecoveryBlockedAsync(
+                        effective.Id,
+                        "recovery.directory_stage_identity_missing",
+                        cancellationToken);
+                }
+                return false;
+            }
+
             IngestStorageEvidence storageEvidence =
                 await storage.InspectOperationAsync(
                     folders,
@@ -216,6 +300,19 @@ public sealed class IngestRecoveryService(
                 return false;
             }
 
+            if (typedDirectory
+                && action == IngestRecoveryAction.ResumeExecution)
+            {
+                if (!wasBlocked)
+                {
+                    await store.MarkRecoveryBlockedAsync(
+                        effective.Id,
+                        "recovery.directory_stage_capability_unavailable",
+                        cancellationToken);
+                }
+                return false;
+            }
+
             if (wasBlocked)
             {
                 await store.ResumeRecoveryAsync(
@@ -245,10 +342,51 @@ public sealed class IngestRecoveryService(
                     return true;
 
                 case IngestRecoveryAction.CommitDatabase:
-                    await store.CommitAssetAsync(
-                        current.Id,
-                        ToCommitted(current, folders),
-                        cancellationToken);
+                    if (typedDirectory)
+                    {
+                        await store.CommitComicSourceAsync(
+                            current.Id,
+                            ToCommittedComicSource(
+                                current,
+                                storageEvidence.Target),
+                            cancellationToken);
+                    }
+                    else
+                    {
+                        var committed = ToCommitted(
+                            current,
+                            folders);
+                        AudioTechnicalMetadata? audioMetadata = null;
+                        if (mediaTool is not null)
+                        {
+                            IngestCandidate? candidate =
+                                await store.LoadCandidateAsync(
+                                    current.InboxItemId,
+                                    cancellationToken);
+                            if (candidate is not null)
+                            {
+                                audioMetadata =
+                                    await AudioIngestMetadataProbe
+                                        .TryReadAsync(
+                                            candidate.MediaKind,
+                                            committed,
+                                            folders,
+                                            storage,
+                                            mediaTool,
+                                            error => logger.LogWarning(
+                                                "AudioTechnicalMetadataRecoveryProbeUnknown OperationId={OperationId} ErrorCode={ErrorCode} ExceptionType={ExceptionType}",
+                                                current.Id,
+                                                "audio.ingest_recovery_probe_unknown",
+                                                error.GetType().FullName),
+                                            cancellationToken);
+                            }
+                        }
+                        await store.CommitAssetWithAudioMetadataAsync(
+                            current.Id,
+                            committed,
+                            audioMetadata,
+                            cancellationToken);
+                    }
                     current = await ReloadAsync(current, cancellationToken);
                     continue;
 
@@ -260,10 +398,20 @@ public sealed class IngestRecoveryService(
                     return true;
 
                 case IngestRecoveryAction.AbandonForRetry:
-                    await storage.CleanupTemporaryFilesAsync(
-                        current.Id,
-                        folders,
-                        cancellationToken);
+                    if (typedDirectory)
+                    {
+                        await storage.CleanupComicSourceStagingAsync(
+                            folders,
+                            current,
+                            cancellationToken);
+                    }
+                    else
+                    {
+                        await storage.CleanupTemporaryFilesAsync(
+                            current.Id,
+                            folders,
+                            cancellationToken);
+                    }
                     await store.AbandonForRetryAsync(
                         current.Id,
                         cancellationToken);
@@ -319,6 +467,30 @@ public sealed class IngestRecoveryService(
             operation.TargetFilename,
             operation.SourceSize,
             operation.SourceSha256);
+
+    private static CommittedComicSource
+        ToCommittedComicSource(
+            IngestOperationRecord operation,
+            ObservedFileIdentity target)
+    {
+        ComicSourceManifest manifest =
+            operation.ExpectedComicSourceManifest
+            ?? throw new InvalidOperationException(
+                "A typed comic recovery has no expected manifest.");
+        Guid stageOperationId =
+            operation.ExpectedComicSourceStageOperationId
+            ?? throw new InvalidOperationException(
+                "A typed comic recovery has no staging operation id.");
+        string fullPath =
+            target.FullPath
+            ?? throw new InvalidOperationException(
+                "A typed comic recovery target has no path.");
+        return new CommittedComicSource(
+            stageOperationId,
+            fullPath,
+            operation.TargetFilename,
+            manifest);
+    }
 
     private static LibraryFileSnapshot ToTarget(
         IngestOperationRecord operation,

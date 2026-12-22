@@ -11,6 +11,7 @@ using TraceFold.Media.Application.Storage;
 using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Domain.Metadata;
 using TraceFold.Media.Infrastructure;
+using TraceFold.Media.Infrastructure.Tests.Support;
 using Xunit;
 
 namespace TraceFold.Media.Infrastructure.Tests.Logging;
@@ -42,6 +43,8 @@ public sealed class Stage2LoggingPrivacyTests
             services.AddSingleton<IHostApplicationLifetime, TestHostLifetime>();
             services.AddMediaApplication();
             services.AddMediaInfrastructure(data);
+            services.AddSingleton<IIngestLifecycleUseGate>(
+                new TestIngestLifecycleUseGate());
             services.AddSingleton<TimeProvider>(clock);
             services.AddSingleton<IControlledMediaStorage, StageFailingStorage>();
             await using ServiceProvider provider = services.BuildServiceProvider(

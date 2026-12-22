@@ -85,7 +85,10 @@ public sealed class TaxonomyMaintenanceLoggingPrivacyTests
             remove { }
         }
 
-        public void Publish(InboxActivityKind kind)
+        public void Publish(
+            InboxActivityKind kind,
+            bool hasChanges = false,
+            bool isFailure = false)
         {
         }
 

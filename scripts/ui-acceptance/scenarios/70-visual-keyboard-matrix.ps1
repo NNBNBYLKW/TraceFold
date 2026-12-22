@@ -50,7 +50,9 @@ param(
     [int] $PixelTolerance = 2,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -802,7 +804,7 @@ function Set-VisualFolders {
             -Code 'visual.folder_settings' | Out-Null
         $status = Read-VisualValue -AutomationId ([string] $preparation.savedStatusAutomationId) `
             -Code 'visual.folder_settings'
-        if ($status -cne [string] $preparation.savedStatusText) { throw 'visual.folder_settings' }
+        if ($status -cne $script:savedStatusText) { throw 'visual.folder_settings' }
     }
 }
 
@@ -1073,6 +1075,7 @@ try {
     }
 
     $script:contract = ConvertFrom-UiAcceptanceJson -Text ([IO.File]::ReadAllText($ContractPath)) -Source 'uia contract'
+    $script:savedStatusText = (Resolve-UiAcceptanceLocalizedText -InputObject $script:contract.sessionPreparation -Property 'savedStatusText' -Language $UiLanguage -FailureCode 'visual.localization_missing')
     Assert-UiAcceptanceFields -InputObject $script:contract -Required @(
         'entries','dynamicRows','fixtureAssets','sessionPreparation','layoutProbe','layoutViewports')
     $windowEntries = @($script:contract.entries | Where-Object { [string] $_.scope -ceq 'window' })

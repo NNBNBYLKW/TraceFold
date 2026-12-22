@@ -2,40 +2,147 @@
     x:Class="TraceFold.Media.Desktop.Dialogs.BatchIngestConfirmationDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="using:TraceFold.Media.Desktop.Dialogs"
+    x:Uid="BatchIngestConfirmationDialog"
     MinWidth="460"
     AutomationProperties.AutomationId="BatchIngestConfirmationDialog"
     AutomationProperties.Name="确认批量入库"
     DefaultButton="None"
     Title="确认批量入库">
-    <Grid x:Name="DialogRoot" RowDefinitions="*,Auto" RowSpacing="18">
+    <Grid x:Name="DialogRoot" RowDefinitions="Auto,*,Auto" RowSpacing="18">
+        <Border
+            Grid.Row="0"
+            Padding="12"
+            AutomationProperties.AutomationId="BatchIngestTargetSpace"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            CornerRadius="6">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Text="{x:Bind ViewModel.TargetSpaceHeading}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    MinWidth="0"
+                    AutomationProperties.AutomationId="BatchIngestTargetSpaceNameLabel"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.TargetSpaceNameLabel}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    MinWidth="0"
+                    AutomationProperties.AutomationId="BatchIngestTargetSpaceName"
+                    AutomationProperties.Name="{x:Bind ViewModel.SpaceIdentity.AccessibleName}"
+                    IsTextSelectionEnabled="True"
+                    MaxLines="2"
+                    Text="{x:Bind ViewModel.SpaceIdentity.DisplayName}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.SpaceIdentity.DisplayName}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    MinWidth="0"
+                    Margin="0,4,0,0"
+                    AutomationProperties.AutomationId="BatchIngestTargetSpaceIdLabel"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.TargetSpaceIdLabel}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    MinWidth="0"
+                    AutomationProperties.AutomationId="BatchIngestTargetSpaceId"
+                    AutomationProperties.Name="{x:Bind ViewModel.SpaceIdentity.IdAccessibleName}"
+                    FontFamily="Consolas"
+                    IsTextSelectionEnabled="True"
+                    Text="{x:Bind ViewModel.SpaceIdentity.FullSpaceId}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.TargetSpaceHelp}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
         <ScrollViewer
             x:Name="BatchIngestScrollRoot"
+            Grid.Row="1"
+            x:Uid="BatchIngestScrollRoot"
             AutomationProperties.AutomationId="BatchIngestScrollRoot"
             AutomationProperties.Name="批量入库确认滚动区域"
             VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="8">
             <TextBlock
-                Text="请确认本次选择的状态统计。只有可直接入库的项目会开始执行。"
+                x:Uid="BatchIngestConfirmationIntro"
+                Text="请按待入库列表的原行号核对文件。仅处理本次预览中可直接入库、执行时仍符合条件的项目。"
                 TextWrapping="Wrap" />
             <TextBlock FontWeight="SemiBold" Text="{x:Bind ViewModel.ReadyText}" />
             <TextBlock Text="{x:Bind ViewModel.RequiresProcessingText}" />
             <TextBlock Text="{x:Bind ViewModel.ConflictText}" />
             <TextBlock Text="{x:Bind ViewModel.RecoveryText}" />
             <TextBlock Text="{x:Bind ViewModel.ChangedText}" />
+            <CheckBox
+                x:Uid="BatchIngestReviewReadyOnly"
+                AutomationProperties.AutomationId="BatchIngestReviewReadyOnly"
+                AutomationProperties.Name="只查看可入库项，不更改本批选择"
+                IsChecked="{x:Bind ViewModel.OnlyReady, Mode=TwoWay}"
+                Content="只看可入库项" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock
+                    AutomationProperties.AutomationId="BatchIngestReviewRange"
+                    AutomationProperties.LiveSetting="Polite"
+                    VerticalAlignment="Center"
+                    Text="{x:Bind ViewModel.ReviewRange, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <Button
+                    Grid.Column="1"
+                    x:Uid="BatchIngestReviewPrevious"
+                    AutomationProperties.AutomationId="BatchIngestReviewPrevious"
+                    AutomationProperties.Name="上一页批量入库明细"
+                    AutomationProperties.HelpText="前面还有文件时可用。"
+                    Command="{x:Bind ViewModel.PreviousPageCommand}"
+                    Content="上一页" />
+                <Button
+                    Grid.Column="2"
+                    x:Uid="BatchIngestReviewNext"
+                    AutomationProperties.AutomationId="BatchIngestReviewNext"
+                    AutomationProperties.Name="下一页批量入库明细"
+                    AutomationProperties.HelpText="后面还有文件时可用。"
+                    Command="{x:Bind ViewModel.NextPageCommand}"
+                    Content="下一页" />
+            </Grid>
+            <ItemsControl
+                x:Uid="BatchIngestReviewItems"
+                AutomationProperties.AutomationId="BatchIngestReviewItems"
+                AutomationProperties.Name="批量入库预览文件"
+                ItemsSource="{x:Bind ViewModel.ReviewRows, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="dialogs:BatchIngestReviewRow">
+                        <StackPanel Spacing="2" Margin="0,6,0,6">
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind StatusText}"
+                                TextWrapping="Wrap" />
+                            <TextBlock FontWeight="SemiBold" Text="{x:Bind NameText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
         </ScrollViewer>
-        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBlock
+                x:Uid="BatchIngestConfirmationConflictNote"
                 VerticalAlignment="Center"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Text="冲突项不会在批量流程中弹出单项冲突对话框。"
                 TextWrapping="Wrap" />
-            <Button x:Name="CancelButton" Grid.Column="1" Click="OnCancelClicked" Content="取消" />
+            <Button
+                x:Name="CancelButton"
+                Grid.Column="1"
+                x:Uid="CommonCancel"
+                Click="OnCancelClicked"
+                Content="取消" />
             <Button
                 x:Name="ConfirmButton"
                 Grid.Column="2"
+                x:Uid="BatchIngestConfirmButton"
                 AutomationProperties.AutomationId="BatchIngestConfirmButton"
-                AutomationProperties.HelpText="没有可直接入库的项目，无法确认"
+                AutomationProperties.HelpText="{x:Bind ViewModel.ConfirmHelpText, Mode=OneWay}"
                 AutomationProperties.Name="确认开始批量入库"
                 Click="OnConfirmClicked"
                 Content="确认入库"

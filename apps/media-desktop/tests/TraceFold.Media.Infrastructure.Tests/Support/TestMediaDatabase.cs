@@ -16,6 +16,9 @@ internal sealed record SavedSettings(
     string LibraryDirectory,
     string WorkDirectory,
     bool AutoScanEnabled,
+    int AutoScanIntervalSeconds,
+    bool PageRefreshEnabled,
+    int PageRefreshIntervalSeconds,
     DateTimeOffset? LastScanAtUtc,
     string? LastScanSummary);
 
@@ -117,12 +120,14 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
     private readonly TestDirectory _directory;
     private readonly DbContextOptions<MediaDesktopDbContext> _options;
 
+    public string DatabasePath { get; }
+
     private TestMediaDatabase(TestDirectory directory)
     {
         _directory = directory;
-        string databasePath = Path.Combine(directory.Path, "media-desktop.db");
+        DatabasePath = Path.Combine(directory.Path, "media-desktop.db");
         _options = new DbContextOptionsBuilder<MediaDesktopDbContext>()
-            .UseSqlite($"Data Source={databasePath};Pooling=False")
+            .UseSqlite($"Data Source={DatabasePath};Pooling=False")
             .Options;
     }
 
@@ -158,9 +163,14 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
     {
         Guid id = Guid.NewGuid();
         DateTimeOffset now = DateTimeOffset.Parse("2026-08-24T00:00:00Z");
-        string filename = mediaKind == MediaKind.Image
-            ? $"{id:N}.jpg"
-            : $"{id:N}.mp4";
+        string filename = mediaKind switch
+        {
+            MediaKind.Image => $"{id:N}.jpg",
+            MediaKind.Video => $"{id:N}.mp4",
+            MediaKind.Comic => $"{id:N}.cbz",
+            MediaKind.Audio => $"{id:N}.mp3",
+            _ => throw new ArgumentOutOfRangeException(nameof(mediaKind))
+        };
         string? capability = state == InboxItemState.RequiresProcessing
             ? "merge-mp4-m4a"
             : null;
@@ -671,7 +681,8 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
         MediaKind mediaKind = MediaKind.Image,
         IReadOnlyList<Guid>? authorIds = null,
         Guid? seriesId = null,
-        IReadOnlyList<Guid>? tagIds = null)
+        IReadOnlyList<Guid>? tagIds = null,
+        string? relativePath = null)
     {
         Guid id = Guid.NewGuid();
         await using var context = new MediaDesktopDbContext(_options);
@@ -685,7 +696,8 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
             mediaKind,
             authorIds ?? [],
             seriesId,
-            tagIds ?? []);
+            tagIds ?? [],
+            relativePath);
         await transaction.CommitAsync();
         return id;
     }
@@ -1133,6 +1145,16 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
             """);
     }
 
+    public async Task SetLegacyAutoScanEnabledAsync(bool enabled)
+    {
+        await using var context = new MediaDesktopDbContext(_options);
+        await context.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE app_settings
+            SET AutoScanEnabled = {enabled}
+            WHERE Id = 1
+            """);
+    }
+
     public async Task<SavedSettings> ReadSettingsAsync()
     {
         await using var context = new MediaDesktopDbContext(_options);
@@ -1141,7 +1163,9 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = """
             SELECT InboxDirectory, LibraryDirectory, WorkDirectory,
-                   AutoScanEnabled, LastScanAtUtc, LastScanSummary
+                   AutoScanEnabled, auto_scan_interval_seconds,
+                   page_refresh_enabled, page_refresh_interval_seconds,
+                   LastScanAtUtc, LastScanSummary
             FROM app_settings
             WHERE Id = 1
             """;
@@ -1151,16 +1175,19 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
             throw new InvalidOperationException("The Stage 1 settings row is missing.");
         }
 
-        DateTimeOffset? lastScanAtUtc = reader.IsDBNull(4)
+        DateTimeOffset? lastScanAtUtc = reader.IsDBNull(7)
             ? null
-            : DateTimeOffset.Parse(reader.GetString(4));
+            : DateTimeOffset.Parse(reader.GetString(7));
         return new SavedSettings(
             reader.GetString(0),
             reader.GetString(1),
             reader.GetString(2),
             Convert.ToBoolean(reader.GetInt64(3)),
+            Convert.ToInt32(reader.GetInt64(4)),
+            Convert.ToBoolean(reader.GetInt64(5)),
+            Convert.ToInt32(reader.GetInt64(6)),
             lastScanAtUtc,
-            reader.IsDBNull(5) ? null : reader.GetString(5));
+            reader.IsDBNull(8) ? null : reader.GetString(8));
     }
 
     public async Task<IReadOnlySet<string>> ReadTableNamesAsync()
@@ -1193,6 +1220,10 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
             "conflict_cases" => "conflict_cases",
             "conflict_matches" => "conflict_matches",
             "app_settings" => "app_settings",
+            "comic_pages" => "comic_pages",
+            "comic_page_mappings" => "comic_page_mappings",
+            "comic_source_versions" => "comic_source_versions",
+            "comic_reading_progress" => "comic_reading_progress",
             _ => throw new ArgumentOutOfRangeException(
                 nameof(table),
                 table,
@@ -1214,13 +1245,22 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
         return names;
     }
 
-    public async Task<T> ScalarAsync<T>(string sql)
+    public async Task<T> ScalarAsync<T>(
+        string sql,
+        params (string Name, object Value)[] parameters)
     {
         await using var context = new MediaDesktopDbContext(_options);
         DbConnection connection = context.Database.GetDbConnection();
         await connection.OpenAsync();
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = sql;
+        foreach ((string name, object parameterValue) in parameters)
+        {
+            DbParameter parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = parameterValue;
+            command.Parameters.Add(parameter);
+        }
         object? value = await command.ExecuteScalarAsync();
         if (value is null or DBNull)
         {
@@ -1324,10 +1364,12 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
         MediaKind mediaKind,
         IReadOnlyList<Guid> authorIds,
         Guid? seriesId,
-        IReadOnlyList<Guid> tagIds)
+        IReadOnlyList<Guid> tagIds,
+        string? relativePath = null)
     {
-        string relativePath = $"{id:N}/{actualFilename}";
-        string normalizedRelativePath = relativePath.ToUpperInvariant();
+        string persistedRelativePath =
+            relativePath ?? $"{id:N}/{actualFilename}";
+        string normalizedRelativePath = persistedRelativePath.ToUpperInvariant();
         string sha256 = id.ToString("N").PadRight(64, 'A');
         DateTimeOffset now = DateTimeOffset.Parse("2026-08-24T00:00:00Z");
         await context.Database.ExecuteSqlInterpolatedAsync($"""
@@ -1337,7 +1379,7 @@ internal sealed class TestMediaDatabase : IAsyncDisposable
                  series_id, metadata_version, created_at_utc, updated_at_utc)
             VALUES
                 ({id}, {mediaKind.ToString().ToLowerInvariant()}, {actualFilename},
-                 {relativePath}, {normalizedRelativePath}, {displayName}, 1,
+                 {persistedRelativePath}, {normalizedRelativePath}, {displayName}, 1,
                  {sha256}, {seriesId}, {metadataVersion}, {now}, {now})
             """);
 

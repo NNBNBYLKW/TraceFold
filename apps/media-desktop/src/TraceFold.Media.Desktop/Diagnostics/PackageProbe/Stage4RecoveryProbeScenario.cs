@@ -29,6 +29,7 @@ public sealed class Stage4RecoveryProbeScenario : IPackageProbeScenario
         IngestFaultPoint faultPoint = request.FaultPoint
             ?? throw new InvalidOperationException("A diagnostic crash seed requires a fault point.");
         environment.CreateRuntimeDirectories();
+        await environment.PrepareSpaceAsync(cancellationToken);
         environment.ValidateOwnedProbeTree([.. environment.RuntimeDirectoryPaths]);
 
         var clock = new ProbeTimeProvider(DateTimeOffset.Parse("2026-08-24T13:00:00Z"));

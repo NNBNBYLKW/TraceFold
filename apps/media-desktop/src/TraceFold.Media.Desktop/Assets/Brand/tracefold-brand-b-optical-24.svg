@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" color="#0F766E" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title desc">
+  <title id="title">TraceFold: stacked reference cards</title>
+  <desc id="desc">Three offset reference cards and two index marks represent collected, ordered material. Original TraceFold brand artwork.</desc>
+  <path d="M3 13V3H15"/>
+  <path d="M6 17V6H18"/>
+  <rect x="9" y="9" width="12" height="12" rx="1.5"/>
+  <path d="M12 13H18M12 17H16"/>
+</svg>

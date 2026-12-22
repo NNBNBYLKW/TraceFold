@@ -2,6 +2,7 @@ using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Domain.Ingest;
 using TraceFold.Media.Desktop.Dialogs;
+using TraceFold.Media.Desktop.Tests.Support;
 using Xunit;
 
 namespace TraceFold.Media.Desktop.Tests.Dialogs;
@@ -16,7 +17,9 @@ public sealed class ConflictDialogViewModelTests
     [Fact]
     public void Same_name_match_is_selected_by_default()
     {
-        var viewModel = new ConflictDialogViewModel(CaseWithNamedAndContentMatches());
+        var viewModel = new ConflictDialogViewModel(
+            CaseWithNamedAndContentMatches(),
+            UiStringTestData.Conflict());
 
         Assert.Equal(viewModel.Case.DefaultReplaceMatchId, viewModel.SelectedMatch?.Id);
         Assert.True(viewModel.CanReplace);
@@ -25,7 +28,9 @@ public sealed class ConflictDialogViewModelTests
     [Fact]
     public void Content_only_case_requires_explicit_selection_for_replace()
     {
-        var viewModel = new ConflictDialogViewModel(ContentOnlyCase());
+        var viewModel = new ConflictDialogViewModel(
+            ContentOnlyCase(),
+            UiStringTestData.Conflict());
 
         Assert.Null(viewModel.SelectedMatch);
         Assert.False(viewModel.CanReplace);
@@ -44,7 +49,9 @@ public sealed class ConflictDialogViewModelTests
             PersistedSelectedMatchId = ContentMatchId
         };
 
-        var viewModel = new ConflictDialogViewModel(restored);
+        var viewModel = new ConflictDialogViewModel(
+            restored,
+            UiStringTestData.Conflict());
 
         Assert.Equal(ContentMatchId, viewModel.SelectedMatch?.Id);
     }

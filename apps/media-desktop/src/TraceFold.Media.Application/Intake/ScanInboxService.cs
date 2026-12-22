@@ -15,9 +15,12 @@ public sealed class ScanInboxService(
     IApplicationLifetimeToken lifetime,
     ILogger<ScanInboxService> logger,
     IScanPreferencesStore? scanPreferencesStore = null,
-    IProcessingInvalidationService? processingInvalidation = null) : IInboxScanner
+    IProcessingInvalidationService? processingInvalidation = null,
+    IInboxExclusiveWorkGate? exclusiveWork = null) : IInboxScanner
 {
     private readonly object _sync = new();
+    private readonly IInboxExclusiveWorkGate? _exclusiveWork =
+        exclusiveWork;
     private Task<ScanResult>? _activeScan;
 
     public Task<ScanResult> ScanAsync(
@@ -36,8 +39,16 @@ public sealed class ScanInboxService(
     private async Task<ScanResult> RunAndReleaseAsync(ScanTrigger trigger)
     {
         await Task.Yield();
+        IAsyncDisposable? exclusiveLease = null;
         try
         {
+            if (_exclusiveWork is not null)
+            {
+                exclusiveLease = await _exclusiveWork.EnterAsync(
+                    InboxExclusiveWorkKind.Scan,
+                    lifetime.ApplicationStopping);
+            }
+
             ScanResult result =
                 await RunCoreAsync(trigger, lifetime.ApplicationStopping);
             if (scanPreferencesStore is not null)
@@ -64,9 +75,17 @@ public sealed class ScanInboxService(
         }
         finally
         {
-            lock (_sync)
+            try
             {
-                _activeScan = null;
+                if (exclusiveLease is not null)
+                    await exclusiveLease.DisposeAsync();
+            }
+            finally
+            {
+                lock (_sync)
+                {
+                    _activeScan = null;
+                }
             }
         }
     }
@@ -140,10 +159,16 @@ public sealed class ScanInboxService(
 
             if (persisted.HasWaitingCandidates)
             {
-                activity.Publish(InboxActivityKind.CandidateWaiting);
+                activity.Publish(
+                    InboxActivityKind.CandidateWaiting,
+                    hasChanges: persisted.CreatedItems > 0
+                        || persisted.UpdatedItems > 0);
             }
 
-            activity.Publish(InboxActivityKind.ScanCompleted);
+            activity.Publish(
+                InboxActivityKind.ScanCompleted,
+                hasChanges: persisted.CreatedItems > 0
+                    || persisted.UpdatedItems > 0);
             return Result(
                 ScanOutcome.Completed,
                 snapshots.Count,
@@ -161,7 +186,9 @@ public sealed class ScanInboxService(
                 error,
                 "InboxScanFailed Trigger={Trigger}",
                 trigger);
-            activity.Publish(InboxActivityKind.ScanCompleted);
+            activity.Publish(
+                InboxActivityKind.ScanCompleted,
+                isFailure: true);
             return Result(
                 ScanOutcome.Failed,
                 message: "扫描失败，请查看日志。");

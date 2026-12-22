@@ -228,6 +228,9 @@ public sealed class ConflictResolutionService(
             selected.AssetMetadataVersion
                 ?? throw new InvalidOperationException(
                     "A registered match has no metadata version."),
+            selected.AssetLifecycleVersion
+                ?? throw new InvalidOperationException(
+                    "A registered match has no lifecycle version."),
             target);
     }
 

@@ -148,6 +148,30 @@ public sealed class ConflictResolutionServiceTests
     }
 
     [Fact]
+    public async Task Replace_registered_without_lifecycle_version_is_rejected()
+    {
+        ConflictMatchRecord registered = Match(
+            "photo.jpg",
+            isRegistered: true,
+            ConflictReason.Name) with
+        {
+            AssetLifecycleVersion = null
+        };
+        ResolutionFixture fixture = ResolutionFixture.Create(registered);
+
+        InvalidOperationException error =
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                fixture.Service.ResolveAsync(
+                    fixture.Conflict.Id,
+                    ConflictResolution.Replace,
+                    registered.Id,
+                    TestContext.Current.CancellationToken));
+
+        Assert.Contains("lifecycle version", error.Message);
+        Assert.Null(fixture.Executor.Plan);
+    }
+
+    [Fact]
     public async Task Changed_identity_invalidates_and_returns_conflict_changed()
     {
         ResolutionFixture fixture = ResolutionFixture.Create();
@@ -206,7 +230,8 @@ public sealed class ConflictResolutionServiceTests
             ObservedAt,
             HashB,
             new ConflictMetadataSnapshot(null, [], null, []),
-            new ConflictTechnicalMetadata("jpg", null, null, null));
+            new ConflictTechnicalMetadata("jpg", null, null, null),
+            isRegistered ? 5 : null);
 
     private sealed class ResolutionFixture
     {

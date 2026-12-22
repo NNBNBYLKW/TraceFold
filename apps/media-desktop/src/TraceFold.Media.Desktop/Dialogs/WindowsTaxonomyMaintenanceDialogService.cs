@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Desktop.Localization;
 using TraceFold.Media.Desktop.Services;
 
 namespace TraceFold.Media.Desktop.Dialogs;
@@ -9,7 +10,9 @@ namespace TraceFold.Media.Desktop.Dialogs;
 public sealed class WindowsTaxonomyMaintenanceDialogService(
     ITaxonomyManagementQueryService query,
     ITaxonomyMaintenanceService maintenance,
-    WindowContext windowContext) : ITaxonomyMaintenanceDialogService
+    WindowContext windowContext,
+    IUiStringProvider strings,
+    IUiWriteGate uiWrites) : ITaxonomyMaintenanceDialogService
 {
     public async Task<TaxonomyMergeDialogResult?> ShowMergeAsync(
         IReadOnlyList<TaxonomyManagementTermDto> selectedTerms,
@@ -22,7 +25,9 @@ public sealed class WindowsTaxonomyMaintenanceDialogService(
             selectedTerms,
             preselectedTargetId,
             query,
-            maintenance);
+            maintenance,
+            strings,
+            uiWrites);
         var dialog = new TaxonomyMergeDialog(viewModel)
         {
             XamlRoot = ResolveXamlRoot()
@@ -48,7 +53,9 @@ public sealed class WindowsTaxonomyMaintenanceDialogService(
             IsItemClickEnabled = false
         };
         AutomationProperties.SetAutomationId(terms, "TaxonomyDeleteTermList");
-        AutomationProperties.SetName(terms, "将删除的未使用词条列表");
+        AutomationProperties.SetName(
+            terms,
+            strings.Get(UiTextKey.TaxonomyDeleteListAccessibleName));
         foreach (TaxonomyTermSnapshot term in preparation.Terms)
         {
             terms.Items.Add(new ListViewItem
@@ -65,21 +72,26 @@ public sealed class WindowsTaxonomyMaintenanceDialogService(
         };
         content.Children.Add(new TextBlock
         {
-            Text = "将从软件词表中删除以下未使用词条。实际文件不会被修改。",
+            Text = strings.Get(UiTextKey.TaxonomyDeleteWarning),
             TextWrapping = TextWrapping.Wrap
         });
         content.Children.Add(terms);
         var dialog = new ContentDialog
         {
             XamlRoot = ResolveXamlRoot(),
-            Title = $"删除 {preparation.Terms.Count} 个未使用词条",
+            Title = string.Format(
+                System.Globalization.CultureInfo.CurrentCulture,
+                strings.Get(UiTextKey.TaxonomyDeleteTitleFormat),
+                preparation.Terms.Count),
             Content = content,
-            PrimaryButtonText = "删除",
-            CloseButtonText = "取消",
+            PrimaryButtonText = strings.Get(UiTextKey.TaxonomyDeletePrimary),
+            CloseButtonText = strings.Get(UiTextKey.CommonCancel),
             DefaultButton = ContentDialogButton.Close
         };
         AutomationProperties.SetAutomationId(dialog, "TaxonomyDeleteConfirmDialog");
-        AutomationProperties.SetName(dialog, "确认删除未使用词条");
+        AutomationProperties.SetName(
+            dialog,
+            strings.Get(UiTextKey.TaxonomyDeleteDialogName));
         using CancellationTokenRegistration registration =
             cancellationToken.Register(() => dialog.DispatcherQueue.TryEnqueue(
                 dialog.Hide));

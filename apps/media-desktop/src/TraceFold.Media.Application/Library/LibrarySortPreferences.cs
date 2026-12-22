@@ -94,6 +94,9 @@ public sealed class LibrarySortPreferenceService(ILibrarySortPreferenceStore sto
             case "media_kind":
                 result = LibrarySortField.MediaKind;
                 return true;
+            case "album_track":
+                result = LibrarySortField.AlbumTrack;
+                return true;
             default:
                 result = default;
                 return false;

@@ -1,6 +1,7 @@
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Desktop.Pages;
+using TraceFold.Media.Desktop.Tests.Support;
 using Xunit;
 
 namespace TraceFold.Media.Desktop.Tests.Pages;
@@ -78,5 +79,6 @@ public sealed class LibrarySelectionViewModelTests
             MediaKind.Image,
             DateTimeOffset.Parse("2026-08-26T00:00:00Z"),
             version,
-            false));
+            false),
+            UiStringTestData.Library());
 }

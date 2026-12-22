@@ -89,7 +89,10 @@ public sealed class CandidateStabilityWorkerTests
 
         public int WaitCount { get; private set; }
 
-        public void Publish(InboxActivityKind kind) =>
+        public void Publish(
+            InboxActivityKind kind,
+            bool hasChanges = false,
+            bool isFailure = false) =>
             Changed?.Invoke(this, new InboxActivityEventArgs(kind));
 
         public Task WaitForCandidateAsync(CancellationToken cancellationToken)

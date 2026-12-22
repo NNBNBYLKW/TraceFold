@@ -1,5 +1,6 @@
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Application.Ingest;
+using TraceFold.Media.Application.Spaces;
 
 namespace TraceFold.Media.Application.Storage;
 
@@ -39,7 +40,8 @@ public sealed record ObservedFileIdentity(
     FileIdentityKind Kind,
     string? FullPath,
     long? Size,
-    string? Sha256)
+    string? Sha256,
+    RootIdentity? PhysicalIdentity = null)
 {
     public bool MatchesExpected => Kind is
         FileIdentityKind.ExpectedSource or
@@ -220,4 +222,11 @@ public interface IControlledMediaStorage
         Guid operationId,
         LibraryFolders folders,
         CancellationToken cancellationToken);
+
+    Task CleanupComicSourceStagingAsync(
+        LibraryFolders folders,
+        IngestOperationRecord operation,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException(
+            "This storage adapter does not support typed comic staging cleanup.");
 }

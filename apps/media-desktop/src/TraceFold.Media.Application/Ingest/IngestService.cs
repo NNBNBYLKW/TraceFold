@@ -106,10 +106,26 @@ public class IngestService(
             }
             catch (Exception error)
             {
+                LibraryLifecycle.LibraryLifecycleServiceException? lifecycle =
+                    error as LibraryLifecycle.LibraryLifecycleServiceException;
+                string failureCode = lifecycle is not null
+                    ? lifecycle.Code
+                    : error.GetType().FullName
+                        ?? "unknown";
+                Exception primaryFailure = lifecycle?.PrimaryFailure ?? error;
+                string primaryFailureCode =
+                    primaryFailure.Message.Length <= 120
+                    && primaryFailure.Message.All(character =>
+                        char.IsAsciiLetterOrDigit(character)
+                        || character is '.' or '_' or '-' or ':')
+                        ? primaryFailure.Message
+                        : primaryFailure.GetType().FullName ?? "unknown";
                 logger.LogError(
-                    "IngestFailed InboxItemId={InboxItemId} ErrorCode={ErrorCode} ExceptionType={ExceptionType} HResult={HResult}",
+                    "IngestFailed InboxItemId={InboxItemId} ErrorCode={ErrorCode} FailureCode={FailureCode} PrimaryFailureCode={PrimaryFailureCode} ExceptionType={ExceptionType} HResult={HResult}",
                     inboxItemId,
                     "ingest.commit_failed",
+                    failureCode,
+                    primaryFailureCode,
                     error.GetType().FullName,
                     error.HResult);
                 return Result(

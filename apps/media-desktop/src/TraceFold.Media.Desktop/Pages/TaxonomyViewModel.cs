@@ -1,11 +1,15 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Desktop.Dialogs;
+using TraceFold.Media.Desktop.Localization;
+using TraceFold.Media.Desktop.Services;
 using TraceFold.Media.Domain.Metadata;
 
 namespace TraceFold.Media.Desktop.Pages;
@@ -20,7 +24,9 @@ public sealed class TaxonomyViewModel : ObservableObject
     private readonly ITaxonomyService _taxonomy;
     private readonly ITaxonomyMaintenanceService _maintenance;
     private readonly ITaxonomyMaintenanceDialogService _dialogs;
+    private readonly IUiStringProvider _strings;
     private readonly ILogger<TaxonomyViewModel>? _logger;
+    private readonly IUiWriteGate? _uiWrites;
     private readonly SemaphoreSlim _reloadGate = new(1, 1);
     private readonly SemaphoreSlim _writeGate = new(1, 1);
     private long _reloadGeneration;
@@ -35,6 +41,7 @@ public sealed class TaxonomyViewModel : ObservableObject
     private string _statusMessage = string.Empty;
     private bool _isBusy;
     private bool _isWriteBusy;
+    private bool _settingQuery;
     private TaxonomyManagementTermDto? _renameConflictTarget;
     private bool _canUndoMaintenance;
     private string _undoBannerMessage = string.Empty;
@@ -44,17 +51,34 @@ public sealed class TaxonomyViewModel : ObservableObject
         ITaxonomyService taxonomy,
         ITaxonomyMaintenanceService maintenance,
         ITaxonomyMaintenanceDialogService dialogs,
-        ILogger<TaxonomyViewModel>? logger = null)
+        IUiStringProvider strings,
+        ILogger<TaxonomyViewModel>? logger = null,
+        IUiWriteGate? uiWrites = null)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(taxonomy);
         ArgumentNullException.ThrowIfNull(maintenance);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(strings);
         _query = query;
         _taxonomy = taxonomy;
         _maintenance = maintenance;
         _dialogs = dialogs;
+        _strings = strings;
         _logger = logger;
+        _uiWrites = uiWrites;
+        KindOptions =
+        [
+            new(
+                TaxonomyKind.Author,
+                _strings.Get(UiTextKey.TaxonomyKindAuthor)),
+            new(
+                TaxonomyKind.Series,
+                _strings.Get(UiTextKey.TaxonomyKindSeries)),
+            new(
+                TaxonomyKind.Tag,
+                _strings.Get(UiTextKey.TaxonomyKindTag))
+        ];
         Selection = new TaxonomySelectionViewModel();
         Selection.PropertyChanged += OnSelectionPropertyChanged;
         CreateCommand = new AsyncRelayCommand<string?>(
@@ -76,12 +100,7 @@ public sealed class TaxonomyViewModel : ObservableObject
         UpdateUndoState();
     }
 
-    public IReadOnlyList<TaxonomyKindOption> KindOptions { get; } =
-    [
-        new(TaxonomyKind.Author, "作者"),
-        new(TaxonomyKind.Series, "系列"),
-        new(TaxonomyKind.Tag, "内容标签")
-    ];
+    public IReadOnlyList<TaxonomyKindOption> KindOptions { get; }
 
     public ObservableCollection<TaxonomyManagementTermDto> Terms { get; } = [];
 
@@ -111,8 +130,11 @@ public sealed class TaxonomyViewModel : ObservableObject
             if (SetProperty(ref _selectedKind, value))
             {
                 OnPropertyChanged(nameof(SelectedKindDisplayName));
-                ClearSelectionForQueryChange();
-                QueueReload(preserveSelection: false);
+                if (!_settingQuery)
+                {
+                    ClearSelectionForQueryChange();
+                    QueueReload(preserveSelection: false);
+                }
             }
         }
     }
@@ -125,8 +147,11 @@ public sealed class TaxonomyViewModel : ObservableObject
             value ??= string.Empty;
             if (SetProperty(ref _searchText, value))
             {
-                ClearSelectionForQueryChange();
-                QueueReload(preserveSelection: false);
+                if (!_settingQuery)
+                {
+                    ClearSelectionForQueryChange();
+                    QueueReload(preserveSelection: false);
+                }
             }
         }
     }
@@ -138,8 +163,11 @@ public sealed class TaxonomyViewModel : ObservableObject
         {
             if (SetProperty(ref _referenceFilter, value))
             {
-                ClearSelectionForQueryChange();
-                QueueReload(preserveSelection: false);
+                if (!_settingQuery)
+                {
+                    ClearSelectionForQueryChange();
+                    QueueReload(preserveSelection: false);
+                }
             }
         }
     }
@@ -321,6 +349,74 @@ public sealed class TaxonomyViewModel : ObservableObject
             preserveSelection: true,
             cancellationToken);
 
+    public async Task<bool> OpenSearchTargetAsync(
+        Guid termId,
+        TaxonomyKind kind,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (termId == Guid.Empty || !Enum.IsDefined(kind))
+            return false;
+
+        _settingQuery = true;
+        try
+        {
+            SelectedKind = kind;
+            SearchText = string.Empty;
+            ReferenceFilter = TaxonomyReferenceFilter.All;
+        }
+        finally
+        {
+            _settingQuery = false;
+        }
+
+        ClearSelectionForQueryChange();
+        await ReloadCurrentAsync(
+            preferredSelectionId: null,
+            preserveSelection: false,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        TaxonomyManagementTermDto? target = Terms.FirstOrDefault(
+            term => term.Id == termId && term.Kind == kind);
+        if (target is null)
+            return false;
+
+        cancellationToken.ThrowIfCancellationRequested();
+        ReplaceSelection([target]);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Selection.SingleSelectedTerm?.Id == termId;
+    }
+
+    public async Task OpenSearchListingAsync(
+        string query,
+        TaxonomyKind kind,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(query);
+        if (!Enum.IsDefined(kind))
+            throw new ArgumentOutOfRangeException(nameof(kind));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        _settingQuery = true;
+        try
+        {
+            SelectedKind = kind;
+            SearchText = query;
+            ReferenceFilter = TaxonomyReferenceFilter.All;
+        }
+        finally
+        {
+            _settingQuery = false;
+        }
+
+        ClearSelectionForQueryChange();
+        await ReloadCurrentAsync(
+            preferredSelectionId: null,
+            preserveSelection: false,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+    }
+
     public void ReplaceSelection(
         IEnumerable<TaxonomyManagementTermDto> selectedTerms)
     {
@@ -351,26 +447,32 @@ public sealed class TaxonomyViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            StatusMessage = "请输入词条名称。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomyNameRequired);
             return;
         }
 
         try
         {
-            TaxonomyTermDto created = await _taxonomy.CreateAsync(
-                SelectedKind,
-                name,
-                cancellationToken);
+            TaxonomyTermDto created;
+            await using (IMediaOperationLease? write =
+                _uiWrites?.Begin(cancellationToken))
+            {
+                created = await _taxonomy.CreateAsync(
+                    SelectedKind,
+                    name,
+                    cancellationToken);
+            }
+
             RenameConflictTarget = null;
             await ReloadCurrentAsync(
                 created.Id,
                 preserveSelection: false,
                 cancellationToken);
-            StatusMessage = "词条已创建。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomyCreated);
         }
         catch (ArgumentException)
         {
-            StatusMessage = "请输入有效的词条名称。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomyInvalidName);
         }
     }
 
@@ -389,22 +491,26 @@ public sealed class TaxonomyViewModel : ObservableObject
         if (selected is null || string.IsNullOrWhiteSpace(name))
         {
             StatusMessage = selected is null
-                ? "请先选择一个词条。"
-                : "请输入词条名称。";
+                ? _strings.Get(UiTextKey.TaxonomySelectFirst)
+                : _strings.Get(UiTextKey.TaxonomyNameRequired);
             return;
         }
 
         TaxonomyMutationResult result;
         try
         {
-            result = await _taxonomy.RenameAsync(
-                selected.Id,
-                name,
-                cancellationToken);
+            await using (IMediaOperationLease? write =
+                _uiWrites?.Begin(cancellationToken))
+            {
+                result = await _taxonomy.RenameAsync(
+                    selected.Id,
+                    name,
+                    cancellationToken);
+            }
         }
         catch (ArgumentException)
         {
-            StatusMessage = "请输入有效的词条名称。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomyInvalidName);
             return;
         }
 
@@ -417,16 +523,17 @@ public sealed class TaxonomyViewModel : ObservableObject
                     name,
                     cancellationToken);
                 StatusMessage = RenameConflictTarget is null
-                    ? "词条名称已存在，请刷新后重试。"
-                    : "词条名称已存在，可改为合并。";
+                    ? _strings.Get(UiTextKey.TaxonomyNameConflictRefresh)
+                    : _strings.Get(UiTextKey.TaxonomyNameConflictCanMerge);
             }
             else
             {
                 RenameConflictTarget = null;
                 StatusMessage = result.ErrorCode switch
                 {
-                    "taxonomy.not_found" => "词条已不存在。",
-                    _ => "重命名失败，请重试。"
+                    "taxonomy.not_found" =>
+                        _strings.Get(UiTextKey.TaxonomyNotFound),
+                    _ => _strings.Get(UiTextKey.TaxonomyRenameFailed)
                 };
             }
 
@@ -438,7 +545,7 @@ public sealed class TaxonomyViewModel : ObservableObject
             selected.Id,
             preserveSelection: false,
             cancellationToken);
-        StatusMessage = "词条已重命名。";
+        StatusMessage = _strings.Get(UiTextKey.TaxonomyRenamed);
     }
 
     public Task MergeAsync(CancellationToken cancellationToken) =>
@@ -449,7 +556,7 @@ public sealed class TaxonomyViewModel : ObservableObject
         IReadOnlyList<TaxonomyManagementTermDto> selected = Selection.Capture();
         if (selected.Count == 0)
         {
-            StatusMessage = "请先选择要合并的词条。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomySelectToMerge);
             return;
         }
 
@@ -466,7 +573,9 @@ public sealed class TaxonomyViewModel : ObservableObject
         TaxonomyMaintenanceResult result = dialogResult.MaintenanceResult;
         if (!result.Succeeded)
         {
-            StatusMessage = MaintenanceFailureMessage(result.ErrorCode, "合并");
+            StatusMessage = MaintenanceFailureMessage(
+                result.ErrorCode,
+                _strings.Get(UiTextKey.TaxonomyOperationMerge));
             return;
         }
 
@@ -475,7 +584,7 @@ public sealed class TaxonomyViewModel : ObservableObject
             dialogResult.TargetId,
             preserveSelection: true,
             cancellationToken);
-        StatusMessage = "词条已合并。";
+        StatusMessage = _strings.Get(UiTextKey.TaxonomyMerged);
     }
 
     public Task DeleteSelectionAsync(CancellationToken cancellationToken) =>
@@ -487,7 +596,7 @@ public sealed class TaxonomyViewModel : ObservableObject
         IReadOnlyList<TaxonomyManagementTermDto> selected = Selection.Capture();
         if (selected.Count == 0)
         {
-            StatusMessage = "请先选择要删除的词条。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomySelectToDelete);
             return;
         }
 
@@ -501,7 +610,7 @@ public sealed class TaxonomyViewModel : ObservableObject
         {
             StatusMessage = MaintenanceFailureMessage(
                 prepared.ErrorCode,
-                "删除");
+                _strings.Get(UiTextKey.TaxonomyOperationDelete));
             return;
         }
 
@@ -518,12 +627,20 @@ public sealed class TaxonomyViewModel : ObservableObject
             return;
         }
 
-        TaxonomyMaintenanceResult result = await _maintenance.DeleteUnusedAsync(
-            prepared.Preparation,
-            cancellationToken);
+        TaxonomyMaintenanceResult result;
+        await using (IMediaOperationLease? write =
+            _uiWrites?.Begin(cancellationToken))
+        {
+            result = await _maintenance.DeleteUnusedAsync(
+                prepared.Preparation,
+                cancellationToken);
+        }
+
         if (!result.Succeeded)
         {
-            StatusMessage = MaintenanceFailureMessage(result.ErrorCode, "删除");
+            StatusMessage = MaintenanceFailureMessage(
+                result.ErrorCode,
+                _strings.Get(UiTextKey.TaxonomyOperationDelete));
             return;
         }
 
@@ -532,7 +649,7 @@ public sealed class TaxonomyViewModel : ObservableObject
             preferredSelectionId: null,
             preserveSelection: true,
             cancellationToken);
-        StatusMessage = "词条已删除。";
+        StatusMessage = _strings.Get(UiTextKey.TaxonomyDeleted);
     }
 
     public Task DeleteAsync(CancellationToken cancellationToken) =>
@@ -544,11 +661,18 @@ public sealed class TaxonomyViewModel : ObservableObject
     private async Task UndoMaintenanceCoreAsync(
         CancellationToken cancellationToken)
     {
-        TaxonomyMaintenanceUndoResult result =
-            await _maintenance.UndoLastAsync(cancellationToken);
+        TaxonomyMaintenanceUndoResult result;
+        await using (IMediaOperationLease? write =
+            _uiWrites?.Begin(cancellationToken))
+        {
+            result = await _maintenance.UndoLastAsync(cancellationToken);
+        }
+
         if (!result.Succeeded)
         {
-            StatusMessage = MaintenanceFailureMessage(result.ErrorCode, "撤销");
+            StatusMessage = MaintenanceFailureMessage(
+                result.ErrorCode,
+                _strings.Get(UiTextKey.TaxonomyOperationUndo));
             return;
         }
 
@@ -556,11 +680,11 @@ public sealed class TaxonomyViewModel : ObservableObject
             preferredSelectionId: null,
             preserveSelection: true,
             cancellationToken);
-        StatusMessage = "上一次词表维护已撤销。";
+        StatusMessage = _strings.Get(UiTextKey.TaxonomyUndoCompleted);
     }
 
     public void ReportOperationFailure() =>
-        StatusMessage = "词条操作失败，请重试。";
+        StatusMessage = _strings.Get(UiTextKey.TaxonomyOperationFailed);
 
     private void ClearSelectionForQueryChange()
     {
@@ -569,7 +693,8 @@ public sealed class TaxonomyViewModel : ObservableObject
         RenameConflictTarget = null;
         if (hadSelection)
         {
-            StatusMessage = "筛选条件已更改，已清除选择。";
+            StatusMessage = _strings.Get(
+                UiTextKey.TaxonomyQueryChangedSelectionCleared);
         }
     }
 
@@ -671,7 +796,7 @@ public sealed class TaxonomyViewModel : ObservableObject
         catch (Exception error)
         {
             _logger?.LogError(error, "TaxonomyReloadFailed");
-            StatusMessage = "加载词条失败，请重试。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomyLoadFailed);
         }
     }
 
@@ -809,39 +934,49 @@ public sealed class TaxonomyViewModel : ObservableObject
         TaxonomyMaintenanceUndoState state = _maintenance.UndoState;
         CanUndoMaintenance = state.IsAvailable;
         UndoBannerMessage = state.IsAvailable
-            ? $"可撤销上一次词表维护：影响 {state.AffectedOwnerCount} 项资料、{state.AffectedTermCount} 个词条。"
+            ? string.Format(
+                CultureInfo.CurrentCulture,
+                _strings.Get(UiTextKey.TaxonomyUndoBannerFormat),
+                state.AffectedOwnerCount,
+                state.AffectedTermCount)
             : string.Empty;
         UndoCommand?.NotifyCanExecuteChanged();
     }
 
-    private static string DeleteBlockedMessage(int blockerCount) =>
-        $"所选词条中有 {blockerCount} 个仍被资料引用，不能删除。";
+    private string DeleteBlockedMessage(int blockerCount) =>
+        string.Format(
+            CultureInfo.CurrentCulture,
+            _strings.Get(UiTextKey.TaxonomyDeleteBlockedFormat),
+            blockerCount);
 
-    private static string MaintenanceFailureMessage(
+    private string MaintenanceFailureMessage(
         string? errorCode,
         string operation) => errorCode switch
         {
             TaxonomyMaintenanceErrorCodes.SelectionInvalid =>
-                "选择已失效，请刷新后重试。",
+                _strings.Get(UiTextKey.TaxonomyErrorSelectionInvalid),
             TaxonomyMaintenanceErrorCodes.NotFound =>
-                "词条已不存在，请刷新后重试。",
+                _strings.Get(UiTextKey.TaxonomyErrorNotFound),
             TaxonomyMaintenanceErrorCodes.KindMismatch =>
-                "所选词条类型不一致，请重新选择。",
+                _strings.Get(UiTextKey.TaxonomyErrorKindMismatch),
             TaxonomyMaintenanceErrorCodes.TargetInvalid =>
-                "合并目标无效，请重新选择。",
+                _strings.Get(UiTextKey.TaxonomyErrorTargetInvalid),
             TaxonomyMaintenanceErrorCodes.NameInvalid =>
-                "请输入有效的词条名称。",
+                _strings.Get(UiTextKey.TaxonomyErrorNameInvalid),
             TaxonomyMaintenanceErrorCodes.NameConflict =>
-                "目标名称已存在，请重新选择。",
+                _strings.Get(UiTextKey.TaxonomyErrorNameConflict),
             TaxonomyMaintenanceErrorCodes.PreviewStale =>
-                "合并预览已过期，请重新确认。",
+                _strings.Get(UiTextKey.TaxonomyErrorPreviewStale),
             TaxonomyMaintenanceErrorCodes.DeleteInUse =>
-                "所选词条已被资料引用，不能删除。",
+                _strings.Get(UiTextKey.TaxonomyErrorDeleteInUse),
             TaxonomyMaintenanceErrorCodes.UndoUnavailable =>
-                "当前没有可撤销的词表操作。",
+                _strings.Get(UiTextKey.TaxonomyErrorUndoUnavailable),
             TaxonomyMaintenanceErrorCodes.UndoConflict =>
-                "相关资料已经变化，无法安全撤销。",
-            _ => $"{operation}失败，请重试。"
+                _strings.Get(UiTextKey.TaxonomyErrorUndoConflict),
+            _ => string.Format(
+                CultureInfo.CurrentCulture,
+                _strings.Get(UiTextKey.TaxonomyMaintenanceFailedFormat),
+                operation)
         };
 
 }

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReaderProbe</title><link rel="stylesheet" href="/vendor/pdfjs/web/pdf_viewer.css"><link rel="stylesheet" href="/app/probe.css"></head>
+<body>
+<header><strong>TraceFold ReaderProbe</strong><span>Controlled offline samples · observation tool</span></header>
+<section class="toolbar" aria-label="Fixtures">
+ <label>Fixture <select id="fixture"></select></label><button id="open">Open real engine</button><button id="close">Dispose reader</button>
+ <button id="previous">Previous</button><button id="next">Next</button>
+ <label>PDF page number (1-based) <input id="page" type="number" min="1" value="1"></label><button id="go-page">Go page</button>
+ <label>PDF zoom <select id="zoom"><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+ <label>PDF text search <input id="pdf-search-text" class="search-input" type="search" maxlength="128" placeholder="Search text layer"></label><button id="search-pdf-text">Search PDF text</button>
+ <label>EPUB font size <select id="epub-font-size"><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+ <label>EPUB layout <select id="epub-layout"><option value="paged" selected>Paged</option><option value="scroll">Scrolling</option></select></label>
+ <label>EPUB color <select id="epub-color"><option value="white" selected>White</option><option value="paper">Paper</option><option value="dark">Dark</option></select></label>
+ <button id="apply-epub-preferences">Apply EPUB reading settings</button>
+</section>
+<section class="toolbar" aria-label="Locator and measurement">
+ <button id="capture">Capture locator</button><button id="restore">Restore captured locator</button><button id="restore-selection">Restore selection locator</button><button id="reopen">Dispose/reopen at locator</button>
+ <button id="observe">Observe JS memory/resources</button><button id="sweep">Bounded large-sample sweep (12 steps)</button>
+ <button id="negative">Blocked network/token probes</button>
+</section>
+<p id="status" role="status">NotRun — engine not opened</p>
+<main id="viewport"><div id="surface"></div></main>
+<aside><label>Captured locator (read-only)<textarea id="locator" readonly></textarea></label>
+ <section class="toc-panel"><h2>Publication table of contents</h2><p id="toc-state">Open an EPUB to load its real publication TOC.</p><div id="toc-tree" aria-live="polite"></div></section>
+ <section class="pdf-search-panel"><h2>PDF text-search results</h2><p id="pdf-search-state" aria-live="polite">Open a text PDF to search its extractable text layer. OCR is not run.</p><div id="pdf-search-results" aria-live="polite"></div></section>
+ <section class="bookmark-panel"><h2>Named bookmarks</h2>
+  <p id="bookmark-state" aria-live="polite">Select a fixture to view its named bookmarks.</p>
+  <p>Bookmark current first reported locator records <code>reader.locator()</code>. If a TOC target such as <code>#p003</code> was separately confirmed while the first reported locator remains <code>p001</code>, this does not substitute <code>p003</code>.</p>
+  <div class="bookmark-controls"><label>Bookmark name <input id="bookmark-name" class="bookmark-name" type="text" maxlength="80" autocomplete="off"></label><button id="bookmark-add">Bookmark current first reported locator</button></div>
+  <div class="bookmark-controls"><label>Saved for selected fixture <select id="bookmark-list"></select></label><button id="bookmark-restore">Restore bookmark</button><button id="bookmark-remove">Remove bookmark</button><button id="bookmark-reload-shell">Reload page (same Run)</button></div>
+  <div class="bookmark-controls"><label>New name for selected bookmark <input id="bookmark-rename-name" class="bookmark-name" type="text" maxlength="80" autocomplete="off"></label><button id="bookmark-rename">Rename selected bookmark</button></div>
+ </section>
+ <p id="capture-state" aria-live="polite">Capture: none — open a fixture, navigate to the target, then click Capture locator.</p>
+ <p id="selection-state" aria-live="polite">Selection: none — select synthetic text in the active PDF text layer or EPUB frame.</p>
+ <p id="operation-result" data-state="none" role="status" aria-live="polite">Reopen/restore result: not run.</p>
+ <pre id="observation"></pre>
+ <p>Select text with the mouse in the actual PDF text layer or EPUB frame. Selection reports contain synthetic text only. Named bookmarks use this Run's isolated ReaderProbe profile; cross-run persistence and formal-library bookmarks are not delivered.</p>
+</aside><script type="importmap" nonce="__PROBE_NONCE__">
+{"imports":{
+ "@readium/navigator":"/vendor/packages/@readium/navigator/dist/index.js",
+ "@readium/shared":"/vendor/packages/@readium/shared/dist/index.js",
+ "@readium/shared/html":"/vendor/packages/@readium/shared/dist/publication/html/index.js",
+ "@readium/helpers":"/vendor/packages/@readium/helpers/dist/index.js",
+ "@readium/decorator":"/vendor/packages/@readium/decorator/dist/index.js",
+ "@readium/guided-navigation":"/vendor/packages/@readium/guided-navigation/dist/index.js",
+ "@readium/navigator-html-injectables":"/vendor/packages/@readium/navigator-html-injectables/dist/index.js",
+ "@readium/speech":"/vendor/packages/@readium/speech/build/index.js",
+ "css-selector-generator":"/vendor/packages/css-selector-generator/esm/index.js",
+ "i18next":"/vendor/packages/i18next/dist/esm/i18next.js"
+}}
+</script><script type="module" src="/app/probe.js"></script></body></html>

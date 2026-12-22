@@ -14,8 +14,8 @@ public interface IScanPreferencesStore
 {
     Task<ScanPreferences> LoadAsync(CancellationToken cancellationToken);
 
-    Task<ScanPreferenceStoreResult> SaveAutoScanEnabledAsync(
-        bool enabled,
+    Task<ScanPreferenceStoreResult> SaveScheduleAsync(
+        RefreshSchedule schedule,
         CancellationToken cancellationToken);
 
     Task SaveLastScanAsync(
@@ -28,7 +28,7 @@ public interface IScanPreferencesService
 {
     Task<ScanPreferences> LoadAsync(CancellationToken cancellationToken);
 
-    Task<ScanPreferenceResult> SetAutoScanEnabledAsync(
-        bool enabled,
+    Task<ScanPreferenceResult> SaveScheduleAsync(
+        RefreshSchedule schedule,
         CancellationToken cancellationToken);
 }

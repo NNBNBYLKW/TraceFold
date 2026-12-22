@@ -1,20 +1,30 @@
 using Microsoft.Extensions.Logging;
 using TraceFold.Media.Application.Intake;
+using TraceFold.Media.Application.LibraryLifecycle;
+using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Application.Processing;
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Application.Storage;
 using TraceFold.Media.Domain.Ingest;
 
 namespace TraceFold.Media.Application.Ingest;
 
-public sealed class IngestExecutionService(
+public sealed partial class IngestExecutionService(
     IIngestStore store,
     IControlledMediaStorage storage,
     IIngestCleanupService cleanup,
     IIngestFaultInjector faultInjector,
     ILogger<IngestExecutionService> logger,
-    IInboxActivityNotifier? activity = null) : IIngestExecutionService
+    IIngestLifecycleUseGate lifecycleUseGate,
+    IInboxActivityNotifier? activity = null,
+    IComicSourceStorage? comicSourceStorage = null,
+    IMediaTool? mediaTool = null)
+    : IIngestExecutionService
 {
     private readonly SemaphoreSlim commitGate = new(1, 1);
+    private readonly IIngestLifecycleUseGate _lifecycleUseGate =
+        lifecycleUseGate
+        ?? throw new ArgumentNullException(nameof(lifecycleUseGate));
 
     public async Task<IngestResult> ExecuteAsync(
         IngestPreparation preparation,
@@ -28,11 +38,17 @@ public sealed class IngestExecutionService(
         await commitGate.WaitAsync(cancellationToken);
         try
         {
+            await using ILibraryLifecycleReadUse lifecycleUse =
+                await _lifecycleUseGate.AcquireAsync(
+                    plan.ReplacementAssetId,
+                    NormalizedTargetPath(plan),
+                    cancellationToken);
             return await ExecuteCoreAsync(
                 preparation,
                 plan,
                 folders,
-                cancellationToken);
+                cancellationToken,
+                lifecycleUse);
         }
         finally
         {
@@ -58,11 +74,34 @@ public sealed class IngestExecutionService(
         await commitGate.WaitAsync(cancellationToken);
         try
         {
+            if (operation.Disposition == IngestDisposition.ReplaceRegistered
+                && operation.ReplacementAssetLifecycleVersion is not > 0)
+            {
+                const string reviewRequired =
+                    "recovery.replacement_lifecycle_unknown";
+                await store.MarkRecoveryBlockedAsync(
+                    operation.Id,
+                    reviewRequired,
+                    cancellationToken);
+                return Result(
+                    IngestOutcome.Failed,
+                    reviewRequired,
+                    operation.Id,
+                    conflictCaseId: operation.ConflictCaseId);
+            }
+
+            IngestExecutionPlan plan = RehydratePlan(operation, folders);
+            await using ILibraryLifecycleReadUse lifecycleUse =
+                await _lifecycleUseGate.AcquireAsync(
+                    plan.ReplacementAssetId,
+                    NormalizedTargetPath(plan),
+                    cancellationToken);
             return await ExecuteCoreAsync(
                 RehydratePreparation(operation, folders),
-                RehydratePlan(operation, folders),
+                plan,
                 folders,
                 cancellationToken,
+                lifecycleUse,
                 operation);
         }
         finally
@@ -77,8 +116,10 @@ public sealed class IngestExecutionService(
         IngestExecutionPlan plan,
         LibraryFolders folders,
         CancellationToken cancellationToken,
+        ILibraryLifecycleReadUse lifecycleUse,
         IngestOperationRecord? persistedOperation = null)
     {
+        lifecycleUse.EnsureActive();
         IngestOperationRecord operation = persistedOperation
             ?? await store.CreateAsync(
                 preparation,
@@ -90,6 +131,24 @@ public sealed class IngestExecutionService(
                 IngestFaultPoint.AfterOperationCreated,
                 operation.Id,
                 cancellationToken);
+        }
+        else if (operation.Disposition == IngestDisposition.ReplaceRegistered
+            && !await store.ReplacementAssetStillMatchesApprovalAsync(
+                operation.Id,
+                plan,
+                cancellationToken))
+        {
+            const string reviewRequired =
+                "recovery.replacement_approval_changed";
+            await store.MarkRecoveryBlockedAsync(
+                operation.Id,
+                reviewRequired,
+                cancellationToken);
+            return Result(
+                IngestOutcome.Failed,
+                reviewRequired,
+                operation.Id,
+                conflictCaseId: plan.ConflictCaseId);
         }
 
         StagedFile staged;
@@ -220,6 +279,7 @@ public sealed class IngestExecutionService(
         CommittedFile committed;
         try
         {
+            lifecycleUse.EnsureActive();
             committed = plan.Disposition switch
             {
                 IngestDisposition.Create => await storage.CommitAsync(
@@ -288,6 +348,20 @@ public sealed class IngestExecutionService(
             operation.Id,
             cancellationToken);
 
+        AudioTechnicalMetadata? audioMetadata =
+            await AudioIngestMetadataProbe.TryReadAsync(
+                preparation.MediaKind,
+                committed,
+                folders,
+                storage,
+                mediaTool,
+                error => logger.LogWarning(
+                    "AudioTechnicalMetadataProbeUnknown OperationId={OperationId} ErrorCode={ErrorCode} ExceptionType={ExceptionType}",
+                    operation.Id,
+                    "audio.ingest_probe_unknown",
+                    error.GetType().FullName),
+                cancellationToken);
+
         await faultInjector.ReachAsync(
             IngestFaultPoint.BeforeDatabaseCommit,
             operation.Id,
@@ -296,9 +370,11 @@ public sealed class IngestExecutionService(
         Guid assetId;
         try
         {
-            assetId = await store.CommitAssetAsync(
+            lifecycleUse.EnsureActive();
+            assetId = await store.CommitAssetWithAudioMetadataAsync(
                 operation.Id,
                 committed,
+                audioMetadata,
                 cancellationToken);
             operation = operation with
             {
@@ -376,6 +452,7 @@ public sealed class IngestExecutionService(
             IngestFaultPoint.BeforeCleanup,
             operation.Id,
             cancellationToken);
+        lifecycleUse.EnsureActive();
 
         if (!await storage.VerifyCommittedAsync(
                 folders,
@@ -507,6 +584,13 @@ public sealed class IngestExecutionService(
         Guid? conflictCaseId = null) =>
         new(outcome, operationId, assetId, conflictCaseId, message);
 
+    private static string NormalizedTargetPath(
+        IngestExecutionPlan plan) =>
+        (plan.Target?.RelativePath
+            ?? plan.RequestedTargetFilename)
+        .Replace('\\', '/')
+        .ToUpperInvariant();
+
     private static IngestPreparation RehydratePreparation(
         IngestOperationRecord operation,
         LibraryFolders folders) =>
@@ -547,6 +631,9 @@ public sealed class IngestExecutionService(
                 operation.ReplacementAssetMetadataVersion
                     ?? throw new InvalidOperationException(
                         "A registered replacement has no metadata version."),
+                operation.ReplacementAssetLifecycleVersion
+                    ?? throw new InvalidOperationException(
+                        "A registered replacement has no lifecycle version."),
                 RehydrateTarget(operation, folders)),
         IngestDisposition.ReplaceUnregistered =>
             IngestExecutionPlan.ReplaceUnregistered(
@@ -597,4 +684,17 @@ public sealed class IngestExecutionService(
             operation.SourceSha256,
             []);
     }
+}
+
+/// <summary>
+/// Ingest-specific access to the current Host's real content-use gate. The
+/// returned token owns its parent resources and must remain live through copy,
+/// final database revalidation/commit and resource close.
+/// </summary>
+public interface IIngestLifecycleUseGate
+{
+    ValueTask<ILibraryLifecycleReadUse> AcquireAsync(
+        Guid? assetId,
+        string normalizedRelativePath,
+        CancellationToken cancellationToken);
 }

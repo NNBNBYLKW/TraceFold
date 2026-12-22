@@ -43,17 +43,23 @@ public sealed class DatabaseInitializationTests
         Assert.Equal(folders, loaded);
     }
 
-    private static ServiceProvider BuildServices(string root) =>
-        new ServiceCollection()
+    private static ServiceProvider BuildServices(string root)
+    {
+        var services = new ServiceCollection()
             .AddLogging()
-            .AddSingleton<IHostApplicationLifetime, TestHostApplicationLifetime>()
+            .AddSingleton<IHostApplicationLifetime,
+                TestHostApplicationLifetime>()
             .AddMediaApplication()
-            .AddMediaInfrastructure(root)
-            .BuildServiceProvider(new ServiceProviderOptions
+            .AddMediaInfrastructure(root);
+        services.AddSingleton<IIngestLifecycleUseGate>(
+            new TestIngestLifecycleUseGate());
+        return services.BuildServiceProvider(
+            new ServiceProviderOptions
             {
                 ValidateOnBuild = true,
                 ValidateScopes = true
             });
+    }
 
     private sealed class TestHostApplicationLifetime : IHostApplicationLifetime
     {

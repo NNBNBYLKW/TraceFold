@@ -1,8 +1,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Domain.Metadata;
+using TraceFold.Media.Desktop.Localization;
+using TraceFold.Media.Desktop.Services;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
@@ -22,6 +25,8 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
     private readonly Guid? _preselectedTargetId;
     private readonly ITaxonomyManagementQueryService _query;
     private readonly ITaxonomyMaintenanceService _maintenance;
+    private readonly IUiStringProvider _strings;
+    private readonly IUiWriteGate? _uiWrites;
     private CancellationTokenSource? _prepareCancellation;
     private long _prepareGeneration;
     private long _searchGeneration;
@@ -40,11 +45,14 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
         IReadOnlyList<TaxonomyManagementTermDto> selectedTerms,
         Guid? preselectedTargetId,
         ITaxonomyManagementQueryService query,
-        ITaxonomyMaintenanceService maintenance)
+        ITaxonomyMaintenanceService maintenance,
+        IUiStringProvider strings,
+        IUiWriteGate? uiWrites = null)
     {
         ArgumentNullException.ThrowIfNull(selectedTerms);
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(maintenance);
+        ArgumentNullException.ThrowIfNull(strings);
         if (selectedTerms.Count == 0
             || selectedTerms.Any(term => term.Id == Guid.Empty)
             || selectedTerms.Select(term => term.Id).Distinct().Count()
@@ -67,6 +75,8 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
         _preselectedTargetId = preselectedTargetId;
         _query = query;
         _maintenance = maintenance;
+        _strings = strings;
+        _uiWrites = uiWrites;
         ApplyCommand = new AsyncRelayCommand(
             async token => await ApplyAsync(token),
             () => CanApply);
@@ -223,7 +233,8 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
             term => term.Id == targetId);
         if (target is null)
         {
-            StatusMessage = "预设的合并目标已不存在，请重新选择。";
+            StatusMessage = _strings.Get(
+                UiTextKey.TaxonomyMergePreselectedMissing);
             return;
         }
 
@@ -281,14 +292,15 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
         LastResult = null;
         if (target is null)
         {
-            StatusMessage = "请选择一个现有词条作为目标。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomyMergeSelectTarget);
             FinishPreparation(nextCancellation, generation);
             return;
         }
 
         if (target.Kind != Kind)
         {
-            StatusMessage = "合并目标必须属于同一种词表。";
+            StatusMessage = _strings.Get(
+                UiTextKey.TaxonomyMergeSameKindRequired);
             FinishPreparation(nextCancellation, generation);
             return;
         }
@@ -303,7 +315,8 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
         OnPropertyChanged(nameof(FinalNameText));
         if (Sources.Count == 0)
         {
-            StatusMessage = "至少保留一个源词条才能合并。";
+            StatusMessage = _strings.Get(
+                UiTextKey.TaxonomyMergeSourceRequired);
             FinishPreparation(nextCancellation, generation);
             return;
         }
@@ -366,20 +379,29 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
         try
         {
             string? finalName = RenameTarget ? FinalNameText : null;
-            TaxonomyMaintenanceResult result =
-                await _maintenance.ApplyMergeAsync(
+            TaxonomyMaintenanceResult result;
+            await using (IMediaOperationLease? write =
+                _uiWrites?.Begin(cancellationToken))
+            {
+                result = await _maintenance.ApplyMergeAsync(
                     preparation,
                     finalName,
                     cancellationToken);
+            }
+
             LastResult = result;
             StatusMessage = result.Succeeded
-                ? $"已合并词条，更新 {result.ChangedInboxCount} 项待入库资料和 {result.ChangedLibraryCount} 项正式资料。"
+                ? string.Format(
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    _strings.Get(UiTextKey.TaxonomyMergeCompletedFormat),
+                    result.ChangedInboxCount,
+                    result.ChangedLibraryCount)
                 : ErrorMessage(result.ErrorCode);
             return result;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StatusMessage = "合并已取消，当前输入已保留。";
+            StatusMessage = _strings.Get(UiTextKey.TaxonomyMergeCancelled);
             return null;
         }
         catch (Exception)
@@ -402,23 +424,23 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
         }
     }
 
-    public static string ErrorMessage(string? errorCode) => errorCode switch
+    public string ErrorMessage(string? errorCode) => errorCode switch
     {
         TaxonomyMaintenanceErrorCodes.SelectionInvalid =>
-            "合并选择已失效，请重新选择。",
+            _strings.Get(UiTextKey.TaxonomyMergeErrorSelectionInvalid),
         TaxonomyMaintenanceErrorCodes.NotFound =>
-            "源词条或目标词条已不存在，请刷新后重试。",
+            _strings.Get(UiTextKey.TaxonomyMergeErrorNotFound),
         TaxonomyMaintenanceErrorCodes.KindMismatch =>
-            "源词条与目标词条必须属于同一种词表。",
+            _strings.Get(UiTextKey.TaxonomyMergeErrorKindMismatch),
         TaxonomyMaintenanceErrorCodes.TargetInvalid =>
-            "合并目标无效，请重新选择。",
+            _strings.Get(UiTextKey.TaxonomyMergeErrorTargetInvalid),
         TaxonomyMaintenanceErrorCodes.NameInvalid =>
-            "请输入有效的目标名称。",
+            _strings.Get(UiTextKey.TaxonomyMergeErrorNameInvalid),
         TaxonomyMaintenanceErrorCodes.NameConflict =>
-            "该名称属于另一个词条，请将它改选为合并目标。",
+            _strings.Get(UiTextKey.TaxonomyMergeErrorNameConflict),
         TaxonomyMaintenanceErrorCodes.PreviewStale =>
-            "合并预览已过期，请重新选择目标。",
-        _ => "合并未完成，当前输入已保留，可直接重试。"
+            _strings.Get(UiTextKey.TaxonomyMergeErrorPreviewStale),
+        _ => _strings.Get(UiTextKey.TaxonomyMergeErrorIncomplete)
     };
 
     public void ReportOperationFailure() =>
@@ -469,8 +491,8 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
         {
             PreviewDisplayRows.Add(new TaxonomyMergePreviewDisplayRow(
                 row.Owner.Kind == MetadataOwnerKind.InboxItem
-                    ? "待入库"
-                    : "正式库",
+                    ? _strings.Get(UiTextKey.TaxonomyMergeLocationInbox)
+                    : _strings.Get(UiTextKey.TaxonomyMergeLocationLibrary),
                 row.VisibleName,
                 DescribeRelevantTerms(row.Before),
                 DescribeRelevantTerms(row.After)));
@@ -503,7 +525,11 @@ public sealed class TaxonomyMergeDialogViewModel : ObservableObject
             .Where(visibleNames.ContainsKey)
             .Select(id => visibleNames[id])
             .ToArray();
-        return relevant.Length == 0 ? "无相关词条" : string.Join("、", relevant);
+        return relevant.Length == 0
+            ? _strings.Get(UiTextKey.TaxonomyMergeNoRelevantTerms)
+            : string.Join(
+                _strings.Get(UiTextKey.CommonListSeparator),
+                relevant);
     }
 
     private void FinishPreparation(

@@ -175,7 +175,11 @@ public sealed class ProcessingJobExecutorTests
     private sealed class ExecutorActivity : IInboxActivityNotifier
     {
         public event EventHandler<InboxActivityEventArgs>? Changed;
-        public void Publish(InboxActivityKind kind) => Changed?.Invoke(this, new InboxActivityEventArgs(kind));
+        public void Publish(
+            InboxActivityKind kind,
+            bool hasChanges = false,
+            bool isFailure = false) =>
+            Changed?.Invoke(this, new InboxActivityEventArgs(kind));
         public Task WaitForCandidateAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

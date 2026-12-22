@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using TraceFold.Media.Application.Comics;
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Application.Storage;
@@ -42,10 +43,16 @@ public sealed class IngestCleanupService(
             await store.LoadCleanupEntriesAsync(
                 operation.Id,
                 cancellationToken);
-        IReadOnlyList<IngestCleanupEntryRecord> entries = persisted.Count == 0
-            ? [LegacyEntry(operation)]
-            : persisted;
-        foreach (IngestCleanupEntryRecord entry in entries.Where(item => !item.Completed))
+        bool typedDirectory =
+            operation.ExpectedComicSourceManifest?.Kind
+                == ComicSourceKind.ImageDirectory;
+        IReadOnlyList<IngestCleanupEntryRecord> entries =
+            persisted.Count == 0 && !typedDirectory
+                ? [LegacyEntry(operation)]
+                : persisted;
+        foreach (IngestCleanupEntryRecord entry in entries.Where(item =>
+                     !item.Completed
+                     && item.RetainedForReconciliationId is null))
         {
             SourceDeleteResult result;
             try
@@ -59,13 +66,18 @@ public sealed class IngestCleanupService(
             {
                 throw;
             }
-            catch (Exception)
+            catch (Exception exception)
             {
-                logger?.LogError(
-                    "IngestCleanupEntryFailed OperationId={OperationId} EntryId={EntryId} ErrorCode={ErrorCode}",
-                    operation.Id,
-                    entry.Id,
-                    "ingest.cleanup_failed");
+                TryLogBestEffort(() =>
+                    logger?.LogError(
+                        "IngestCleanupEntryFailed OperationId={OperationId} EntryId={EntryId} Phase={Phase} CleanupKind={CleanupKind} ErrorCode={ErrorCode} ExceptionType={ExceptionType} HResult={HResult}",
+                        operation.Id,
+                        entry.Id,
+                        "delete-cleanup-entry",
+                        entry.File.Kind,
+                        "ingest.cleanup_failed",
+                        exception.GetType().FullName ?? "Unknown",
+                        exception.HResult));
                 return await PendingAsync(
                     operation,
                     "ingest.cleanup_failed",
@@ -95,10 +107,20 @@ public sealed class IngestCleanupService(
 
         try
         {
-            await storage.CleanupTemporaryFilesAsync(
-                operation.Id,
-                folders,
-                cancellationToken);
+            if (typedDirectory)
+            {
+                await storage.CleanupComicSourceStagingAsync(
+                    folders,
+                    operation,
+                    cancellationToken);
+            }
+            else
+            {
+                await storage.CleanupTemporaryFilesAsync(
+                    operation.Id,
+                    folders,
+                    cancellationToken);
+            }
             await store.CompleteAsync(operation.Id, cancellationToken);
             return new CleanupResult(true, null);
         }
@@ -106,12 +128,19 @@ public sealed class IngestCleanupService(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            logger?.LogError(
-                "IngestTemporaryCleanupFailed OperationId={OperationId} ErrorCode={ErrorCode}",
-                operation.Id,
-                "ingest.cleanup_failed");
+            string phase = typedDirectory
+                ? "comic-source-staging"
+                : "temporary-files";
+            TryLogBestEffort(() =>
+                logger?.LogError(
+                    "IngestTemporaryCleanupFailed OperationId={OperationId} Phase={Phase} ErrorCode={ErrorCode} ExceptionType={ExceptionType} HResult={HResult}",
+                    operation.Id,
+                    phase,
+                    "ingest.cleanup_failed",
+                    exception.GetType().FullName ?? "Unknown",
+                    exception.HResult));
             return await PendingAsync(
                 operation,
                 "ingest.cleanup_failed",
@@ -148,6 +177,18 @@ public sealed class IngestCleanupService(
         }
 
         return new CleanupResult(false, errorCode);
+    }
+
+    private static void TryLogBestEffort(Action write)
+    {
+        try
+        {
+            write();
+        }
+        catch
+        {
+            // Logging must not alter cleanup state or retry scheduling.
+        }
     }
 
     private static IngestCleanupEntryRecord LegacyEntry(

@@ -22,6 +22,9 @@ ENV/
 .coverage
 .coverage.*
 htmlcov/
+TestResults/
+*.trx
+*.binlog
 
 # =========================
 # Local databases
@@ -29,6 +32,15 @@ htmlcov/
 *.db
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
 
 # =========================
 # Local data directories
@@ -52,6 +64,7 @@ dist/TraceFold-Test-*-win-x64.zip.sha256
 # IDE / editor files
 # =========================
 .worktrees/
+.vs/
 .idea/
 .vscode/
 *.code-workspace
@@ -79,6 +92,7 @@ desktop.ini
 # Local agent / E2E artifacts
 # =========================
 /AGENTS.md
+/AGENTS.md.backup.*
 /docs/codex/
 /docs/development/documentation-rules.md
 /docs/development/history/

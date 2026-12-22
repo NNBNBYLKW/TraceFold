@@ -20,6 +20,7 @@ public sealed class Stage5BLibraryProbeScenario : IPackageProbeScenario
         CancellationToken cancellationToken)
     {
         environment.CreateRuntimeDirectories();
+        await environment.PrepareSpaceAsync(cancellationToken);
         environment.ValidateOwnedProbeTree([.. environment.RuntimeDirectoryPaths]);
 
         var clock = new ProbeTimeProvider(DateTimeOffset.Parse("2026-08-27T08:00:00Z"));

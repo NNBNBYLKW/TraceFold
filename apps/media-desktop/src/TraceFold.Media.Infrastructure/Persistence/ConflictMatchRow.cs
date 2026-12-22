@@ -19,6 +19,8 @@ internal sealed class ConflictMatchRow
 
     public long? AssetMetadataVersion { get; set; }
 
+    public long? AssetLifecycleVersion { get; set; }
+
     public required string RelativePath { get; set; }
 
     public required string ActualFilename { get; set; }

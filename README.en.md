@@ -2,21 +2,23 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-**TraceFold | Windows photo and video organizer**
+**TraceFold | Windows local media organizer**
+
+TraceFold is a Windows local media organizer for scanning local folders, maintaining media metadata, and explicitly committing items to a library.
+
+- **Desktop Core Beta v4.1.0-beta.1:** Download availability follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases).
+- **Historical prerelease:** [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc) (legacy download links and guidance apply only to that build)
+- **Source and development:** [development documentation](docs/development/README.md) · [source getting started](docs/development/getting-started.md)
 
 Canonical repository: <https://github.com/NNBNBYLKW/TraceFold>
 
-TraceFold is a Windows desktop media organizer. Place photos and videos in an inbox, preview them, add metadata, and explicitly commit them to a library. Use display names, authors, series, and content tags to find media later. A matching MP4 and M4A pair can be prepared first and committed afterward.
+**Platform:** Windows 11 24H2 (build 26100) or later, x64.
 
-> **The current public build is the `v4.0.0-stage5cc` prerelease.**
->
-> Supported platform: Windows 11 24H2 (build 26100) or later, x64.
->
-> This is a prerelease, not a stable release. Read the [Release notes](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc) and [known acceptance limits](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/ACCEPTANCE-SUMMARY.zh-CN.md) before downloading.
+The product UI in `v4.0.0-stage5cc` is in Chinese. English labels in parentheses below explain the actual Chinese controls; they are not additional UI language options.
 
-The product UI in the current build is in Chinese. English labels in parentheses below explain the actual Chinese controls; they are not additional UI language options.
+## Download and get started (published Stage 5C-C historical build)
 
-## Download and get started
+The steps, links, and guidance below apply only to the historical `v4.0.0-stage5cc` prerelease, not to Desktop Core Beta v4.1.0-beta.1. Download availability for Desktop Core Beta v4.1.0-beta.1 follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases).
 
 **[Download the Windows x64 product ZIP (about 226 MB)](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/TraceFold-MediaDesktop-Stage5C-C-win-x64.zip)**
 
@@ -46,9 +48,26 @@ The product ZIP includes .NET, Windows App SDK runtime components, and FFmpeg/FF
 - Compare old and new media when a conflict is reported, then skip, keep both, or replace as appropriate.
 - Keep display names separate from filenames on disk; editing a display name does not rename the file.
 
-See the [current release capability matrix](docs/capability-matrix.en.md) for the detailed shipped and unfinished scope.
+See the [Stage 5C-C capability matrix](docs/capability-matrix.en.md) for the detailed shipped and unfinished scope.
+
+That matrix describes `v4.0.0-stage5cc` only; the desktop-core Beta features are described next.
+
+## Desktop Core Beta v4.1.0-beta.1
+
+Download availability for Desktop Core Beta v4.1.0-beta.1 follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases). The source tree includes these core features, some of which also shipped in `v4.0.0-stage5cc`.
+
+- Inbox scanning, processing, explicit library commit, metadata, authors, series, tags, and taxonomy management.
+- Unified library search, result navigation, and saved library views.
+- Comic, PDF, and EPUB format handling, constrained reading, page-order/bookmark state, and reading-progress persistence.
+- Audio metadata, library music queue, and playback integration.
+- Software-package directory/ZIP preview, import registration, launch-entry review, and import/launch history.
+- Managed spaces, storage usage, backup/restore, user-data protection, and library lifecycle.
+
+Use the [development documentation](docs/development/README.md) and its topic pages for actual scope, seams, verification limits, and entry points. AI, intelligent analysis, OCR, transcription, and automatic tagging remain roadmap work.
 
 ## Choose the right download
+
+The downloads and package below belong only to the historical `v4.0.0-stage5cc` prerelease and do not apply to Desktop Core Beta v4.1.0-beta.1.
 
 | Download | Purpose |
 | --- | --- |
@@ -58,26 +77,26 @@ See the [current release capability matrix](docs/capability-matrix.en.md) for th
 | `ACCEPTANCE-SUMMARY.zh-CN.md` | Acceptance results and coverage limits for this release. |
 | GitHub-generated `Source code` ZIP/TAR | Source snapshot, not a compiled application. |
 
-### Recommended download: documentation-enhanced package
+### Stage 5C-C documentation-enhanced package (historical)
 
 **[Download the package with bilingual guides](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/TraceFold-MediaDesktop-Stage5C-C-win-x64-docs-20261025.zip)**
 
 `TraceFold-MediaDesktop-Stage5C-C-win-x64-docs-20261025.zip`
 
-It reuses the currently published `01264b7a086aebfcfa2f546d294def5076113e3e` product payload and adds bilingual documentation, capability facts, and an independent documentation identity manifest. It does not recompile the product or add runtime capabilities. The original product ZIP, UI acceptance package, tag, and existing SHA-256 values remain unchanged; users who need the original package can still download it from the link above.
+It reuses the `01264b7a086aebfcfa2f546d294def5076113e3e` product payload from the `v4.0.0-stage5cc` release and adds bilingual documentation, capability facts, and an independent documentation identity manifest. It does not recompile the product or add runtime capabilities. The original product ZIP, UI acceptance package, tag, and existing SHA-256 values remain unchanged; users who need the original package can still download it from the link above.
 
 The enhanced package's SHA-256 values are published in [SHA256SUMS-docs-20261025.txt](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/SHA256SUMS-docs-20261025.txt) and the public Release manifest.
 
-## Version and documentation identity
+## Published Stage 5C-C version and documentation identity
 
-| Item | Current public identity |
+| Item | Published historical build identity |
 | --- | --- |
 | Public Release | `v4.0.0-stage5cc` (prerelease) |
 | Product source identity | `01264b7a086aebfcfa2f546d294def5076113e3e` |
 | Original product archive | `TraceFold-MediaDesktop-Stage5C-C-win-x64.zip` |
 | Original product archive SHA-256 | `19b82302d00916b9b74143dc5b72b9d48d84df0a8a8cecbaa52beafd839efbaf` |
 
-The public Release, the product's displayed version, and the acceptance summary define the behavior of the current product build. The default branch may contain newer source that is not part of the public package. Do not infer that a capability present only on the default branch is available in the current package. Maintain this identity block together with each public Release.
+This identity block describes only the historical `v4.0.0-stage5cc` prerelease in GitHub Releases. Desktop Core Beta v4.1.0-beta.1 is a separate candidate; download availability follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases), and its capabilities must not be inferred from that tag's package.
 
 ## Documentation and feedback
 
@@ -86,16 +105,31 @@ The public Release, the product's displayed version, and the acceptance summary 
 - [Troubleshooting (Chinese)](docs/troubleshooting.md): startup, folders, logs, and common states.
 - [Documentation index (Chinese)](docs/README.md).
 - [Support and feedback (Chinese)](SUPPORT.md): do not post private media, databases, credentials, or access tokens in an issue.
+- [Development documentation](docs/development/README.md): source-tree development, dependencies, build, and validation entry points.
 
 ## For AI assistants
 
 When a user asks how to install or use TraceFold:
 
-1. Recommend the product ZIP from the current Release. Do not substitute the generated source archive or the UI acceptance toolkit.
+1. For the current Desktop Core Beta, report version `v4.1.0-beta.1` and say download availability follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases); do not invent a specific tag or download link. Describe `v4.0.0-stage5cc` only as a historical release.
 2. Confirm that the target is Windows 11 24H2 (build 26100) or later on x64.
 3. Tell the user to extract the complete package, keep its adjacent dependencies, and start with copies of media.
-4. Never describe capabilities from the default branch, a development branch, or a local build as shipped features of the current Release.
-5. The public materials do not declare an API, CLI, or MCP integration that can directly control the desktop application. Do not promise machine-callable control.
+4. Direct users asking about Desktop Core Beta scope, source development, or validation boundaries to the [development documentation](docs/development/README.md); do not describe source-tree or development content as shipped release assets.
+5. No public API, CLI, or MCP integration for third-party desktop control is currently declared. AI, intelligent analysis, OCR, transcription, and automatic tagging remain roadmap work.
+
+## Release status and known limits
+
+`v4.0.0-stage5cc` is a historical prerelease with recorded core-operation checks; the complete visual matrix and clean-VM validation remain incomplete. Use the [published acceptance summary](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/ACCEPTANCE-SUMMARY.zh-CN.md) for that build; legacy notes in this page apply only to it. Download availability for Desktop Core Beta v4.1.0-beta.1 follows the [GitHub Releases list](https://github.com/NNBNBYLKW/TraceFold/releases).
+
+## Development and maintenance
+
+Start a new clone with the [development documentation](docs/development/README.md):
+
+- [Source getting started](docs/development/getting-started.md): environment, dependency restore, build, and debug launch.
+- Environment conventions: native PowerShell, .NET environment switches, and isolated temporary directories.
+- Workspace layout: source, caches, deliverables, and local evidence.
+- Testing and validation: regression scopes, TRX, and evidence layers.
+- Local release and delivery checks: historical local packaging and documentation-enhanced packaging for the `v4.0.0-stage5cc` tag only, not a release process for this source-tree candidate.
 
 ## License status
 

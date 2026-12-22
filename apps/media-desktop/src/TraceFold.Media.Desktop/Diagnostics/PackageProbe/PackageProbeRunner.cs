@@ -12,7 +12,8 @@ public static class PackageProbeRunner
         string? mediaToolRootOverride,
         CancellationToken cancellationToken = default)
     {
-        PackageProbeEnvironment environment = PackageProbeEnvironment.Create(request, mediaToolRootOverride);
+        await using PackageProbeEnvironment environment =
+            PackageProbeEnvironment.Create(request, mediaToolRootOverride);
         IPackageProbeScenario scenario = request.Scenario switch
         {
             PackageProbeScenarioKind.Stage4Conflict => new Stage4ConflictProbeScenario(),

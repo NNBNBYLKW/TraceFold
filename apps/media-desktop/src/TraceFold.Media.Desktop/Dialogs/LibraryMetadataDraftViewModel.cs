@@ -3,14 +3,21 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Domain.Metadata;
+using TraceFold.Media.Desktop.Localization;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
 public sealed partial class LibraryMetadataDraftViewModel : ObservableObject
 {
-    public LibraryMetadataDraftViewModel(ITaxonomySearchService taxonomy)
+    private readonly IUiStringProvider _strings;
+
+    public LibraryMetadataDraftViewModel(
+        ITaxonomySearchService taxonomy,
+        IUiStringProvider strings)
     {
         ArgumentNullException.ThrowIfNull(taxonomy);
+        ArgumentNullException.ThrowIfNull(strings);
+        _strings = strings;
         AddAuthorPicker = new(
             taxonomy, TaxonomyKind.Author, "LibraryBatchAddAuthor");
         AddTagPicker = new(
@@ -197,7 +204,7 @@ public sealed partial class LibraryMetadataDraftViewModel : ObservableObject
                 BatchMetadataMode.Remove => BuildRemoveDraft(),
                 BatchMetadataMode.Replace => BuildReplaceDraft(),
                 _ => throw new MetadataDraftValidationException(
-                    "批量资料操作无效。")
+                    _strings.Get(UiTextKey.BatchMetadataInvalidOperation))
             };
             error = null;
             StatusMessage = string.Empty;
@@ -213,7 +220,7 @@ public sealed partial class LibraryMetadataDraftViewModel : ObservableObject
         catch (ArgumentException)
         {
             draft = null;
-            error = "批量资料输入无效，请检查后重试。";
+            error = _strings.Get(UiTextKey.BatchMetadataInputInvalid);
             StatusMessage = error;
             return false;
         }
@@ -338,11 +345,11 @@ public sealed partial class LibraryMetadataDraftViewModel : ObservableObject
             PreviewableValues(ReplaceSeriesPicker).SingleOrDefault();
         return selected is null
             ? throw new MetadataDraftValidationException(
-                "已启用的替换字段必须选择资料或明确清空。")
+                _strings.Get(UiTextKey.BatchMetadataReplaceValueOrClear))
             : new(BatchMetadataFieldOperation.Replace, selected);
     }
 
-    private static BatchMetadataSetEdit ReplaceSetEdit(
+    private BatchMetadataSetEdit ReplaceSetEdit(
         bool enabled,
         bool clear,
         IReadOnlyList<BatchTaxonomyReference> values)
@@ -359,7 +366,7 @@ public sealed partial class LibraryMetadataDraftViewModel : ObservableObject
 
         return values.Count == 0
             ? throw new MetadataDraftValidationException(
-                "已启用的替换字段必须选择资料或明确清空。")
+                _strings.Get(UiTextKey.BatchMetadataReplaceValueOrClear))
             : new(BatchMetadataFieldOperation.Replace, values.ToArray());
     }
 

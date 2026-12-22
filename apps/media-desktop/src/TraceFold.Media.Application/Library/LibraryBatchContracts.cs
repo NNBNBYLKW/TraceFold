@@ -234,7 +234,8 @@ public enum LibraryActivityKind
     SingleMetadataChanged,
     TaxonomyChanged,
     BatchChanged,
-    UndoCompleted
+    UndoCompleted,
+    LibraryRecordRemoved
 }
 
 public sealed class LibraryActivityEventArgs(

@@ -1,8 +1,10 @@
 # 本地发布与交付检查
 
-本页记录当前 Stage 5C-C 本地产包入口。发布会恢复依赖、运行 .NET 测试、构建产品及工具包、执行产品 smoke，并更新根 `dist` 中的交付物。仅在任务明确包含这些操作时执行；文档示例本身不运行命令。
+> **历史范围：** 本页只记录 GitHub Release 中标签 `v4.0.0-stage5cc` 的历史本地产包和文档增强流程，不描述本源码树的桌面核心 Beta。旧 Stage 5C-C 脚本、参数和产物不能当作桌面核心 Beta 的发布包；桌面核心 Beta 下载与可用性见 [GitHub Releases 列表](https://github.com/NNBNBYLKW/TraceFold/releases)。其源码开发与验证入口见 [源码起步](getting-started.md) 和 [测试与验证](testing.md)。
 
-当前已发布版本为 [v4.0.0-stage5cc 预发布版](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc)，验证范围和限制见 [发布验收摘要](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/ACCEPTANCE-SUMMARY.zh-CN.md)。本地产包与上传 GitHub Release 是不同操作；下列命令仅在本地生成和检查交付物。
+本页记录已发布 Stage 5C-C 的历史本地产包入口。发布会恢复依赖、运行 .NET 测试、构建产品及工具包、执行产品 smoke，并更新根 `dist` 中的交付物。仅在任务明确包含这些操作时执行；文档示例本身不运行命令。
+
+本文对应 GitHub Release 中标签 [v4.0.0-stage5cc 预发布版](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc)，验证范围和限制见 [发布验收摘要](https://github.com/NNBNBYLKW/TraceFold/releases/download/v4.0.0-stage5cc/ACCEPTANCE-SUMMARY.zh-CN.md)。本地产包与上传 GitHub Release 是不同操作；下列命令仅在本地生成和检查交付物。
 
 ## 输入
 
@@ -26,7 +28,7 @@ FFmpeg 输入是分发根，须包含 `bin/ffmpeg.exe`、`bin/ffprobe.exe` 和�
 
 ## 发布命令
 
-先按 [环境规范](../ENV_CONVENTIONS.md) 建立原生 PowerShell 与 owned `TEMP/TMP` 外层环境。下面代码放在其 `try` 内，且须先把匹配 manifest 的 FFmpeg 分发根准备在示例位置：
+先按 [环境规范](../ENV_CONVENTIONS.md) 建立原生 PowerShell 与 owned `TEMP/TMP/DOTNET_CLI_HOME` 外层环境，并设置进程级 `DOTNET_GENERATE_ASPNET_CERTIFICATE=false`。下面代码放在其 `try` 内，且须先把匹配 manifest 的 FFmpeg 分发根准备在示例位置：
 
 ~~~powershell
 $ffmpegRoot = (Resolve-Path -LiteralPath '.cache/tools/ffmpeg').Path
@@ -100,7 +102,7 @@ if ($productIdentityExit -ne 0) { throw "Product identity check exited $productI
 
 `package-media-desktop-docs-enhanced.ps1` 生成独立的文档增强 ZIP，不是新的产品版本，也不替换既有 P/K、`SHA256SUMS.txt`、tag 或 Release 附件。它只读取固定的已发布产品 ZIP，保留 `package-version.json` 原字节，并逐成员比较原 584 个文件的名称、未压缩大小与 SHA-256；随后加入经严格白名单校验的双语 README、`START-HERE.txt`、能力矩阵、离线指南和文档身份 manifest。
 
-输入必须是当前公开产品 `TraceFold-MediaDesktop-Stage5C-C-win-x64.zip`（源码身份 `01264b7a086aebfcfa2f546d294def5076113e3e`），`-DocumentationRef` 必须是一个已提交且为当前 `HEAD` 祖先的 40 位文档提交，`-OutputDirectory` 与 `-WorkingDirectory` 必须是不存在的新叶；工作目录位于本仓库 `.cache/tmp/`。命令不编译产品、不启动产品、不运行 smoke 或 GUI。
+输入必须是 `v4.0.0-stage5cc` 标签对应的公开产品 `TraceFold-MediaDesktop-Stage5C-C-win-x64.zip`（源码身份 `01264b7a086aebfcfa2f546d294def5076113e3e`），`-DocumentationRef` 必须是一个已提交且为当前 `HEAD` 祖先的 40 位文档提交，`-OutputDirectory` 与 `-WorkingDirectory` 必须是不存在的新叶；工作目录位于本仓库 `.cache/tmp/`。命令不编译产品、不启动产品、不运行 smoke 或 GUI。
 
 ~~~powershell
 $docsRef = '<40-character committed docs ref>'
@@ -137,7 +139,7 @@ if ($bundleExit -ne 0) { throw "Documentation-enhanced package validation exited
 | 可公开 manifest | `TraceFold-MediaDesktop-Stage5C-C-win-x64-docs-20261025.public-manifest.json` |
 | 本地运维回执（不得上传） | `TraceFold-MediaDesktop-Stage5C-C-win-x64-docs-20261025.private-receipt.json` |
 
-ZIP 内的 `DOCS-ENHANCED-MANIFEST.json` 分列 `productSourceCommit` 与 `documentationRef`，并记录原 P 来源、逐成员产品清单、新增文档成员及网络链接边界。外部 public manifest 只保留公开身份、URL、成员绑定哈希和验证范围；private receipt 才记录本机绝对路径与本轮工作目录，不得作为 Release 附件。独立 `SHA256SUMS-docs-20261025.txt` 列出增强 ZIP 与 public manifest，不修改原 `SHA256SUMS.txt`。
+ZIP 内的 `DOCS-ENHANCED-MANIFEST.json` 分列 `productSourceCommit` 与 `documentationRef`，并记录原 P 来源、逐成员产品清单、新增文档成员及网络链接边界。外部 public manifest 只保留公开身份、URL、成员绑定哈希和验证范围；private receipt 才记录本机绝对路径与本次工作目录，不得作为 Release 附件。独立 `SHA256SUMS-docs-20261025.txt` 列出增强 ZIP 与 public manifest，不修改原 `SHA256SUMS.txt`。
 
 静态验证只证明成员集合、名称、未压缩字节、大小、SHA-256、大小写碰撞、路径覆盖和相对链接符合预期，不证明产品启动、UI 或新增验收通过。
 

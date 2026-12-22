@@ -1,5 +1,6 @@
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Processing;
+using TraceFold.Media.Application.Backup;
 using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Domain.Processing;
 using TraceFold.Media.Infrastructure.Persistence;
@@ -181,6 +182,32 @@ public sealed class ProcessingPersistenceTests
             InboxItemState.ProcessingInterrupted.ToString().ToLowerInvariant(),
             await database.ReadInboxStateAsync(second.InboxItemId));
         Assert.Null(await store.TryClaimNextAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Candidate_projects_restore_reconfirmation_marker_and_retry_flag()
+    {
+        await using TestMediaDatabase database = await CreateDatabaseAsync();
+        ProcessingCandidate candidate = await SeedHashedPairAsync(database);
+        await database.ExecuteSqlAsync($"""
+            UPDATE inbox_items
+            SET state = 'processinginterrupted',
+                error_code = '{UserDataRestoreReconfirmationMarker.Processing}',
+                is_retryable = 0
+            WHERE id = '{GuidText(candidate.InboxItemId)}'
+            """);
+        var store = new EfProcessingStore(database.CreateContextFactory());
+
+        ProcessingCandidate projected = (await store.LoadCandidateAsync(
+            candidate.InboxItemId,
+            TestContext.Current.CancellationToken))!;
+
+        Assert.Equal(InboxItemState.ProcessingInterrupted, projected.State);
+        Assert.False(projected.IsRetryable);
+        Assert.Equal(
+            UserDataRestoreReconfirmationMarker.Processing,
+            projected.ErrorCode);
+        Assert.True(projected.RequiresRestoreReconfirmation);
     }
 
     [Fact]

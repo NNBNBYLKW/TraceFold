@@ -1,17 +1,26 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Serilog;
 using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Domain.Ingest;
+using TraceFold.Media.Desktop.Localization;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
 public sealed partial class ConflictComparisonDialog : ContentDialog
 {
-    public ConflictComparisonDialog(ConflictCaseDto conflict)
+    public ConflictComparisonDialog(
+        ConflictCaseDto conflict,
+        IUiStringProvider strings,
+        IMediaOperationCoordinator operations)
     {
-        ViewModel = new ConflictDialogViewModel(conflict);
+        ArgumentNullException.ThrowIfNull(operations);
+        ViewModel = new ConflictDialogViewModel(conflict, strings);
         InitializeComponent();
+        IncomingPreviewControl.OperationCoordinator = operations;
+        SelectedPreviewControl.OperationCoordinator = operations;
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
         SizeChanged += OnViewportSizeChanged;
     }
 
@@ -36,6 +45,22 @@ public sealed partial class ConflictComparisonDialog : ContentDialog
         _ = sender;
         _ = args;
         UpdateViewportBounds();
+    }
+
+    private async void OnUnloaded(object sender, RoutedEventArgs args)
+    {
+        _ = sender;
+        _ = args;
+        try
+        {
+            await Task.WhenAll(
+                IncomingPreviewControl.StopAsync(),
+                SelectedPreviewControl.StopAsync());
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "ConflictPreviewStopFailed");
+        }
     }
 
     private void UpdateViewportBounds()

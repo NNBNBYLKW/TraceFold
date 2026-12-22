@@ -17,7 +17,7 @@ Stage 4B 最终功能提交执行离线恢复、Release 构建和全量测试。
 
 ```powershell
 dotnet restore apps/media-desktop/TraceFold.MediaDesktop.slnx `
-  --source T:\Windows\Documents\GitHub\TraceFold\apps\media-desktop\.packages `
+  --source apps/media-desktop/.packages `
   --ignore-failed-sources
 dotnet build apps/media-desktop/TraceFold.MediaDesktop.slnx `
   -c Release --no-restore

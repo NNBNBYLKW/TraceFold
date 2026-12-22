@@ -1,0 +1,94 @@
+<ContentDialog
+    x:Class="TraceFold.Media.Desktop.Dialogs.SoftwareSourceCleanupDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    AutomationProperties.AutomationId="SoftwareSourceCleanupDialog"
+    AutomationProperties.Name="{x:Bind ViewModel.Title}"
+    DefaultButton="None"
+    Title="{x:Bind ViewModel.Title}">
+    <Grid
+        x:Name="DialogRoot"
+        MinWidth="500"
+        RowDefinitions="*,Auto"
+        RowSpacing="16">
+        <StackPanel Spacing="12">
+            <TextBlock
+                Text="{x:Bind ViewModel.Description}"
+                TextWrapping="Wrap" />
+            <StackPanel Spacing="4">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Text="{x:Bind ViewModel.SourceHeading}" />
+                <TextBlock
+                    AutomationProperties.AutomationId="SoftwareSourceCleanupSource"
+                    IsTextSelectionEnabled="True"
+                    Text="{x:Bind ViewModel.SourceText}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Text="{x:Bind ViewModel.SourceStatsText}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Text="{x:Bind ViewModel.PublishedHeading}" />
+                <TextBlock
+                    AutomationProperties.AutomationId="SoftwareSourceCleanupPublished"
+                    Text="{x:Bind ViewModel.PublishedPayloadText}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Text="{x:Bind ViewModel.PublishedAtText}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    FontFamily="Consolas"
+                    FontSize="12"
+                    Text="{x:Bind ViewModel.IdentityText}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Text="{x:Bind ViewModel.DecisionHeading}" />
+                <TextBlock
+                    AutomationProperties.AutomationId="SoftwareSourceCleanupDecision"
+                    Text="{x:Bind ViewModel.DecisionText, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock
+                Text="{x:Bind ViewModel.KeepExplanation}"
+                TextWrapping="Wrap" />
+            <ProgressRing
+                Width="20"
+                Height="20"
+                HorizontalAlignment="Left"
+                AutomationProperties.Name="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.BusyVisibility, Mode=OneWay}" />
+            <TextBlock
+                AutomationProperties.AutomationId="SoftwareSourceCleanupStatus"
+                AutomationProperties.Name="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel
+            Grid.Row="1"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button
+                AutomationProperties.AutomationId="SoftwareSourceCleanupKeep"
+                AutomationProperties.Name="{x:Bind ViewModel.KeepLabel}"
+                Command="{x:Bind ViewModel.KeepSourceCommand}"
+                Content="{x:Bind ViewModel.KeepLabel}"
+                Style="{StaticResource AccentButtonStyle}" />
+            <Button
+                x:Name="CloseButton"
+                AutomationProperties.AutomationId="SoftwareSourceCleanupClose"
+                AutomationProperties.Name="{x:Bind ViewModel.CloseLabel}"
+                Click="OnCloseClicked"
+                Content="{x:Bind ViewModel.CloseLabel}"
+                IsEnabled="{x:Bind ViewModel.CanClose, Mode=OneWay}" />
+        </StackPanel>
+    </Grid>
+</ContentDialog>

@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TraceFold.Media.Application;
@@ -10,17 +12,21 @@ using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Application.Processing;
 using TraceFold.Media.Application.Settings;
+using TraceFold.Media.Application.Spaces;
 using TraceFold.Media.Application.Startup;
 using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Domain.Ingest;
 using TraceFold.Media.Domain.Processing;
 using TraceFold.Media.Infrastructure;
 using TraceFold.Media.Infrastructure.Persistence;
+using TraceFold.Media.Infrastructure.Spaces;
 
 namespace TraceFold.Media.Desktop.Diagnostics;
 
-public sealed class PackageProbeEnvironment
+public sealed class PackageProbeEnvironment : IAsyncDisposable
 {
+    private const string SpaceRegistryDirectoryName =
+        ".tracefold-space-registry";
     private static readonly IReadOnlyDictionary<string, string> FixtureHashes =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -42,6 +48,9 @@ public sealed class PackageProbeEnvironment
         FixturesDirectory = Path.Combine(
             request.Root,
             Stage4PackageProbeOptions.FixturesDirectoryName);
+        SpaceRegistryDirectory = Path.Combine(
+            request.Root,
+            SpaceRegistryDirectoryName);
     }
 
     public PackageProbeRequest Request { get; }
@@ -60,8 +69,14 @@ public sealed class PackageProbeEnvironment
 
     public string FixturesDirectory { get; }
 
+    public string SpaceRegistryDirectory { get; }
+
     public IReadOnlyList<string> RuntimeDirectoryPaths =>
         [DataDirectory, InboxDirectory, LibraryDirectory, WorkDirectory];
+
+    private JsonRootClaimCoordinator? SpaceCoordinator { get; set; }
+
+    private ILegacyStartupSession? LegacyStartupSession { get; set; }
 
     public static PackageProbeEnvironment Create(
         PackageProbeRequest request,
@@ -86,13 +101,77 @@ public sealed class PackageProbeEnvironment
         Directory.CreateDirectory(WorkDirectory);
     }
 
-    public IHost BuildHost(ProbeTimeProvider clock, IIngestFaultInjector? faultInjector = null) =>
-        Host.CreateDefaultBuilder([])
+    public async Task PrepareSpaceAsync(CancellationToken cancellationToken)
+    {
+        if (SpaceCoordinator is not null || LegacyStartupSession is not null)
+        {
+            throw new InvalidOperationException(
+                "The package probe space was already prepared.");
+        }
+
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        string? userScope = identity.User?.Value;
+        if (string.IsNullOrWhiteSpace(userScope))
+        {
+            throw new SpaceClaimException(
+                "probe.space_user_scope_unavailable");
+        }
+
+        var coordinator = new JsonRootClaimCoordinator(
+            new SpaceRegistryLocation(SpaceRegistryDirectory, userScope),
+            new Win32RootIdentityResolver(),
+            Guid.NewGuid());
+        ILegacyStartupSession? session = null;
+        try
+        {
+            session = await coordinator.BeginLegacyStartupAsync(
+                DataDirectory,
+                cancellationToken);
+            SpaceCoordinator = coordinator;
+            LegacyStartupSession = session;
+        }
+        catch
+        {
+            if (session is not null)
+            {
+                await session.DisposeAsync();
+            }
+
+            throw;
+        }
+    }
+
+    public IHost BuildHost(
+        ProbeTimeProvider clock,
+        IIngestFaultInjector? faultInjector = null,
+        bool includeBackgroundWorkers = true)
+    {
+        JsonRootClaimCoordinator coordinator =
+            SpaceCoordinator
+            ?? throw new InvalidOperationException(
+                "The package probe space is not prepared.");
+        ILegacyStartupSession legacySession =
+            LegacyStartupSession
+            ?? throw new InvalidOperationException(
+                "The package probe legacy session is not prepared.");
+        AppDataPaths startupPaths = legacySession.StartupPaths;
+
+        return Host.CreateDefaultBuilder([])
             .ConfigureLogging(logging => logging.AddProvider(new PackageProbeLogProvider()))
             .ConfigureServices(services =>
             {
+                services.AddSingleton(coordinator);
+                services.AddSingleton<IRootClaimCoordinator>(coordinator);
+                services.AddSingleton<ILegacyWriterAdmission>(coordinator);
+                services.AddSingleton<ILegacyWriterSession>(legacySession);
                 services.AddMediaApplication();
-                services.AddMediaInfrastructure(DataDirectory, MediaToolRootOverride);
+                services.AddMediaInfrastructureWithPaths(
+                    startupPaths,
+                    MediaToolRootOverride);
+                if (!includeBackgroundWorkers)
+                {
+                    services.RemoveAll<IHostedService>();
+                }
                 var connectionTrace = new PackageProbeConnectionTrace();
                 var commandTrace = new PackageProbeCommandTrace();
                 services.ConfigureDbContext<MediaDesktopDbContext>(options =>
@@ -105,6 +184,7 @@ public sealed class PackageProbeEnvironment
                 }
             })
             .Build();
+    }
 
     public async Task StartHostAsync(
         IHost host,
@@ -124,9 +204,48 @@ public sealed class PackageProbeEnvironment
             Require(saved.Succeeded, "probe.directories_invalid");
         }
 
+        LogSpaceBinding(host);
         await host.Services.GetRequiredService<IStartupCoordinator>()
             .InitializeAsync(cancellationToken);
         WriteDatabaseFileState(host, "startup");
+    }
+
+    private void LogSpaceBinding(IHost host)
+    {
+        if (!PackageProbeTrace.CaptureEnabled)
+        {
+            return;
+        }
+
+        try
+        {
+            AppDataPaths paths = host.Services
+                .GetRequiredService<IAppDataPathProvider>()
+                .GetPaths();
+            PackageProbeTrace.Write(
+                "space paths; root=" + paths.RootDirectory
+                + "; database=" + paths.DatabasePath
+                + "; work=" + paths.DefaultWorkDirectory);
+            ILegacyWriterSession? session =
+                host.Services.GetService<ILegacyWriterSession>();
+            if (session is null)
+            {
+                PackageProbeTrace.Write("space session; missing=true");
+                return;
+            }
+
+            foreach (WriterRootReservation root in session.UsedRootUnion)
+            {
+                PackageProbeTrace.Write(
+                    "space session root; purpose=" + root.Purpose
+                    + "; kind=" + root.Kind
+                    + "; path=" + root.Anchor.CanonicalPath);
+            }
+        }
+        catch (Exception error)
+        {
+            PackageProbeTrace.WriteException("space binding", error);
+        }
     }
 
     public static async Task StopHostAsync(IHost host)
@@ -142,6 +261,26 @@ public sealed class PackageProbeEnvironment
         }
 
         WriteDatabaseFileState(host, "shutdown_after");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ILegacyStartupSession? session = LegacyStartupSession;
+        LegacyStartupSession = null;
+        SpaceCoordinator = null;
+        if (session is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await session.CompleteDrainAsync(CancellationToken.None);
+        }
+        finally
+        {
+            await session.DisposeAsync();
+        }
     }
 
     public async Task<Guid> SeedAssetAsync(
@@ -293,6 +432,7 @@ public sealed class PackageProbeEnvironment
         [
             Stage4PackageProbeOptions.OwnerFilename,
             Stage4PackageProbeOptions.FixturesDirectoryName,
+            SpaceRegistryDirectoryName,
             .. directories.Select(Path.GetFileName).Where(name => name is not null).Cast<string>()
         ];
         string[] actualEntries = Directory.GetFileSystemEntries(Request.Root)
@@ -457,6 +597,7 @@ public sealed class PackageProbeEnvironment
                 Stage4PackageProbeOptions.FixturesDirectoryName,
                 Stage4PackageProbeOptions.OwnerFilename,
                 Stage4PackageProbeOptions.CrashManifestFilename,
+                SpaceRegistryDirectoryName,
                 .. RuntimeDirectories
             ]);
     }

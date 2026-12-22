@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Desktop.Localization;
 using TraceFold.Media.Desktop.Services;
 
 namespace TraceFold.Media.Desktop.Dialogs;
@@ -10,7 +11,9 @@ public sealed class WindowsLibraryBatchEditDialogService(
     ILibraryBatchPreviewService previewService,
     INamingPresetService presetService,
     ITaxonomySearchService taxonomy,
-    WindowContext windowContext) : ILibraryBatchEditDialogService
+    WindowContext windowContext,
+    IUiStringProvider strings,
+    IUiWriteGate uiWrites) : ILibraryBatchEditDialogService
 {
     public async Task<LibraryBatchEditDialogResult> ShowAsync(
         IReadOnlyList<LibrarySelectionEntry> selection,
@@ -49,7 +52,9 @@ public sealed class WindowsLibraryBatchEditDialogService(
             previewService,
             presetService,
             taxonomy,
-            prepared.Editor);
+            strings,
+            prepared.Editor,
+            uiWrites);
         var dialog = new LibraryBatchEditDialog(viewModel)
         {
             XamlRoot = root

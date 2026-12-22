@@ -1,7 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Desktop.Localization;
+using TraceFold.Media.Desktop.Services;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
@@ -14,19 +17,24 @@ public enum LibraryBatchEditTab
 public sealed partial class LibraryBatchEditDialogViewModel : ObservableObject
 {
     private readonly ILibraryBatchEditorService _editorService;
+    private readonly IUiStringProvider _strings;
     private readonly IReadOnlyList<LibrarySelectionEntry> _selection;
+    private readonly IUiWriteGate? _uiWrites;
 
     public LibraryBatchEditDialogViewModel(
         ILibraryBatchEditorService editorService,
         ILibraryBatchPreviewService previewService,
         INamingPresetService presetService,
         ITaxonomySearchService taxonomy,
-        LibraryBatchEditorDto editor)
+        IUiStringProvider strings,
+        LibraryBatchEditorDto editor,
+        IUiWriteGate? uiWrites = null)
     {
         ArgumentNullException.ThrowIfNull(editorService);
         ArgumentNullException.ThrowIfNull(previewService);
         ArgumentNullException.ThrowIfNull(presetService);
         ArgumentNullException.ThrowIfNull(taxonomy);
+        ArgumentNullException.ThrowIfNull(strings);
         ArgumentNullException.ThrowIfNull(editor);
         if (editor.Assets.Count == 0)
         {
@@ -34,18 +42,22 @@ public sealed partial class LibraryBatchEditDialogViewModel : ObservableObject
         }
 
         _editorService = editorService;
+        _strings = strings;
+        _uiWrites = uiWrites;
         _selection = editor.Assets
             .OrderBy(asset => asset.Selection.Ordinal)
             .Select(asset => asset.Selection)
             .ToArray();
-        Metadata = new LibraryMetadataDraftViewModel(taxonomy);
+        Metadata = new LibraryMetadataDraftViewModel(taxonomy, strings);
         Metadata.Load(editor);
         Naming = new LibraryNamingDraftViewModel(
             presetService,
             previewService,
+            strings,
             editor,
             MetadataDraftOrNull,
-            existingTermsProvider: () => Metadata.ExistingTermSnapshots);
+            existingTermsProvider: () => Metadata.ExistingTermSnapshots,
+            uiWrites: uiWrites);
         Metadata.DraftChanged += OnDraftChanged;
         Naming.PreviewChanged += OnPreviewChanged;
         ApplyCommand = new AsyncRelayCommand(
@@ -89,25 +101,31 @@ public sealed partial class LibraryBatchEditDialogViewModel : ObservableObject
     public IReadOnlyList<LibraryBatchPreviewRowDto> PreviewRows =>
         Naming.PreviewRows;
 
-    public static string ErrorMessage(string? errorCode) => errorCode switch
+    public string ErrorMessage(string? errorCode) => errorCode switch
     {
         "library.batch.version_conflict" =>
-            "选择中的资料已变化，请刷新后重试。",
+            _strings.Get(UiTextKey.LibraryBatchErrorVersionConflict),
         "library.batch.selection_missing" =>
-            "选择中的资料已不存在，请刷新后重试。",
+            _strings.Get(UiTextKey.LibraryBatchErrorSelectionMissing),
         "library.batch.preview_invalid" =>
-            "当前预览存在错误，请先修正后再应用。",
+            _strings.Get(UiTextKey.LibraryBatchDialogPreviewInvalid),
         "library.batch.persistence_failed" =>
-            "保存失败，当前输入已保留，可直接重试。",
-        "naming.empty" => "生成的显示名称不能为空。",
-        "naming.too_long" => "生成的显示名称过长。",
-        "naming.placeholder_missing" => "部分文件缺少模板所需资料。",
-        "naming.sequence_invalid" => "序号参数无效。",
-        "naming.replace_search_empty" => "替换规则必须填写查找内容。",
-        "naming.remove_text_empty" => "移除规则必须填写要移除的内容。",
-        "naming.placeholder_unknown" => "命名模板包含不支持的占位符。",
-        "library.batch.no_changes" => "当前设置不会产生任何变化。",
-        _ => "批量修改未完成，当前输入已保留，可直接重试。"
+            _strings.Get(UiTextKey.LibraryBatchDialogPersistenceFailed),
+        "naming.empty" => _strings.Get(UiTextKey.NamingErrorEmpty),
+        "naming.too_long" => _strings.Get(UiTextKey.NamingErrorTooLong),
+        "naming.placeholder_missing" =>
+            _strings.Get(UiTextKey.NamingErrorPlaceholderMissing),
+        "naming.sequence_invalid" =>
+            _strings.Get(UiTextKey.NamingErrorSequenceInvalid),
+        "naming.replace_search_empty" =>
+            _strings.Get(UiTextKey.NamingErrorReplaceSearchEmpty),
+        "naming.remove_text_empty" =>
+            _strings.Get(UiTextKey.NamingErrorRemoveTextEmpty),
+        "naming.placeholder_unknown" =>
+            _strings.Get(UiTextKey.NamingErrorPlaceholderUnknown),
+        "library.batch.no_changes" =>
+            _strings.Get(UiTextKey.LibraryBatchDialogNoChanges),
+        _ => _strings.Get(UiTextKey.LibraryBatchDialogIncomplete)
     };
 
     public Task ApplyDraftAsync(CancellationToken cancellationToken) =>
@@ -116,7 +134,7 @@ public sealed partial class LibraryBatchEditDialogViewModel : ObservableObject
     public void ReportInputError(string message)
     {
         StatusMessage = string.IsNullOrWhiteSpace(message)
-            ? "输入无效，请检查后重试。"
+            ? _strings.Get(UiTextKey.BatchMetadataInputInvalid)
             : message;
         HasFocusedProblem = true;
     }
@@ -131,7 +149,8 @@ public sealed partial class LibraryBatchEditDialogViewModel : ObservableObject
     {
         if (!TryBuildDraft(out LibraryBatchEditDraft? draft, out string? error))
         {
-            StatusMessage = error ?? "当前设置无法应用。";
+            StatusMessage = error
+                ?? _strings.Get(UiTextKey.LibraryBatchDialogCannotApply);
             HasFocusedProblem = true;
             return;
         }
@@ -140,15 +159,25 @@ public sealed partial class LibraryBatchEditDialogViewModel : ObservableObject
         HasFocusedProblem = false;
         try
         {
-            LibraryBatchApplyResult result = await _editorService.ApplyAsync(
-                _selection,
-                draft!,
-                cancellationToken);
+            LibraryBatchApplyResult result;
+            await using (IMediaOperationLease? write =
+                _uiWrites?.Begin(cancellationToken))
+            {
+                result = await _editorService.ApplyAsync(
+                    _selection,
+                    draft!,
+                    cancellationToken);
+            }
+
             LastResult = result;
             if (result.Succeeded)
             {
                 StatusMessage =
-                    $"已修改 {result.ChangedCount} 项，{result.UnchangedCount} 项无变化。";
+                    string.Format(
+                        System.Globalization.CultureInfo.CurrentCulture,
+                        _strings.Get(UiTextKey.LibraryBatchDialogUpdatedFormat),
+                        result.ChangedCount,
+                        result.UnchangedCount);
                 return;
             }
 
@@ -157,7 +186,7 @@ public sealed partial class LibraryBatchEditDialogViewModel : ObservableObject
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StatusMessage = "批量修改已取消，当前输入已保留。";
+            StatusMessage = _strings.Get(UiTextKey.LibraryBatchDialogCancelled);
         }
         catch (Exception)
         {

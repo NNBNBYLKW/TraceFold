@@ -1,3 +1,5 @@
+using TraceFold.Media.Application.Settings;
+
 namespace TraceFold.Media.Infrastructure.Persistence;
 
 internal sealed class AppSettingsRow
@@ -11,6 +13,14 @@ internal sealed class AppSettingsRow
     public required string WorkDirectory { get; set; }
 
     public bool AutoScanEnabled { get; set; }
+
+    public int AutoScanIntervalSeconds { get; set; } =
+        RefreshSchedule.DefaultIntervalSeconds;
+
+    public bool PageRefreshEnabled { get; set; }
+
+    public int PageRefreshIntervalSeconds { get; set; } =
+        RefreshSchedule.DefaultIntervalSeconds;
 
     public DateTimeOffset? LastScanAtUtc { get; set; }
 

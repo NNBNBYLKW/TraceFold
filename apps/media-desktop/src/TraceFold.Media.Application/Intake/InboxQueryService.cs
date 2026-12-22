@@ -15,6 +15,21 @@ public sealed class InboxQueryService(IInboxQueryStore store) : IInboxQueryServi
         CancellationToken cancellationToken) =>
         store.GetDetailsAsync(inboxItemId, cancellationToken);
 
+    public Task<InboxMissingClearOutcome> ClearReviewedMissingAsync(
+        InboxMissingReview review,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(review);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (review.QueryScopeId == Guid.Empty || review.InboxItemId == Guid.Empty
+            || string.IsNullOrWhiteSpace(review.ActualFilename)
+            || review.MetadataVersion < 0 || review.ObservedVersion == default)
+        {
+            return Task.FromResult(InboxMissingClearOutcome.Changed);
+        }
+        return store.ClearReviewedMissingAsync(review, cancellationToken);
+    }
+
     public Task ClearMissingAsync(
         Guid inboxItemId,
         CancellationToken cancellationToken) =>

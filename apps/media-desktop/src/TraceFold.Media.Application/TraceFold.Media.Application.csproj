@@ -4,6 +4,14 @@
     <AssemblyName>TraceFold.Media.Application</AssemblyName>
     <RootNamespace>TraceFold.Media.Application</RootNamespace>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(TraceFoldAuto03AudioMetering)' == 'true'">
+    <DefineConstants>$(DefineConstants);TRACEFOLD_AUTO03_AUDIO_METERING</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Audio\AudioAcceptanceMeter.cs" />
+    <Compile Include="Audio\AudioAcceptanceMeter.cs"
+             Condition="'$(TraceFoldAuto03AudioMetering)' == 'true'" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />

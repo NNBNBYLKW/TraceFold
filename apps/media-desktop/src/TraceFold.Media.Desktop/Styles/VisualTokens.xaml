@@ -17,6 +17,13 @@
     <Thickness x:Key="TraceFoldPagePadding">20,18,20,16</Thickness>
     <Thickness x:Key="TraceFoldRowPadding">8,0,8,0</Thickness>
 
+    <SolidColorBrush x:Key="TraceFoldEBookReaderWhiteBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="TraceFoldEBookReaderWhiteForegroundBrush" Color="#1F1F1F" />
+    <SolidColorBrush x:Key="TraceFoldEBookReaderPaperBackgroundBrush" Color="#F5EBD8" />
+    <SolidColorBrush x:Key="TraceFoldEBookReaderPaperForegroundBrush" Color="#3A3126" />
+    <SolidColorBrush x:Key="TraceFoldEBookReaderDarkBackgroundBrush" Color="#171717" />
+    <SolidColorBrush x:Key="TraceFoldEBookReaderDarkForegroundBrush" Color="#F0F0F0" />
+
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="TraceFoldStatusHealthyBrush" Color="#0F7B0F" />

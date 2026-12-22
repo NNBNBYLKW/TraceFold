@@ -11,7 +11,9 @@ param(
     [Parameter(Mandatory)][string] $WinAppPath,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -26,6 +28,29 @@ $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $contract = ConvertFrom-UiAcceptanceJson -Text ([IO.File]::ReadAllText($ContractPath))
 Assert-UiAcceptanceFields -InputObject $contract -Required @('entries','dynamicRows','fixtureAssets','sessionPreparation')
 $prep = $contract.sessionPreparation
+$savedStatusText = (Resolve-UiAcceptanceLocalizedText -InputObject $prep -Property 'savedStatusText' -Language $UiLanguage -FailureCode 'main.localization_missing')
+$mainInboxRows = @($contract.dynamicRows | Where-Object { [string] $_.file -ceq 'Pages/InboxPage.xaml' })
+$mainLibraryRows = @($contract.dynamicRows | Where-Object { [string] $_.file -ceq 'Pages/LibraryPage.xaml' })
+if ($mainInboxRows.Count -ne 1 -or $mainLibraryRows.Count -ne 1) { throw 'main.dynamic_row' }
+$mainInboxDeclaration = $mainInboxRows[0]
+$mainLibraryDeclaration = $mainLibraryRows[0]
+$mainInboxDeclaredName = (Resolve-UiAcceptanceLocalizedText -InputObject $mainInboxDeclaration -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'main.localization_missing')
+$mainLibraryDeclaredName = (Resolve-UiAcceptanceLocalizedText -InputObject $mainLibraryDeclaration -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'main.localization_missing')
+$mainInboxFilenamePosition = $mainInboxDeclaredName.IndexOf([string] $mainInboxDeclaration.fixedFilename, [StringComparison]::Ordinal)
+$mainLibraryFilenamePosition = $mainLibraryDeclaredName.IndexOf([string] $mainLibraryDeclaration.fixedFilename, [StringComparison]::Ordinal)
+if ($mainInboxFilenamePosition -lt 0 -or $mainLibraryFilenamePosition -lt 0) { throw 'main.dynamic_row' }
+$mainInboxGroupPrefix = $mainInboxDeclaredName.Substring(0, $mainInboxFilenamePosition)
+$mainLibraryGroupPrefix = $mainLibraryDeclaredName.Substring(0, $mainLibraryFilenamePosition)
+$mainVideoKind = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.mediaKind.video' -Language $UiLanguage -LegacyText '视频' -FailureCode 'main.localization_missing'
+$mainCustomizedOption = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.displayNameFilter.customized' -Language $UiLanguage -LegacyText '已自定义' -FailureCode 'main.localization_missing'
+$mainQueueTemplate = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'main.processingQueueRowPrefix' -Language $UiLanguage -LegacyText '待入库文件 {0}，状态 排队中' -FailureCode 'main.localization_missing'
+$mainReadyTemplate = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'main.processingReadyRowPrefix' -Language $UiLanguage -LegacyText '待入库文件 {0}，状态 待入库' -FailureCode 'main.localization_missing'
+$mainRestartPhotoTemplate = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'main.restartPhotoRowPrefix' -Language $UiLanguage -LegacyText '正式文件 {0}，实际文件 {0}' -FailureCode 'main.localization_missing'
+$mainLibraryRowTemplate = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'main.libraryRowName' -Language $UiLanguage -LegacyText '正式文件 {0}，实际文件 {1}，{2}' -FailureCode 'main.localization_missing'
+$mainQueueName = $mainQueueTemplate -f '验收视频'
+$mainReadyName = $mainReadyTemplate -f '验收视频'
+$mainRestartPhotoName = $mainRestartPhotoTemplate -f 'photo.jpg'
+$mainVideoRowName = $mainLibraryRowTemplate -f '验收视频', 'paired.mp4', $mainVideoKind
 $artifacts = [System.Collections.Generic.List[string]]::new()
 $productProcessId = 0
 $launched = $null
@@ -235,7 +260,7 @@ try {
     $null = Invoke-MainAction -Step 'folder.save' `
         -Arguments @('ui','invoke',[string] $prep.saveFolderSettingsAutomationId) -Code 'main.folder_settings'
     if ((Get-MainValue -Selector ([string] $prep.savedStatusAutomationId) -Code 'main.folder_settings') -cne
-        [string] $prep.savedStatusText) { throw 'main.folder_settings' }
+        $savedStatusText) { throw 'main.folder_settings' }
 
     foreach ($asset in @($contract.fixtureAssets)) {
         $verified = Test-UiAcceptanceFixtureAsset -Asset $asset -RepositoryRoot $repositoryRoot
@@ -246,10 +271,10 @@ try {
     $null = Invoke-MainAction -Step 'open-inbox' -Arguments @('ui','invoke','NavInbox') -Code 'main.inbox_navigation'
     Wait-MainElement -Selector 'InboxRefreshButton' -Code 'main.inbox_navigation'
     $null = Invoke-MainAction -Step 'scan' -Arguments @('ui','invoke','InboxRefreshButton') -Code 'main.scan'
-    Wait-MainElement -Selector '待入库文件 paired.mp4' -Code 'main.video_row'
-    Wait-MainElement -Selector '待入库文件 photo.jpg' -Code 'main.photo_row'
+    Wait-MainElement -Selector ($mainInboxGroupPrefix + 'paired.mp4') -Code 'main.video_row'
+    Wait-MainElement -Selector ($mainInboxGroupPrefix + 'photo.jpg') -Code 'main.photo_row'
     $null = Save-MainSnapshot -Step 'scanned'
-    Select-MainRow -Prefix '待入库文件 paired.mp4' -Filename 'paired.mp4' -Step 'select-video'
+    Select-MainRow -Prefix ($mainInboxGroupPrefix + 'paired.mp4') -Filename 'paired.mp4' -Step 'select-video'
     $nodes = Read-MainNodes
     $null = Find-MainId -Nodes $nodes -Id 'DisplayNameBox' -Code 'main.inspector_missing'
     $null = Find-MainId -Nodes $nodes -Id 'IngestButton' -Code 'main.inspector_missing'
@@ -312,7 +337,7 @@ try {
     $null = Invoke-MainAction -Step 'processing.return-inbox' `
         -Arguments @('ui','invoke','NavInbox') -Code 'main.processing_action'
     Wait-MainElement -Selector 'InboxGrid' -Code 'main.processing_action'
-    Select-MainRow -Prefix '待入库文件 验收视频' -Filename '验收视频' -Step 'reselect-video'
+    Select-MainRow -Prefix ($mainInboxGroupPrefix + '验收视频') -Filename '验收视频' -Step 'reselect-video'
     $afterReturn = Read-MainNodes
     $refreshButton = Find-MainId -Nodes $afterReturn -Id 'InboxRefreshButton' -Code 'main.processing_action'
     $startButton = Find-MainId -Nodes $afterReturn -Id 'InboxStartProcessingButton' -Code 'main.processing_action'
@@ -342,7 +367,7 @@ try {
         }).Count
         rows = @($beforeProcessing | Where-Object {
             (Get-UiAcceptanceNodeProperty -Node $_ -Name 'type') -ceq 'ListItem' -and
-            (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name').StartsWith('待入库文件 ', [StringComparison]::Ordinal)
+            (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name').StartsWith($mainInboxGroupPrefix, [StringComparison]::Ordinal)
         } | ForEach-Object { Get-UiAcceptanceNodeProperty -Node $_ -Name 'name' })
     }
     [IO.File]::WriteAllText((Join-Path $OutputDirectory 'main-before-processing.json'),
@@ -352,22 +377,22 @@ try {
         -Arguments @('ui','invoke','InboxStartProcessingButton') -Code 'main.processing_start'
     $nodes = Read-MainNodes
     $queued = Find-UiAcceptanceUniqueNode -Nodes $nodes -NativeType 'ListItem' `
-        -NamePrefix '待入库文件 验收视频，状态 排队中' -FailureCode 'main.processing_queue'
+        -NamePrefix $mainQueueName -FailureCode 'main.processing_queue'
     if ($null -eq $queued) { throw 'main.processing_queue' }
     Save-MainScreen -Step 'video-queued'
     $null = Save-MainSnapshot -Step 'video-queued'
-    Wait-MainElement -Selector '待入库文件 验收视频，状态 待入库' `
+    Wait-MainElement -Selector $mainReadyName `
         -Code 'main.processing_ready' -Seconds 120
     $nodes = Read-MainNodes
     $ready = Find-UiAcceptanceUniqueNode -Nodes $nodes -NativeType 'ListItem' `
-        -NamePrefix '待入库文件 验收视频，状态 待入库' -FailureCode 'main.processing_ready'
+        -NamePrefix $mainReadyName -FailureCode 'main.processing_ready'
     if ($null -eq $ready) { throw 'main.processing_ready' }
     Save-MainScreen -Step 'video-ready'
     $null = Save-MainSnapshot -Step 'video-ready'
 
     $null = Invoke-MainAction -Step 'video.ingest' -Arguments @('ui','invoke','IngestButton') `
         -Code 'main.video_ingest'
-    $videoGone = Invoke-WinAppObservation -Arguments @('ui','wait-for','待入库文件 验收视频','--gone') `
+    $videoGone = Invoke-WinAppObservation -Arguments @('ui','wait-for',($mainInboxGroupPrefix + '验收视频'),'--gone') `
         -ProcessId $productProcessId -TimeoutSeconds 90 `
         -WinAppPath $WinAppPath -RunToken $RunToken -OwnedRoot $OwnedRoot
     Assert-MainResult -Result $videoGone -Code 'main.video_ingest'
@@ -381,7 +406,7 @@ try {
         @($video[0].tags).Count -ne 2 -or @($video[0].tags) -cnotcontains '风景' -or
         @($video[0].tags) -cnotcontains '夜景') { throw 'main.video_metadata' }
 
-    Select-MainRow -Prefix '待入库文件 photo.jpg' -Filename 'photo.jpg' -Step 'select-photo'
+    Select-MainRow -Prefix ($mainInboxGroupPrefix + 'photo.jpg') -Filename 'photo.jpg' -Step 'select-photo'
     $photoNodes = Read-MainNodes
     $photoIngest = Find-MainId -Nodes $photoNodes -Id 'IngestButton' -Code 'main.photo_inspector'
     if ((Get-UiAcceptanceNodeProperty -Node $photoIngest -Name 'isEnabled') -cne 'True') {
@@ -395,7 +420,7 @@ try {
     Save-MainScreen -Step 'photo-preview'
     $null = Invoke-MainAction -Step 'photo.ingest' -Arguments @('ui','invoke','IngestButton') `
         -Code 'main.photo_ingest'
-    $photoGone = Invoke-WinAppObservation -Arguments @('ui','wait-for','待入库文件 photo.jpg','--gone') `
+    $photoGone = Invoke-WinAppObservation -Arguments @('ui','wait-for',($mainInboxGroupPrefix + 'photo.jpg'),'--gone') `
         -ProcessId $productProcessId -TimeoutSeconds 90 `
         -WinAppPath $WinAppPath -RunToken $RunToken -OwnedRoot $OwnedRoot
     Assert-MainResult -Result $photoGone -Code 'main.photo_ingest'
@@ -438,7 +463,7 @@ try {
     $libraryNodes = Read-MainNodes
     $libraryRows = @($libraryNodes | Where-Object {
         (Get-UiAcceptanceNodeProperty -Node $_ -Name 'type') -ceq 'ListItem' -and
-        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name').StartsWith('正式文件 ',
+        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name').StartsWith($mainLibraryGroupPrefix,
             [StringComparison]::Ordinal)
     } | ForEach-Object { Get-UiAcceptanceNodeProperty -Node $_ -Name 'name' })
     [IO.File]::WriteAllText((Join-Path $OutputDirectory 'main-library-rows.json'),
@@ -469,7 +494,7 @@ try {
         -Arguments @('ui','invoke','LibraryMediaFilter') -Code 'main.library_filter'
     $mediaNodes = Read-MainNodes
     $mediaOptions = @($mediaNodes | Where-Object {
-        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name') -ceq '视频'
+        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name') -ceq $mainVideoKind
     } | ForEach-Object {
         [ordered]@{
             type = Get-UiAcceptanceNodeProperty -Node $_ -Name 'type'
@@ -482,7 +507,7 @@ try {
     $artifacts.Add('main-media-options.json')
     $videoOptions = @($mediaNodes | Where-Object {
         (Get-UiAcceptanceNodeProperty -Node $_ -Name 'type') -ceq 'ListItem' -and
-        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name') -ceq '视频'
+        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name') -ceq $mainVideoKind
     } | ForEach-Object { Get-UiAcceptanceNodeSelector -Node $_ -FailureCode 'main.library_filter' } |
         Select-Object -Unique)
     if ($videoOptions.Count -ne 1) { throw 'main.library_filter' }
@@ -493,7 +518,7 @@ try {
     $nameNodes = Read-MainNodes
     $customOptions = @($nameNodes | Where-Object {
         (Get-UiAcceptanceNodeProperty -Node $_ -Name 'type') -ceq 'ListItem' -and
-        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name') -ceq '已自定义'
+        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name') -ceq $mainCustomizedOption
     } | ForEach-Object { Get-UiAcceptanceNodeSelector -Node $_ -FailureCode 'main.library_filter' } |
         Select-Object -Unique)
     if ($customOptions.Count -ne 1) { throw 'main.library_filter' }
@@ -504,18 +529,18 @@ try {
     $filtered = Read-MainNodes
     $visibleRows = @($filtered | Where-Object {
         (Get-UiAcceptanceNodeProperty -Node $_ -Name 'type') -ceq 'ListItem' -and
-        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name').StartsWith('正式文件 ',
+        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name').StartsWith($mainLibraryGroupPrefix,
             [StringComparison]::Ordinal)
     } | ForEach-Object { Get-UiAcceptanceNodeProperty -Node $_ -Name 'name' } | Select-Object -Unique)
     if ($visibleRows.Count -ne 1 -or $visibleRows[0] -cne
-        '正式文件 验收视频，实际文件 paired.mp4，视频') { throw 'main.library_filter_result' }
+        $mainVideoRowName) { throw 'main.library_filter_result' }
     $null = Save-MainSnapshot -Step 'library-filtered'
     $null = Invoke-MainAction -Step 'library.filter-clear' `
         -Arguments @('ui','invoke','LibraryClearFiltersButton') -Code 'main.library_filter'
     $allRows = Read-MainNodes
     if (@($allRows | Where-Object {
         (Get-UiAcceptanceNodeProperty -Node $_ -Name 'type') -ceq 'ListItem' -and
-        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name').StartsWith('正式文件 ',
+        (Get-UiAcceptanceNodeProperty -Node $_ -Name 'name').StartsWith($mainLibraryGroupPrefix,
             [StringComparison]::Ordinal)
     } | ForEach-Object { Get-UiAcceptanceNodeProperty -Node $_ -Name 'name' } |
         Select-Object -Unique).Count -ne 2) { throw 'main.library_filter_clear' }
@@ -788,11 +813,11 @@ try {
     }
     $null = Invoke-MainAction -Step 'restart.library' -Arguments @('ui','invoke','NavLibrary') `
         -Code 'main.restart_library'
-    Wait-MainElement -Selector '正式文件 验收视频' -Code 'main.restart_library'
-    Wait-MainElement -Selector '正式文件 photo.jpg' -Code 'main.restart_library'
+    Wait-MainElement -Selector ($mainLibraryGroupPrefix + '验收视频') -Code 'main.restart_library'
+    Wait-MainElement -Selector ($mainLibraryGroupPrefix + 'photo.jpg') -Code 'main.restart_library'
     $reopenNodes = Read-MainNodes
     $photoRow = Find-UiAcceptanceUniqueNode -Nodes $reopenNodes -NativeType 'ListItem' `
-        -NamePrefix '正式文件 photo.jpg，实际文件 photo.jpg' -FailureCode 'main.restart_photo'
+        -NamePrefix $mainRestartPhotoName -FailureCode 'main.restart_photo'
     if ($null -eq $photoRow) { throw 'main.restart_photo' }
     $photoSelector = Get-UiAcceptanceNodeSelector -Node $photoRow -FailureCode 'main.restart_photo'
     $null = Invoke-MainAction -Step 'restart.select-photo' `

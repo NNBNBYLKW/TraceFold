@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\tools\TraceFold.Media.ReaderProbe\WindowInitializationLifetime.cs"
+             Link="WindowInitializationLifetime.cs" />
+    <Compile Include="..\..\tools\TraceFold.Media.ReaderProbe\EpubBook.cs"
+             Link="EpubBook.cs" />
+    <Compile Include="..\..\tools\TraceFold.Media.ReaderProbe\FixtureCatalog.cs"
+             Link="FixtureCatalog.cs" />
+    <Compile Include="..\..\tools\TraceFold.Media.ReaderProbe\ProbePaths.cs"
+             Link="ProbePaths.cs" />
+    <Compile Include="..\..\tools\TraceFold.Media.ReaderProbe\ProbeReport.cs"
+             Link="ProbeReport.cs" />
+    <Compile Include="..\..\tools\TraceFold.Media.ReaderProbe\StaticAssets.cs"
+             Link="StaticAssets.cs" />
+    <EmbeddedResource Include="..\..\tools\TraceFold.Media.ReaderProbe\MainWindow.xaml.cs"
+                      LogicalName="MainWindow.xaml.cs" />
+  </ItemGroup>
+</Project>

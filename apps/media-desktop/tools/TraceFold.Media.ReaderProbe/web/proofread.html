@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TraceFold PDF 文本校对</title>
+  <link rel="stylesheet" href="/app/proofread.css">
+</head>
+<body>
+  <header>
+    <strong>TraceFold PDF 文本校对</strong>
+    <span>本地显式选择 · 原页对照 · 不运行 OCR</span>
+  </header>
+  <main>
+    <section class="controls" aria-label="选择来源">
+      <label>PDF 文件<input id="pdf-file" type="file" accept=".pdf,application/pdf"></label>
+      <label>提取文本 JSON（可选）<input id="extraction-file" type="file" accept=".json,application/json"></label>
+      <label>旧校对结果 JSON（可选）<input id="result-file" type="file" accept=".json,application/json"></label>
+      <button id="load" type="button">载入并核验来源</button>
+      <button id="import-result" type="button" class="secondary" disabled>导入旧校对稿</button>
+      <button id="shutdown" type="button" class="secondary">关闭本地入口</button>
+      <div class="source-state-panel">
+        <p id="source-state" class="source-state" role="status" aria-live="polite">尚未载入校对来源。</p>
+        <p class="source-switch-note">选择新文件只形成“待载入”；确认并核验成功后才切换。</p>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite">请选择 PDF。未选择提取 JSON 时，会从本次 PDF 副本显式提取文本；不会启动 OCR。</p>
+    <section class="search-panel" aria-label="跨物理页查找校正文稿">
+      <div class="search-controls">
+        <label>在当前校正文稿中查找
+          <input id="search-query" type="search" maxlength="256" disabled
+                 placeholder="输入文字；首尾空白忽略，内部空白原样匹配">
+        </label>
+        <button id="search-button" type="button" disabled>查找并定位校正文稿</button>
+      </div>
+      <p id="search-state" aria-live="polite">载入来源后可跨物理页查找；激活结果会选中当前校正文稿中的该次命中；也可显式在原 PDF 文本层定位未修改页的同一出现，或定位修改页中对应原文唯一整行内的命中。</p>
+      <ol id="search-results" class="search-results"></ol>
+    </section>
+    <section class="workspace">
+      <div class="page-pane">
+        <div class="toolbar">
+          <label>物理页 <select id="page-select" disabled></select></label>
+          <label>原页倍率
+            <select id="zoom-select" disabled>
+              <option value="100" selected>100%</option>
+              <option value="150">150%</option>
+              <option value="200">200%</option>
+            </select>
+          </label>
+          <span id="page-meta"></span>
+        </div>
+        <p id="zoom-state" class="zoom-state" role="status" aria-live="polite">原页预览 100%；载入物理页后可切换 150% 或 200%。</p>
+        <p id="pdf-location-state" class="pdf-location-state" role="status" aria-live="polite">载入来源后可对未修改的可提取页使用“在原页定位”；修改页仅在命中完整落在“对应原文唯一整行”时可定位。</p>
+        <section class="modified-pages" aria-label="已修改物理页">
+          <span id="modified-pages-count">已修改页：0 页</span>
+          <select id="modified-pages-select" aria-label="按物理页顺序选择已修改页" disabled></select>
+          <button id="modified-pages-jump" type="button" class="secondary" disabled>回到该页</button>
+          <p id="modified-pages-state" role="status" aria-live="polite">没有已修改物理页；改回原文的页会自动移出。</p>
+        </section>
+        <div id="pdf-viewport" aria-label="原始 PDF 页面预览">
+          <p class="empty">载入后在此显示原始 PDF 页面。</p>
+        </div>
+      </div>
+      <div class="text-pane">
+        <label>已有提取文本（只读）<textarea id="original-text" readonly placeholder="载入后显示提取文本"></textarea></label>
+        <label>校正文稿（只编辑这里）<textarea id="edited-text" disabled placeholder="只有可提取文本的物理页可以编辑"></textarea></label>
+        <div class="page-edit-actions">
+          <button id="restore-original" type="button" class="secondary" disabled
+                  aria-describedby="page-state">恢复本页原文</button>
+          <button id="undo-restore-original" type="button" class="secondary"
+                  aria-describedby="page-state" hidden>撤销本次恢复</button>
+        </div>
+        <p id="page-state" aria-live="polite"></p>
+        <button id="export" type="button" disabled>导出新的校对结果 JSON</button>
+        <button id="export-all" type="button" class="secondary" disabled>一次另存全部已修改物理页</button>
+        <button id="copy-all" type="button" class="secondary" disabled>复制整份已校对文本</button>
+        <span id="copy-state" class="copy-state" role="status" aria-live="polite">载入来源后准备整份复制语料。</span>
+        <div id="result" class="result" role="status" aria-live="polite"></div>
+        <p class="hint">“一次另存”只收录仍与提取原文不同的物理页；改回原文的页不计入。“复制整份已校对文本”按物理页顺序合并当前有效文字，非空页之间空一行；载入来源后会预取并缓存逐页语料，准备期间按钮禁用，失败可再次点击重试；就绪后只响应用户点击写入系统剪贴板，写入失败不会修改当前草稿或读取原剪贴板。只选 PDF 时，显式载入会从本会话 PDF 副本使用固定离线 PDF.js 提取文本并保存本次提取 JSON；纯图页只显示无文本层，不会启动 OCR。提供已有提取 JSON 时仍按该文件原始字节核验身份。导入旧校对结果时会先核对所选 PDF、提取文件和结果中的整份物理页；与原文相同的合法修订记录不会变成草稿。若原 corrections 文件没有一并提供，入口不会宣称已核验其历史 SHA。跨页查找使用当前校正文稿（包括未导出草稿），按 Unicode 不区分大小写的逐页字面量匹配；不会跨页拼接，也不会把扫描/纯图页当作文字。搜索命中始终可在校正文稿中直接选中；另一点“在原页定位”对未修改页沿用全页精确映射；对修改页只有命中完整落在唯一的非空单行、该整行在修改稿和原始提取文本中逐 UTF-16 单元一致且各出现一次时才定位，称为“对应原文唯一整行”。跨行、重复整行、不同文本或过时结果不会猜测字框。原 PDF、提取 JSON 和旧校对结果均不会被修改；PDF 与提取 JSON 会复制或生成到本地结果目录的会话副本，旧校对结果只在本次内存核对中使用。</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/app/proofread.js"></script>
+</body>
+</html>

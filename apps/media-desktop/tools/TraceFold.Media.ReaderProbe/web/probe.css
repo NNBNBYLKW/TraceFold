@@ -1,0 +1,45 @@
+:root{font-family:Segoe UI,sans-serif;color:#172129;background:#eff3f5;font-size:14px}
+*{box-sizing:border-box}
+body{margin:0}
+header{display:flex;gap:24px;padding:14px 18px;background:#193e49;color:white}
+header span{opacity:.8}
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 14px;border-bottom:1px solid #c6d1d8}
+button,select,input{font:inherit;padding:6px;border:1px solid #8b9da5;border-radius:3px;background:white;color:#172129}
+button{cursor:pointer}
+button:disabled{opacity:.55}
+input{width:76px}
+input.search-input{width:240px}
+#status{padding:8px 16px;margin:0;white-space:pre-wrap}
+#viewport{height:60vh;min-height:320px;overflow:auto;background:#cdd7dc;position:relative;padding:12px}
+#surface{position:relative;min-height:100%;height:100%;margin:auto}
+.pdf-page{position:relative;margin:auto;background:white;overflow:hidden}
+.pdf-page canvas{display:block}
+.pdf-page .textLayer{position:absolute;inset:0;overflow:clip;opacity:1;line-height:1;user-select:text}
+.pdf-page .textLayer ::selection{background:#32a8e980}
+#surface>iframe{border:0;width:100%;height:100%;background:white}
+aside{padding:8px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+textarea{display:block;width:100%;height:150px;resize:vertical;font-family:Consolas,monospace}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+aside p{margin:0;grid-column:1/-1}
+#capture-state,#selection-state,#operation-result{padding:8px;border-left:4px solid #7b8d96;background:white}
+#selection-state[data-state="captured"]{border-color:#7252a3;background:#f5f0fb}
+#operation-result[data-state="captured"]{border-color:#246b8a}
+#operation-result[data-state="passed"]{border-color:#26734d;background:#eef8f1}
+#operation-result[data-state="failed"]{border-color:#b33a3a;background:#fff1f1}
+.toc-panel,.pdf-search-panel,.bookmark-panel{grid-column:1/-1;border:1px solid #c6d1d8;background:white;padding:8px}
+.toc-panel h2,.pdf-search-panel h2,.bookmark-panel h2{font-size:1rem;margin:0 0 6px}
+.toc-panel p,.pdf-search-panel p,.bookmark-panel p{margin:0 0 6px}
+.bookmark-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
+.bookmark-controls select{min-width:280px;max-width:100%}
+input.bookmark-name{width:280px;max-width:100%}
+#bookmark-state[data-state="ready"]{color:#215d40}
+#bookmark-state[data-state="failed"]{color:#a12f2f;font-weight:600}
+.toc-root,.toc-children{margin:0;padding-left:1.2rem}
+.toc-entry{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-radius:0;padding:4px;text-align:left;background:transparent}
+.toc-entry:hover,.toc-entry:focus-visible{background:#e8f3f7;outline:2px solid #2f7186}
+.toc-title{font-weight:600}
+.toc-href{color:#50666f;font-family:Consolas,monospace;font-size:.82rem;overflow-wrap:anywhere}
+.pdf-search-hit{display:grid;gap:4px;width:100%;margin:0 0 6px;text-align:left;background:#f7fafb}
+.pdf-search-hit:hover,.pdf-search-hit:focus-visible{background:#e8f3f7;outline:2px solid #2f7186}
+.pdf-search-hit-heading{font-weight:600}
+.pdf-search-hit-snippet{color:#425960;white-space:pre-wrap;overflow-wrap:anywhere}

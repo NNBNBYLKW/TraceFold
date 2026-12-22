@@ -202,7 +202,9 @@ public sealed class Mp4M4aMergeProcessorTests
             MediaKind.Video,
             "paired.mp4",
             "mp4_m4a_merge",
-            sources,
+            IsRetryable: false,
+            ErrorCode: null,
+            Sources: sources,
             PreviousAttempts: 0);
     }
 

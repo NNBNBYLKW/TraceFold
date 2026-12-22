@@ -13,6 +13,7 @@ using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Domain.Metadata;
 using TraceFold.Media.Infrastructure;
 using TraceFold.Media.Infrastructure.Filesystem;
+using TraceFold.Media.Infrastructure.Tests.Support;
 using Xunit;
 
 namespace TraceFold.Media.Infrastructure.Tests.Integration;
@@ -241,6 +242,8 @@ public sealed class OrdinaryMediaFlowTests
             services.AddSingleton<IHostApplicationLifetime, TestHostLifetime>();
             services.AddMediaApplication();
             services.AddMediaInfrastructure(data);
+            services.AddSingleton<IIngestLifecycleUseGate>(
+                new TestIngestLifecycleUseGate());
             services.AddSingleton<TimeProvider>(clock);
             if (failStageForFilename is not null)
             {

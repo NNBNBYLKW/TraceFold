@@ -1,0 +1,54 @@
+<Window
+    x:Class="TraceFold.Media.Desktop.Controls.ComicEditorWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:TraceFold.Media.Desktop.Controls">
+    <Grid
+        x:Name="EditorRoot"
+        Padding="16"
+        RowDefinitions="Auto,*,Auto"
+        RowSpacing="12"
+        AutomationProperties.AutomationId="ComicEditorWindowRoot"
+        Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Border
+            Padding="12"
+            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+            CornerRadius="6">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    x:Uid="ComicEditorHeading"
+                    x:Name="EditorHeading"
+                    FontSize="22"
+                    FontWeight="SemiBold"
+                    Text="漫画编辑器"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    x:Uid="ComicEditorDescription"
+                    x:Name="EditorDescription"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="在此窗口中完成页序调整和页面映射核对；修改会立即保存。"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer
+            x:Name="EditorContentScroll"
+            Grid.Row="1"
+            HorizontalScrollBarVisibility="Disabled"
+            HorizontalScrollMode="Disabled"
+            SizeChanged="OnEditorContentSizeChanged"
+            VerticalScrollBarVisibility="Auto"
+            VerticalScrollMode="Enabled">
+            <local:NativeComicReaderControl
+                x:Name="ReaderControl"
+                CanExpand="False" />
+        </ScrollViewer>
+
+        <TextBlock
+            x:Name="CloseErrorText"
+            Grid.Row="2"
+            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+    </Grid>
+</Window>
