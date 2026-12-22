@@ -2,7 +2,9 @@ namespace TraceFold.Media.Application.Settings;
 
 public sealed class DirectorySettingsService(
     IDirectoryProbe directoryProbe,
-    IDirectorySettingsStore settingsStore)
+    IDirectorySettingsStore settingsStore,
+    IDirectorySettingsBoundary? settingsBoundary = null,
+    ICurrentLibraryRootRoleBinder? currentLibraryRootRoleBinder = null)
 {
     private static readonly (string Field, Func<LibraryFolders, string> Select)[] Fields =
     [
@@ -11,8 +13,22 @@ public sealed class DirectorySettingsService(
         ("work", folders => folders.WorkDirectory)
     ];
 
-    public Task<LibraryFolders?> LoadAsync(CancellationToken cancellationToken) =>
-        settingsStore.LoadAsync(cancellationToken);
+    public async Task<LibraryFolders?> LoadAsync(
+        CancellationToken cancellationToken)
+    {
+        LibraryFolders? folders =
+            await settingsStore.LoadAsync(cancellationToken);
+        if (folders is not null
+            && !string.IsNullOrWhiteSpace(folders.LibraryDirectory)
+            && currentLibraryRootRoleBinder is not null)
+        {
+            await currentLibraryRootRoleBinder
+                .BindCurrentLibraryRootAsync(
+                    folders.LibraryDirectory,
+                    cancellationToken);
+        }
+        return folders;
+    }
 
     public async Task<DirectorySettingsResult> ValidateAsync(
         LibraryFolders folders,
@@ -70,6 +86,18 @@ public sealed class DirectorySettingsService(
             canonical["library"],
             canonical["work"]);
 
+        using DirectorySettingsBoundaryCheck? boundaryCheck =
+            settingsBoundary?.Check(canonicalFolders, cancellationToken);
+        if (boundaryCheck is not null)
+        {
+            if (!boundaryCheck.Result.Succeeded || boundaryCheck.Result.Folders is null)
+            {
+                return boundaryCheck.Result;
+            }
+
+            canonicalFolders = boundaryCheck.Result.Folders;
+        }
+
         AddOverlapErrors(canonicalFolders, errors);
         if (errors.Count > 0)
         {
@@ -114,7 +142,16 @@ public sealed class DirectorySettingsService(
             return validation;
         }
 
-        await settingsStore.SaveAsync(validation.Folders, cancellationToken);
+        await settingsStore.SaveAsync(
+            validation.Folders,
+            cancellationToken);
+        if (currentLibraryRootRoleBinder is not null)
+        {
+            await currentLibraryRootRoleBinder
+                .BindCurrentLibraryRootAsync(
+                    validation.Folders.LibraryDirectory,
+                    cancellationToken);
+        }
         return validation;
     }
 

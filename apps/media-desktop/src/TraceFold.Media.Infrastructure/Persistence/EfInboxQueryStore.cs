@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Application.Preview;
@@ -11,6 +12,9 @@ namespace TraceFold.Media.Infrastructure.Persistence;
 public sealed class EfInboxQueryStore(
     IDbContextFactory<MediaDesktopDbContext> contextFactory) : IInboxQueryStore
 {
+    // A review from another space or a previous service instance cannot authorize a write.
+    private readonly Guid _queryScopeId = Guid.NewGuid();
+
     public async Task<IReadOnlyList<InboxCardDto>> SearchAsync(
         InboxQuery query,
         CancellationToken cancellationToken)
@@ -23,7 +27,10 @@ public sealed class EfInboxQueryStore(
             .Include(row => row.MetadataDraft)
             .Include(row => row.ProcessingJobs)
                 .ThenInclude(job => job.Plan)
-            .Where(row => row.State != InboxItemState.Completed);
+            .Where(row =>
+                row.State != InboxItemState.Completed
+                && row.GroupingRule
+                    != ExplicitComicFolderImportIdentity.GroupingRule);
         if (query.State.HasValue)
         {
             rows = rows.Where(row => row.State == query.State.Value);
@@ -63,7 +70,11 @@ public sealed class EfInboxQueryStore(
             .Include(row => row.ProcessingJobs)
                 .ThenInclude(job => job.Plan)
             .Include(row => row.IngestOperations)
-            .SingleOrDefaultAsync(row => row.Id == inboxItemId, cancellationToken);
+            .SingleOrDefaultAsync(
+                row => row.Id == inboxItemId
+                    && row.GroupingRule
+                        != ExplicitComicFolderImportIdentity.GroupingRule,
+                cancellationToken);
         if (item?.MetadataDraft is null)
         {
             return null;
@@ -80,7 +91,8 @@ public sealed class EfInboxQueryStore(
         PreviewDescriptor? preview = null;
         PreviewPathRecord? path = await new EfPreviewPathStore(contextFactory)
             .FindAsync(owner, cancellationToken);
-        if (path is not null)
+        if (path is not null
+            && MediaPreviewPolicy.IsSupported(path.MediaKind))
         {
             preview = new PreviewDescriptor(
                 path.MediaKind,
@@ -110,7 +122,59 @@ public sealed class EfInboxQueryStore(
             item.RequiredCapability,
             item.IsRetryable,
             ToProcessing(item),
-            ToRecovery(item));
+            ToRecovery(item),
+            item.State == InboxItemState.SourceMissing
+                ? new InboxMissingReview(_queryScopeId, item.Id, item.ActualFilename,
+                    item.UpdatedAtUtc, item.MetadataDraft.Version)
+                : null);
+    }
+
+    public async Task<InboxMissingClearOutcome> ClearReviewedMissingAsync(
+        InboxMissingReview review,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(review);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (review.QueryScopeId != _queryScopeId)
+            return InboxMissingClearOutcome.Changed;
+
+        await using MediaDesktopDbContext context =
+            await contextFactory.CreateDbContextAsync(cancellationToken);
+        // Read and remove in one SQLite transaction. A stale or protected record is never a success.
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var current = await context.InboxItems.AsNoTracking()
+            .Where(item => item.Id == review.InboxItemId)
+            .Select(item => new
+            {
+                item.State,
+                item.ActualFilename,
+                item.GroupingRule,
+                item.UpdatedAtUtc,
+                Version = item.MetadataDraft == null ? (long?)null : item.MetadataDraft.Version,
+                HasHistory = item.IngestOperations.Any() || item.ProcessingJobs.Any()
+                    || context.ConflictCases.Any(conflict => conflict.InboxItemId == item.Id)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (current is null)
+            return InboxMissingClearOutcome.AlreadyAbsent;
+        if (current.State != InboxItemState.SourceMissing
+            || current.GroupingRule == ExplicitComicFolderImportIdentity.GroupingRule
+            || !string.Equals(current.ActualFilename, review.ActualFilename, StringComparison.Ordinal)
+            || current.UpdatedAtUtc != review.ObservedVersion
+            || current.Version != review.MetadataVersion)
+        {
+            return InboxMissingClearOutcome.Changed;
+        }
+        if (current.HasHistory)
+            return InboxMissingClearOutcome.HistoryRetained;
+
+        int removed = await context.InboxItems
+            .Where(item => item.Id == review.InboxItemId && item.State == InboxItemState.SourceMissing)
+            .ExecuteDeleteAsync(cancellationToken);
+        if (removed != 1)
+            return InboxMissingClearOutcome.Changed;
+        await transaction.CommitAsync(cancellationToken);
+        return InboxMissingClearOutcome.Cleared;
     }
 
     public Task ClearMissingAsync(
@@ -152,7 +216,8 @@ public sealed class EfInboxQueryStore(
                 ProcessingPresentationMapper.StepText(job.CurrentStepKey),
                 job.ProgressPercent,
                 job.ErrorCode,
-                job.IsRetryable);
+                job.IsRetryable,
+                job.CurrentStepKey);
     }
 
     private static RecoverySummaryDto? ToRecovery(InboxItemRow row)

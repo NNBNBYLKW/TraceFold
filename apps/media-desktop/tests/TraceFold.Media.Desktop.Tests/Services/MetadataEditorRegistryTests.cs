@@ -36,6 +36,20 @@ public sealed class MetadataEditorRegistryTests
         Assert.Equal(1, succeeding.CallCount);
     }
 
+    [Fact]
+    public async Task FlushAllAsync_preserves_the_typed_metadata_failure()
+    {
+        var registry = new MetadataEditorRegistry();
+        var failure = new MetadataFlushFailedException("metadata.write_failed");
+        registry.Register(new TypedFailingEditor(failure));
+
+        AggregateException error =
+            await Assert.ThrowsAsync<AggregateException>(() =>
+                registry.FlushAllAsync(CancellationToken.None));
+
+        Assert.Same(failure, Assert.Single(error.InnerExceptions));
+    }
+
     private sealed class RecordingEditor(bool throwOnFlush = false)
         : IMetadataEditorFlushable
     {
@@ -48,6 +62,16 @@ public sealed class MetadataEditorRegistryTests
             return throwOnFlush
                 ? Task.FromException(new InvalidOperationException("save failed"))
                 : Task.CompletedTask;
+        }
+    }
+
+    private sealed class TypedFailingEditor(Exception failure)
+        : IMetadataEditorFlushable
+    {
+        public Task FlushAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromException(failure);
         }
     }
 }

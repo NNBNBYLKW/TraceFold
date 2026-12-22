@@ -217,7 +217,8 @@ public sealed class ProcessedMediaIngestFlowTests
                     storage,
                     cleanup,
                     new NoOpIngestFaultInjector(),
-                    NullLogger<IngestExecutionService>.Instance),
+                    NullLogger<IngestExecutionService>.Instance,
+                    new TestIngestLifecycleUseGate()),
                 new MediaOperationCoordinator(),
                 NullLogger<IngestService>.Instance);
             return await service.IngestAsync(
@@ -248,7 +249,8 @@ public sealed class ProcessedMediaIngestFlowTests
                 storage,
                 cleanup,
                 new NoOpIngestFaultInjector(),
-                NullLogger<IngestExecutionService>.Instance);
+                NullLogger<IngestExecutionService>.Instance,
+                new TestIngestLifecycleUseGate());
             var resolution = new ConflictResolutionService(
                 conflictStore,
                 ingestStore,
@@ -365,7 +367,10 @@ public sealed class ProcessedMediaIngestFlowTests
     {
         public event EventHandler<InboxActivityEventArgs>? Changed;
 
-        public void Publish(InboxActivityKind kind) =>
+        public void Publish(
+            InboxActivityKind kind,
+            bool hasChanges = false,
+            bool isFailure = false) =>
             Changed?.Invoke(this, new InboxActivityEventArgs(kind));
 
         public Task WaitForCandidateAsync(CancellationToken cancellationToken) =>

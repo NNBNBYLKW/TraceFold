@@ -2,18 +2,22 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Preview;
 using TraceFold.Media.Domain.Ingest;
+using TraceFold.Media.Desktop.Localization;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
 public sealed partial class ConflictDialogViewModel : ObservableObject
 {
-    public ConflictDialogViewModel(ConflictCaseDto conflict)
+    public ConflictDialogViewModel(
+        ConflictCaseDto conflict,
+        IUiStringProvider strings)
     {
         ArgumentNullException.ThrowIfNull(conflict);
+        ArgumentNullException.ThrowIfNull(strings);
         Case = conflict;
-        Incoming = new ConflictMediaViewModel(conflict.Incoming);
+        Incoming = new ConflictMediaViewModel(conflict.Incoming, strings);
         Matches = conflict.Matches
-            .Select(match => new ConflictMediaViewModel(match))
+            .Select(match => new ConflictMediaViewModel(match, strings))
             .ToArray();
         Guid? selectedId = conflict.PersistedSelectedMatchId
             ?? conflict.DefaultReplaceMatchId;
@@ -37,10 +41,16 @@ public sealed partial class ConflictDialogViewModel : ObservableObject
 
 public sealed class ConflictMediaViewModel
 {
-    public ConflictMediaViewModel(ConflictMediaDto media)
+    private readonly IUiStringProvider _strings;
+
+    public ConflictMediaViewModel(
+        ConflictMediaDto media,
+        IUiStringProvider strings)
     {
         ArgumentNullException.ThrowIfNull(media);
+        ArgumentNullException.ThrowIfNull(strings);
         Media = media;
+        _strings = strings;
     }
 
     public ConflictMediaDto Media { get; }
@@ -54,13 +64,13 @@ public sealed class ConflictMediaViewModel
     public PreviewDescriptor? Preview => Media.Preview;
 
     public string RegistrationText => Media.IsIncoming
-        ? "待入库文件"
+        ? _strings.Get(UiTextKey.ConflictRegistrationIncoming)
         : Media.IsRegistered
-            ? "已登记到媒体库"
-            : "文件库中的未登记文件";
+            ? _strings.Get(UiTextKey.ConflictRegistrationRegistered)
+            : _strings.Get(UiTextKey.ConflictRegistrationUnregistered);
 
     public string ReasonText => Media.IsIncoming
-        ? "新文件"
+        ? _strings.Get(UiTextKey.ConflictReasonNew)
         : FormatReasons(Media.Reason);
 
     public string SizeText => FormatSize(Media.Size);
@@ -94,25 +104,27 @@ public sealed class ConflictMediaViewModel
     public string AuthorsText => JoinOrEmpty(Media.Metadata.Authors);
 
     public string SeriesText => string.IsNullOrWhiteSpace(Media.Metadata.Series)
-        ? "未设置"
+        ? _strings.Get(UiTextKey.ConflictValueUnset)
         : Media.Metadata.Series;
 
     public string TagsText => JoinOrEmpty(Media.Metadata.Tags);
 
-    private static string FormatReasons(ConflictReason reason)
+    private string FormatReasons(ConflictReason reason)
     {
         var values = new List<string>();
         if (reason.HasFlag(ConflictReason.Name))
         {
-            values.Add("文件同名");
+            values.Add(_strings.Get(UiTextKey.ConflictReasonName));
         }
 
         if (reason.HasFlag(ConflictReason.Content))
         {
-            values.Add("内容相同");
+            values.Add(_strings.Get(UiTextKey.ConflictReasonContent));
         }
 
-        return values.Count == 0 ? "需要确认" : string.Join("、", values);
+        return values.Count == 0
+            ? _strings.Get(UiTextKey.ConflictReasonConfirm)
+            : string.Join(_strings.Get(UiTextKey.CommonListSeparator), values);
     }
 
     private static string FormatSize(long bytes)
@@ -131,6 +143,8 @@ public sealed class ConflictMediaViewModel
             : $"{value:0.##} {units[unit]}";
     }
 
-    private static string JoinOrEmpty(IReadOnlyList<string> values) =>
-        values.Count == 0 ? "未设置" : string.Join("、", values);
+    private string JoinOrEmpty(IReadOnlyList<string> values) =>
+        values.Count == 0
+            ? _strings.Get(UiTextKey.ConflictValueUnset)
+            : string.Join(_strings.Get(UiTextKey.CommonListSeparator), values);
 }

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Domain.Metadata;
+using TraceFold.Media.Desktop.Localization;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
@@ -28,10 +29,15 @@ public sealed partial class BatchTermCoverageOptionViewModel(
 
 public sealed partial class BatchMetadataDialogViewModel : ObservableObject
 {
+    private readonly IUiStringProvider _strings;
     private IReadOnlyList<InboxSelectionEntry> _selection = [];
 
-    public BatchMetadataDialogViewModel(ITaxonomySearchService taxonomy)
+    public BatchMetadataDialogViewModel(
+        ITaxonomySearchService taxonomy,
+        IUiStringProvider strings)
     {
+        ArgumentNullException.ThrowIfNull(strings);
+        _strings = strings;
         AddAuthorPicker = new(
             taxonomy, TaxonomyKind.Author, "BatchMetadataAddAuthor");
         AddTagPicker = new(
@@ -167,7 +173,7 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
                 BatchMetadataMode.Remove => BuildRemoveCommand(),
                 BatchMetadataMode.Replace => BuildReplaceCommand(),
                 _ => throw new BatchMetadataEditorValidationException(
-                    "批量资料操作无效。")
+                    _strings.Get(UiTextKey.BatchMetadataInvalidOperation))
             };
             error = null;
             StatusMessage = string.Empty;
@@ -183,7 +189,7 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
         catch (ArgumentException)
         {
             command = null;
-            error = "批量资料输入无效，请检查后重试。";
+            error = _strings.Get(UiTextKey.BatchMetadataInputInvalid);
             StatusMessage = error;
             return false;
         }
@@ -194,14 +200,18 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(result);
         LastResult = result;
         StatusMessage = result.Succeeded
-            ? $"已修改 {result.ChangedCount} 项资料，{result.UnchangedCount} 项无变化。"
+            ? string.Format(
+                System.Globalization.CultureInfo.CurrentCulture,
+                _strings.Get(UiTextKey.BatchMetadataUpdatedFormat),
+                result.ChangedCount,
+                result.UnchangedCount)
             : ResultError(result.ErrorCode);
     }
 
     public void ReportInputError(string message)
     {
         StatusMessage = string.IsNullOrWhiteSpace(message)
-            ? "输入无效，请检查后重试。"
+            ? _strings.Get(UiTextKey.BatchMetadataInputInvalid)
             : message;
     }
 
@@ -255,7 +265,7 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
         if (authors.Length == 0 && tags.Length == 0)
         {
             throw new BatchMetadataEditorValidationException(
-                "请先选择至少一个要添加的作者或标签。");
+                _strings.Get(UiTextKey.BatchMetadataAddSelectionRequired));
         }
 
         return BatchMetadataCommand.Create(
@@ -283,7 +293,7 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
         if (authors.Length == 0 && tags.Length == 0)
         {
             throw new BatchMetadataEditorValidationException(
-                "请先选择至少一个要移除的作者或标签。");
+                _strings.Get(UiTextKey.BatchMetadataRemoveSelectionRequired));
         }
 
         return BatchMetadataCommand.Create(
@@ -301,7 +311,7 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
             && !ReplaceTagsEnabled)
         {
             throw new BatchMetadataEditorValidationException(
-                "请先启用至少一个要替换的字段。");
+                _strings.Get(UiTextKey.BatchMetadataReplaceFieldRequired));
         }
 
         BatchMetadataSetEdit authors = ReplaceSetEdit(
@@ -337,11 +347,11 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
             ReplaceSeriesPicker.SelectedValues.SingleOrDefault();
         return selected is null
             ? throw new BatchMetadataEditorValidationException(
-                "已启用的替换字段必须选择资料或明确清空。")
+                _strings.Get(UiTextKey.BatchMetadataReplaceValueOrClear))
             : new(BatchMetadataFieldOperation.Replace, selected);
     }
 
-    private static BatchMetadataSetEdit ReplaceSetEdit(
+    private BatchMetadataSetEdit ReplaceSetEdit(
         bool enabled,
         bool clear,
         IReadOnlyList<BatchTaxonomyReference> values)
@@ -358,7 +368,7 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
 
         return values.Count == 0
             ? throw new BatchMetadataEditorValidationException(
-                "已启用的替换字段必须选择资料或明确清空。")
+                _strings.Get(UiTextKey.BatchMetadataReplaceValueOrClear))
             : new(BatchMetadataFieldOperation.Replace, values.ToArray());
     }
 
@@ -369,13 +379,13 @@ public sealed partial class BatchMetadataDialogViewModel : ObservableObject
             ? BatchMetadataSetEdit.Unchanged
             : new(operation, values);
 
-    private static string ResultError(string? errorCode) => errorCode switch
+    private string ResultError(string? errorCode) => errorCode switch
     {
         "batch.metadata.version_conflict" =>
-            "选择中的资料已变化，当前输入已保留，请重新提交。",
+            _strings.Get(UiTextKey.BatchMetadataVersionConflict),
         "batch.metadata.selection_changed" =>
-            "选择已变化，当前输入已保留，请重新选择后重试。",
-        _ => "批量修改未完成，当前输入已保留，可直接重试。"
+            _strings.Get(UiTextKey.BatchMetadataSelectionChanged),
+        _ => _strings.Get(UiTextKey.BatchMetadataIncomplete)
     };
 
     private sealed class BatchMetadataEditorValidationException(string message)

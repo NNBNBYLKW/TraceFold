@@ -89,6 +89,9 @@ public sealed class ProcessingPlannerTests
             MediaKind.Video,
             "paired.mp4",
             capability,
+            IsRetryable: false,
+            ErrorCode: null,
+            Sources:
             [
                 new ProcessingCandidateSource(
                     Guid.NewGuid(),

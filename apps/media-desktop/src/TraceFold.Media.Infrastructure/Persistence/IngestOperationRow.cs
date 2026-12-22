@@ -37,6 +37,8 @@ internal sealed class IngestOperationRow
 
     public long? ReplacementAssetMetadataVersion { get; set; }
 
+    public long? ReplacementAssetLifecycleVersion { get; set; }
+
     public string? ExpectedTargetRelativePath { get; set; }
 
     public long? ExpectedTargetSize { get; set; }

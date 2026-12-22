@@ -1,5 +1,6 @@
 using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Intake;
+using TraceFold.Media.Application.Library;
 using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Domain.Ingest;
 using TraceFold.Media.Infrastructure.Persistence;
@@ -36,6 +37,117 @@ public sealed class ConflictPersistenceTests
         Assert.Equal(["Alice", "Bob"], matches[0].Metadata.Authors);
         Assert.Equal("Series One", matches[0].Metadata.Series);
         Assert.Equal(["Nature", "Night"], matches[0].Metadata.Tags);
+    }
+
+    [Fact]
+    public async Task ReplaceOpen_rejects_registered_match_removed_after_candidate_read()
+    {
+        await using Fixture fixture = await Fixture.CreateAsync();
+        using TestDirectory root = TestDirectory.Create();
+        string library = Path.Combine(root.Path, "library");
+        Directory.CreateDirectory(library);
+        await fixture.Database.InsertStage1SettingsAsync(
+            Path.Combine(root.Path, "inbox"),
+            library,
+            Path.Combine(root.Path, "work"));
+        Guid assetId = await fixture.InsertAssetAsync(
+            "same.jpg",
+            HashA,
+            "same");
+        RegisteredConflictCandidate candidate =
+            Assert.Single(await fixture.Store.FindRegisteredCandidatesAsync(
+                "same.jpg",
+                HashA,
+                fixture.Token));
+        Assert.Equal(assetId, candidate.AssetId);
+        ConflictMatchRecord staleMatch = RegisteredMatch(candidate);
+        var removalStore = new EfLibraryMissingRecordStore(
+            fixture.Database.CreateContextFactory(),
+            new FixedAvailabilityProbe(
+                LibraryAssetAvailability.ConfirmedMissing));
+        long lifecycleVersion = await fixture.Database.ScalarAsync<long>(
+            "SELECT lifecycle_version FROM media_assets WHERE id = $id",
+            ("$id", assetId));
+        LibraryRemoveMissingResult removed = await removalStore.RemoveAsync(
+            new LibraryRemoveMissingRequest(
+                AssetId: assetId,
+                ExpectedMetadataVersion: candidate.AssetMetadataVersion,
+                ExpectedLifecycleVersion: lifecycleVersion,
+                ExpectedLibraryDirectory: library,
+                ExpectedRelativePath: candidate.RelativePath),
+            fixture.Token);
+        Assert.True(removed.Succeeded, removed.ErrorCode);
+
+        await Assert.ThrowsAsync<ConflictCandidatesChangedException>(() =>
+            fixture.Store.ReplaceOpenAsync(
+                fixture.ItemId,
+                new ConflictInputSnapshot(
+                    "T:/inbox/same.jpg",
+                    3,
+                    Instant,
+                    HashA,
+                    "same.jpg",
+                    2),
+                [staleMatch],
+                fixture.Token));
+
+        Assert.Equal(0, await fixture.Database.ScalarAsync<long>(
+            "SELECT COUNT(*) FROM conflict_cases"));
+        Assert.Equal(0, await fixture.Database.ScalarAsync<long>(
+            "SELECT COUNT(*) FROM conflict_matches"));
+        Assert.Empty(await fixture.Store.FindRegisteredCandidatesAsync(
+            "same.jpg",
+            HashA,
+            fixture.Token));
+    }
+
+    [Fact]
+    public async Task ReplaceOpen_rejects_registered_match_when_version_or_path_changed()
+    {
+        await using Fixture fixture = await Fixture.CreateAsync();
+        Guid assetId = await fixture.InsertAssetAsync("same.jpg", HashA, "same");
+        RegisteredConflictCandidate candidate =
+            Assert.Single(await fixture.Store.FindRegisteredCandidatesAsync(
+                "same.jpg",
+                HashA,
+                fixture.Token));
+        ConflictMatchRecord staleMatch = RegisteredMatch(candidate);
+        var input = new ConflictInputSnapshot(
+            "T:/inbox/same.jpg",
+            3,
+            Instant,
+            HashA,
+            "same.jpg",
+            2);
+
+        await fixture.Database.SetFormalAssetVersionAsync(
+            assetId,
+            candidate.AssetMetadataVersion + 1);
+        await Assert.ThrowsAsync<ConflictCandidatesChangedException>(() =>
+            fixture.Store.ReplaceOpenAsync(
+                fixture.ItemId,
+                input,
+                [staleMatch],
+                fixture.Token));
+
+        await fixture.Database.SetFormalAssetVersionAsync(
+            assetId,
+            candidate.AssetMetadataVersion);
+        await fixture.Database.ExecuteSqlAsync($"""
+            UPDATE media_assets
+            SET relative_path = 'renamed.jpg',
+                normalized_relative_path = 'RENAMED.JPG'
+            WHERE id = '{assetId.ToString().ToUpperInvariant()}'
+            """);
+        await Assert.ThrowsAsync<ConflictCandidatesChangedException>(() =>
+            fixture.Store.ReplaceOpenAsync(
+                fixture.ItemId,
+                input,
+                [staleMatch],
+                fixture.Token));
+
+        Assert.Equal(0, await fixture.Database.ScalarAsync<long>(
+            "SELECT COUNT(*) FROM conflict_cases"));
     }
 
     [Fact]
@@ -234,31 +346,37 @@ public sealed class ConflictPersistenceTests
             bool includeMetadata = false)
         {
             Guid assetId = Guid.NewGuid();
+            string assetKey = assetId.ToString("D").ToUpperInvariant();
+            string series = _series.ToString("D").ToUpperInvariant();
             await Database.ExecuteSqlAsync($"""
                 INSERT INTO media_assets
                     (id, media_kind, actual_filename, relative_path,
                      normalized_relative_path, display_name, size, sha256,
                      series_id, metadata_version, created_at_utc, updated_at_utc)
                 VALUES
-                    ('{assetId}', 'image', '{filename}', '{filename}',
+                    ('{assetKey}', 'image', '{filename}', '{filename}',
                      '{filename.ToUpperInvariant()}', '{display}', 3, '{hash}',
-                     {(includeMetadata ? $"'{_series}'" : "NULL")}, 4,
+                     {(includeMetadata ? $"'{series}'" : "NULL")}, 4,
                      '{Instant:O}', '{Instant:O}')
                 """);
             if (includeMetadata)
             {
+                string authorOne = _author1.ToString("D").ToUpperInvariant();
+                string authorTwo = _author2.ToString("D").ToUpperInvariant();
+                string tagOne = _tag1.ToString("D").ToUpperInvariant();
+                string tagTwo = _tag2.ToString("D").ToUpperInvariant();
                 await Database.ExecuteSqlAsync(
                     $"""
                     INSERT INTO media_asset_authors
                         (media_asset_id, author_id, ordinal)
-                    VALUES ('{assetId}', '{_author1}', 0),
-                           ('{assetId}', '{_author2}', 1)
+                    VALUES ('{assetKey}', '{authorOne}', 0),
+                           ('{assetKey}', '{authorTwo}', 1)
                     """,
                     $"""
                     INSERT INTO media_asset_tags
                         (media_asset_id, tag_id, ordinal)
-                    VALUES ('{assetId}', '{_tag1}', 0),
-                           ('{assetId}', '{_tag2}', 1)
+                    VALUES ('{assetKey}', '{tagOne}', 0),
+                           ('{assetKey}', '{tagTwo}', 1)
                     """);
             }
 
@@ -316,7 +434,8 @@ public sealed class ConflictPersistenceTests
                 (id, kind, display_name, normalized_name,
                  created_at_utc, updated_at_utc)
             VALUES
-                ('{id}', '{kind}', '{display}', '{normalized}',
+                ('{id.ToString("D").ToUpperInvariant()}',
+                 '{kind}', '{display}', '{normalized}',
                  '{Instant:O}', '{Instant:O}')
             """;
     }
@@ -324,5 +443,38 @@ public sealed class ConflictPersistenceTests
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private static ConflictMatchRecord RegisteredMatch(
+        RegisteredConflictCandidate candidate) =>
+        new(
+            Guid.NewGuid(),
+            candidate.DatabaseReason,
+            true,
+            candidate.AssetId,
+            candidate.AssetMetadataVersion,
+            candidate.RelativePath,
+            candidate.ActualFilename,
+            candidate.DisplayName,
+            candidate.MediaKind,
+            candidate.StoredSize,
+            Instant,
+            candidate.StoredSha256,
+            candidate.Metadata,
+            new ConflictTechnicalMetadata("jpg", 1, 1, null));
+
+    private sealed class FixedAvailabilityProbe(
+        params LibraryAssetAvailability[] states) : ILibraryAvailabilityProbe
+    {
+        public ValueTask<IReadOnlyList<LibraryAssetAvailability>> ProbeAsync(
+            string libraryDirectory,
+            IReadOnlyList<string> relativePaths,
+            CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<LibraryAssetAvailability>>(
+                states.Length == relativePaths.Count
+                    ? states
+                    : Enumerable.Repeat(
+                        LibraryAssetAvailability.ConfirmedMissing,
+                        relativePaths.Count).ToArray());
     }
 }

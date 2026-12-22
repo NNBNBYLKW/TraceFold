@@ -4,11 +4,13 @@ using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Application.Preview;
 using TraceFold.Media.Domain.Inbox;
+using TraceFold.Media.Desktop.Localization;
 
 namespace TraceFold.Media.Desktop.Pages;
 
 public sealed partial class InboxInspectorViewModel(
-    MetadataEditorViewModel metadata) : ObservableObject
+    MetadataEditorViewModel metadata,
+    IUiStringProvider strings) : ObservableObject
 {
     [ObservableProperty]
     public partial Guid? InboxItemId { get; private set; }
@@ -17,13 +19,19 @@ public sealed partial class InboxInspectorViewModel(
     public partial string ActualFilename { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateLabel))]
     public partial InboxItemState? State { get; private set; }
 
     [ObservableProperty]
     public partial PreviewDescriptor? Preview { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditMetadata))]
     public partial InboxAction AllowedActions { get; private set; }
+
+    public bool CanEditMetadata => AllowedActions.HasFlag(InboxAction.EditMetadata);
+
+    internal InboxMissingReview? MissingReview { get; private set; }
 
     [ObservableProperty]
     public partial string StatusMessage { get; private set; } = string.Empty;
@@ -91,22 +99,40 @@ public sealed partial class InboxInspectorViewModel(
 
     public MetadataEditorViewModel Metadata { get; } = metadata;
 
+    public string StateLabel =>
+        State is InboxItemState state
+            ? InboxStateTextPresenter.Project(state, null, strings).StatusText
+            : string.Empty;
+
     public async Task LoadAsync(
         InboxDetailsDto details,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool forceMetadataReload = false,
+        Func<bool>? isCurrent = null)
     {
         ArgumentNullException.ThrowIfNull(details);
-        await Metadata.LoadAsync(
-            new MetadataOwner(MetadataOwnerKind.InboxItem, details.Card.Id),
-            cancellationToken);
+        var owner = new MetadataOwner(MetadataOwnerKind.InboxItem, details.Card.Id);
+        if (forceMetadataReload && Metadata.Owner == owner)
+        {
+            await Metadata.ReloadAsync(owner, cancellationToken, isCurrent);
+        }
+        else
+        {
+            await Metadata.LoadAsync(owner, cancellationToken, isCurrent);
+        }
+        if (cancellationToken.IsCancellationRequested || isCurrent?.Invoke() == false
+            || Metadata.Owner != owner)
+            return;
+
         InboxItemId = details.Card.Id;
         ActualFilename = details.Card.ActualFilename;
         State = details.Card.State;
         Preview = details.Preview;
         AllowedActions = details.AllowedActions;
+        MissingReview = details.MissingReview;
         ErrorCode = details.ErrorCode;
         RequiredCapability = details.RequiredCapability;
-        StatusMessage = StateMessage(details.Card.State);
+        StatusMessage = StateMessage(details.Card.State, strings);
         ApplyProcessing(details);
         ApplyRecovery(details);
     }
@@ -118,6 +144,7 @@ public sealed partial class InboxInspectorViewModel(
         State = null;
         Preview = null;
         AllowedActions = InboxAction.None;
+        MissingReview = null;
         StatusMessage = string.Empty;
         ErrorCode = null;
         RequiredCapability = null;
@@ -141,17 +168,18 @@ public sealed partial class InboxInspectorViewModel(
     private void ApplyProcessing(InboxDetailsDto details)
     {
         ProcessingSummaryDto? processing = details.Processing;
+        InboxStateTextProjection text = InboxStateTextPresenter.Project(
+            details.Card.State,
+            processing is null
+                ? null
+                : new InboxProcessingTextFacts(
+                    processing.Status,
+                    processing.StepKey,
+                    processing.ProgressPercent),
+            strings);
         ProcessorName = processing?.ProcessorDisplayName ?? string.Empty;
-        ProcessingStatusText = details.Card.State switch
-        {
-            InboxItemState.ProcessingQueued => "排队中",
-            InboxItemState.Processing => "处理中",
-            InboxItemState.ProcessingInterrupted => "已中断",
-            InboxItemState.Failed when processing is not null => "处理失败",
-            InboxItemState.RequiresProcessing => "等待开始",
-            _ => string.Empty
-        };
-        ProcessingStepText = processing?.StepText ?? string.Empty;
+        ProcessingStatusText = text.ProcessingStatusText;
+        ProcessingStepText = text.ProcessingStepText;
         ProcessingProgressPercent = processing?.ProgressPercent ?? 0;
         ProcessingVisibility = details.Card.State is
             InboxItemState.RequiresProcessing or
@@ -192,12 +220,12 @@ public sealed partial class InboxInspectorViewModel(
         RecoveryStatusText = recovery?.Stage switch
         {
             TraceFold.Media.Domain.Ingest.IngestOperationStage.RecoveryBlocked =>
-                "无法自动恢复，请重新检查。",
+                strings.Get(UiTextKey.InboxInspectorRecoveryBlocked),
             TraceFold.Media.Domain.Ingest.IngestOperationStage.CleanupPending
                 when recovery.NextCleanupAttemptAtUtc is not null =>
-                "入库完成，等待再次清理。",
+                strings.Get(UiTextKey.InboxInspectorCleanupScheduled),
             TraceFold.Media.Domain.Ingest.IngestOperationStage.CleanupPending =>
-                "入库完成，清理需要手动重试。",
+                strings.Get(UiTextKey.InboxInspectorCleanupManual),
             _ => string.Empty
         };
         RecoveryVisibility = recovery is null
@@ -215,27 +243,29 @@ public sealed partial class InboxInspectorViewModel(
                 : Visibility.Collapsed;
     }
 
-    private static string StateMessage(InboxItemState state) =>
+    private static string StateMessage(
+        InboxItemState state,
+        IUiStringProvider strings) =>
         state switch
         {
             InboxItemState.RequiresProcessing =>
-                "此文件需要先完成前置处理。",
+                strings.Get(UiTextKey.InboxInspectorStateRequiresProcessing),
             InboxItemState.ProcessingQueued =>
-                "前置处理已排队，源文件会保持不变。",
+                strings.Get(UiTextKey.InboxInspectorStateQueued),
             InboxItemState.Processing =>
-                "正在生成可验证的入库文件。",
+                strings.Get(UiTextKey.InboxInspectorStateProcessing),
             InboxItemState.ProcessingInterrupted =>
-                "前置处理已中断，可确认源文件后重试。",
+                strings.Get(UiTextKey.InboxInspectorStateInterrupted),
             InboxItemState.ConflictBlocked =>
-                "检测到同名或重复内容，源文件已保留。",
+                strings.Get(UiTextKey.InboxInspectorStateConflict),
             InboxItemState.SourceMissing =>
-                "源文件已不存在，可清除这条失效记录。",
+                strings.Get(UiTextKey.InboxInspectorStateSourceMissing),
             InboxItemState.Failed =>
-                "处理失败，源文件仍保留；可在确认后重试。",
+                strings.Get(UiTextKey.InboxInspectorStateFailed),
             InboxItemState.CleanupPending =>
-                "正式文件已保存，源文件清理尚未完成。",
+                strings.Get(UiTextKey.InboxInspectorStateCleanupPending),
             InboxItemState.RecoveryBlocked =>
-                "恢复证据不明确，文件保持不变。",
+                strings.Get(UiTextKey.InboxInspectorStateRecoveryBlocked),
             _ => string.Empty
         };
 }

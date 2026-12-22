@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using TraceFold.Media.Application.Comics;
 using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Application.Storage;
@@ -33,6 +35,150 @@ public sealed class IngestCleanupServiceTests
             TestContext.Current.CancellationToken);
 
         Assert.False(result.Completed);
+        Assert.Equal(1, store.ScheduledFailureCount);
+        Assert.Equal(now.AddSeconds(30), store.ScheduledAtUtc);
+        Assert.Equal("ingest.cleanup_failed", store.ScheduledErrorCode);
+        Assert.Equal(1, signal.Count);
+    }
+
+    [Fact]
+    public async Task Entry_cleanup_exception_logs_only_safe_fields_and_stays_pending()
+    {
+        DateTimeOffset now = DateTimeOffset.Parse("2026-08-24T09:00:00Z");
+        IngestOperationRecord operation = Operation();
+        const string pathSentinel = "C:/controlled/private-source.bin";
+        const string messageSentinel = "PRIVATE_EXCEPTION_MESSAGE";
+        IngestCleanupEntryRecord entry = Entry(
+            operation.Id,
+            IngestCleanupKind.InboxSource,
+            pathSentinel);
+        var store = new CleanupStore([entry]);
+        var logger = new RecordingLogger<IngestCleanupService>();
+        var error = new IOException(messageSentinel);
+        var signal = new CleanupSignal();
+        var cleanup = new IngestCleanupService(
+            store,
+            new ThrowingCleanupStorage(error),
+            logger,
+            workStore: store,
+            timeProvider: new FixedTimeProvider(now),
+            signal: signal);
+
+        CleanupResult result = await cleanup.CleanupAsync(
+            operation,
+            new LibraryFolders("C:/inbox", "C:/library", "C:/work"),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Completed);
+        Assert.Equal("ingest.cleanup_failed", result.ErrorCode);
+        Assert.Equal(1, store.ScheduledFailureCount);
+        Assert.Equal(now.AddSeconds(30), store.ScheduledAtUtc);
+        Assert.Equal("ingest.cleanup_failed", store.ScheduledErrorCode);
+        Assert.Equal(1, signal.Count);
+        string message = Assert.Single(logger.Messages);
+        Assert.Contains(
+            $"OperationId={operation.Id}",
+            message,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            $"EntryId={entry.Id}",
+            message,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "Phase=delete-cleanup-entry",
+            message,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "CleanupKind=InboxSource",
+            message,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "ExceptionType=System.IO.IOException",
+            message,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            $"HResult={error.HResult}",
+            message,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            messageSentinel,
+            message,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            pathSentinel,
+            message,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.Null(Assert.Single(logger.Exceptions));
+    }
+
+    [Fact]
+    public async Task Temporary_cleanup_exception_logs_safe_phase_and_stays_pending()
+    {
+        IngestOperationRecord operation = Operation();
+        const string messageSentinel = "PRIVATE_TEMPORARY_MESSAGE";
+        var store = new CleanupStore(
+            [Entry(operation.Id, IngestCleanupKind.InboxSource, "C:/inbox/file")]);
+        var logger = new RecordingLogger<IngestCleanupService>();
+        var error = new IOException(messageSentinel);
+        var cleanup = new IngestCleanupService(
+            store,
+            new TemporaryThrowingCleanupStorage(error),
+            logger,
+            workStore: store,
+            timeProvider: TimeProvider.System);
+
+        CleanupResult result = await cleanup.CleanupAsync(
+            operation,
+            new LibraryFolders("C:/inbox", "C:/library", "C:/work"),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Completed);
+        Assert.Equal("ingest.cleanup_failed", result.ErrorCode);
+        Assert.Equal(1, store.ScheduledFailureCount);
+        Assert.Equal("ingest.cleanup_failed", store.ScheduledErrorCode);
+        string message = Assert.Single(logger.Messages);
+        Assert.Contains(
+            "Phase=temporary-files",
+            message,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "ExceptionType=System.IO.IOException",
+            message,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            $"HResult={error.HResult}",
+            message,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            messageSentinel,
+            message,
+            StringComparison.Ordinal);
+        Assert.Null(Assert.Single(logger.Exceptions));
+    }
+
+    [Fact]
+    public async Task Throwing_logger_does_not_interrupt_pending_or_retry_schedule()
+    {
+        DateTimeOffset now = DateTimeOffset.Parse("2026-08-24T09:00:00Z");
+        IngestOperationRecord operation = Operation();
+        var store = new CleanupStore(
+            [Entry(operation.Id, IngestCleanupKind.InboxSource, "C:/inbox/file")]);
+        var signal = new CleanupSignal();
+        var cleanup = new IngestCleanupService(
+            store,
+            new ThrowingCleanupStorage(new IOException("locked")),
+            new ThrowingLogger<IngestCleanupService>(),
+            workStore: store,
+            timeProvider: new FixedTimeProvider(now),
+            signal: signal);
+
+        CleanupResult result = await cleanup.CleanupAsync(
+            operation,
+            new LibraryFolders("C:/inbox", "C:/library", "C:/work"),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Completed);
+        Assert.Equal("ingest.cleanup_failed", result.ErrorCode);
         Assert.Equal(1, store.ScheduledFailureCount);
         Assert.Equal(now.AddSeconds(30), store.ScheduledAtUtc);
         Assert.Equal("ingest.cleanup_failed", store.ScheduledErrorCode);
@@ -109,6 +255,65 @@ public sealed class IngestCleanupServiceTests
         Assert.Equal("ingest.cleanup_source_changed", result.ErrorCode);
     }
 
+    [Fact]
+    public async Task Retained_reconciliation_backup_is_not_deleted_and_cleanup_completes()
+    {
+        IngestOperationRecord operation = Operation();
+        var store = new CleanupStore(
+        [
+            Entry(
+                operation.Id,
+                IngestCleanupKind.ReplacementBackup,
+                "C:/work/prior.cbz",
+                Guid.NewGuid())
+        ]);
+        var cleanup = new IngestCleanupService(
+            store,
+            new CleanupStorage(),
+            workStore: store);
+
+        CleanupResult result = await cleanup.CleanupAsync(
+            operation,
+            new LibraryFolders("C:/inbox", "C:/library", "C:/work"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Completed);
+        Assert.Empty(store.CompletedCleanupEntryIds);
+        Assert.Contains(operation.Id, store.CompletedOperationIds);
+    }
+
+    [Fact]
+    public async Task Typed_directory_cleanup_uses_owned_staging_not_legacy_source_entry()
+    {
+        IngestOperationRecord operation = Operation() with
+        {
+            ExpectedComicSourceManifest =
+                DirectoryManifest(),
+            ExpectedComicSourceStageOperationId =
+                Guid.NewGuid(),
+            ExpectedComicSourceStagingKind =
+                ComicSourceStagingKind.LibraryIncoming
+        };
+        var store = new CleanupStore([]);
+        var storage = new CleanupStorage();
+        var cleanup = new IngestCleanupService(store, storage);
+
+        CleanupResult result = await cleanup.CleanupAsync(
+            operation,
+            new LibraryFolders(
+                "C:/inbox",
+                "C:/library",
+                "C:/work"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Completed);
+        Assert.True(storage.TypedDirectoryCleanup);
+        Assert.Empty(store.CompletedCleanupEntryIds);
+        Assert.Contains(
+            operation.Id,
+            store.CompletedOperationIds);
+    }
+
     private static IngestOperationRecord Operation() =>
         new(
             Guid.NewGuid(), Guid.NewGuid(), IngestOperationStage.DatabaseCommitted,
@@ -120,17 +325,41 @@ public sealed class IngestCleanupServiceTests
     private static IngestCleanupEntryRecord Entry(
         Guid operationId,
         IngestCleanupKind kind,
-        string path) =>
+        string path,
+        Guid? retainedForReconciliationId = null) =>
         new(
             Guid.NewGuid(),
             operationId,
             new IngestCleanupFile(kind, path, 3, new string('A', 64)),
-            false);
+            false,
+            retainedForReconciliationId);
+
+    private static ComicSourceManifest DirectoryManifest()
+    {
+        string hash = new('A', 64);
+        return ComicSourceManifest.FromDirectory(
+            [new ComicDirectoryFile("1.png", 1, hash)],
+            [],
+            [
+                new ComicContentPage(
+                    ComicDirectoryIdentity.PageId("1.png", hash),
+                    "1.png",
+                    0,
+                    ComicImageFormat.Png,
+                    1,
+                    hash,
+                    1,
+                    1,
+                    null)
+            ]);
+    }
 
     private sealed class CleanupStore(IReadOnlyList<IngestCleanupEntryRecord> entries)
         : IIngestStore, IIngestCleanupWorkStore
     {
         public List<Guid> CompletedCleanupEntryIds { get; } = [];
+
+        public List<Guid> CompletedOperationIds { get; } = [];
 
         public int? ScheduledFailureCount { get; private set; }
 
@@ -145,7 +374,11 @@ public sealed class IngestCleanupServiceTests
             return Task.CompletedTask;
         }
         public Task MarkCleanupPendingAsync(Guid operationId, string errorCode, CancellationToken cancellationToken) => Task.CompletedTask;
-        public Task CompleteAsync(Guid operationId, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task CompleteAsync(Guid operationId, CancellationToken cancellationToken)
+        {
+            CompletedOperationIds.Add(operationId);
+            return Task.CompletedTask;
+        }
         public Task ScheduleCleanupRetryAsync(Guid operationId, string errorCode, int failureCount, DateTimeOffset? nextAttemptAtUtc, CancellationToken cancellationToken)
         {
             ScheduledErrorCode = errorCode;
@@ -172,9 +405,19 @@ public sealed class IngestCleanupServiceTests
     {
         private readonly Queue<SourceDeleteOutcome> outcomes = new(outcomes);
 
+        public bool TypedDirectoryCleanup { get; private set; }
+
         public Task<SourceDeleteResult> DeleteCleanupFileIfMatchesAsync(LibraryFolders folders, IngestCleanupFile cleanupFile, CancellationToken cancellationToken) =>
             Task.FromResult(new SourceDeleteResult(outcomes.Dequeue()));
         public Task CleanupTemporaryFilesAsync(Guid operationId, LibraryFolders folders, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task CleanupComicSourceStagingAsync(
+            LibraryFolders folders,
+            IngestOperationRecord operation,
+            CancellationToken cancellationToken)
+        {
+            TypedDirectoryCleanup = true;
+            return Task.CompletedTask;
+        }
         public Task<bool> TargetExistsAsync(LibraryFolders folders, string targetFilename, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StagedFile> StageAsync(Guid operationId, LibraryFolders folders, string sourcePath, string expectedSha256, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CommittedFile> CommitAsync(Guid operationId, LibraryFolders folders, StagedFile staged, string targetFilename, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -197,6 +440,62 @@ public sealed class IngestCleanupServiceTests
         public Task<SourceDeleteResult> DeleteSourceIfMatchesAsync(LibraryFolders folders, string sourcePath, long expectedSize, string expectedSha256, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<bool> VerifyCommittedAsync(LibraryFolders folders, CommittedFile committed, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task CleanupTemporaryFilesAsync(Guid operationId, LibraryFolders folders, CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
+    private sealed class TemporaryThrowingCleanupStorage(Exception error)
+        : IControlledMediaStorage
+    {
+        public Task<SourceDeleteResult> DeleteCleanupFileIfMatchesAsync(
+            LibraryFolders folders,
+            IngestCleanupFile cleanupFile,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new SourceDeleteResult(SourceDeleteOutcome.Deleted));
+
+        public Task<bool> TargetExistsAsync(LibraryFolders folders, string targetFilename, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<StagedFile> StageAsync(Guid operationId, LibraryFolders folders, string sourcePath, string expectedSha256, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CommittedFile> CommitAsync(Guid operationId, LibraryFolders folders, StagedFile staged, string targetFilename, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<SourceDeleteResult> DeleteSourceIfMatchesAsync(LibraryFolders folders, string sourcePath, long expectedSize, string expectedSha256, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> VerifyCommittedAsync(LibraryFolders folders, CommittedFile committed, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task CleanupTemporaryFilesAsync(Guid operationId, LibraryFolders folders, CancellationToken cancellationToken) => Task.FromException(error);
+    }
+
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        public List<string> Messages { get; } = [];
+
+        public List<Exception?> Exceptions { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            Messages.Add(formatter(state, exception));
+            Exceptions.Add(exception);
+        }
+    }
+
+    private sealed class ThrowingLogger<T> : ILogger<T>
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            throw new InvalidOperationException("logger failure");
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

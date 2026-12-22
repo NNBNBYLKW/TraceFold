@@ -251,7 +251,8 @@ public sealed class LibraryBatchEditorService : ILibraryBatchEditorService
         LibraryActivityEventArgs args)
     {
         if (args.Kind is not (LibraryActivityKind.SingleMetadataChanged
-            or LibraryActivityKind.TaxonomyChanged))
+            or LibraryActivityKind.TaxonomyChanged
+            or LibraryActivityKind.LibraryRecordRemoved))
         {
             return;
         }

@@ -66,7 +66,9 @@ public sealed class EfPreviewPathStore(
             string processedPath = ControlledPathGuard.RequireDescendant(
                 workRoot,
                 Path.Combine(workRoot, processed.RelativePath));
-            return new PreviewPathRecord(processed.MediaKind, processedPath);
+            return new PreviewPathRecord(
+                processed.MediaKind,
+                processedPath);
         }
 
         var record = await (
@@ -84,7 +86,9 @@ public sealed class EfPreviewPathStore(
         string trustedPath = ControlledPathGuard.RequireDirectChild(
             inboxRoot,
             record.NormalizedPath);
-        return new PreviewPathRecord(record.MediaKind, trustedPath);
+        return new PreviewPathRecord(
+            record.MediaKind,
+            trustedPath);
     }
 
     private static async Task<PreviewPathRecord?> FindAssetAsync(
@@ -96,16 +100,34 @@ public sealed class EfPreviewPathStore(
         var record = await context.MediaAssets
             .AsNoTracking()
             .Where(row => row.Id == assetId)
-            .Select(row => new { row.MediaKind, row.RelativePath })
+            .Select(row => new
+            {
+                row.MediaKind,
+                row.RelativePath,
+                row.NormalizedRelativePath
+            })
             .SingleOrDefaultAsync(cancellationToken);
         if (record is null)
         {
             return null;
         }
 
-        string trustedPath = ControlledPathGuard.RequireDescendant(
-            libraryRoot,
-            Path.Combine(libraryRoot, record.RelativePath));
-        return new PreviewPathRecord(record.MediaKind, trustedPath);
+        string trustedPath;
+        try
+        {
+            trustedPath = ControlledPathGuard.RequireDescendant(
+                libraryRoot,
+                Path.Combine(libraryRoot, record.RelativePath));
+        }
+        catch (ControlledPathException)
+        {
+            return null;
+        }
+
+        return new PreviewPathRecord(
+            record.MediaKind,
+            trustedPath,
+            assetId,
+            record.NormalizedRelativePath);
     }
 }

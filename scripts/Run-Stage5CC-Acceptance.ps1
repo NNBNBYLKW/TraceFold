@@ -20,7 +20,12 @@ param(
     # Explicit product directory. Empty means the sibling product next to the toolkit.
     [string] $ProductDirectory,
     # Fresh results leaf. Empty means <toolkit>/results/run-<utc timestamp>.
-    [string] $OutputDirectory
+    [string] $OutputDirectory,
+    # Expected contract language for the selected scenario. This never changes the user's
+    # ui-preferences or system language; the caller must start a product whose resolved language
+    # matches the request. English runs are currently accepted only by StartupLayout.
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -83,12 +88,14 @@ $entryArguments = @(
     '-ProductDirectory', $productFull,
     '-OutputDirectory', $outputFull,
     '-Scenario', $Scenario,
+    '-UiLanguage', $UiLanguage,
     '-ThemeMatrix', 'Both')
 
 Write-LauncherLine ('Package: ' + $packageRoot)
 Write-LauncherLine ('Product: ' + $productFull)
 Write-LauncherLine ('Results: ' + $outputFull)
 Write-LauncherLine ('Scenario: ' + $Scenario)
+Write-LauncherLine ('Expected UI contract language: ' + $UiLanguage)
 
 & $ps51 @entryArguments
 $code = $LASTEXITCODE

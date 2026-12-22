@@ -2,6 +2,7 @@ using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Domain.Metadata;
 using TraceFold.Media.Desktop.Dialogs;
+using TraceFold.Media.Desktop.Tests.Support;
 using Xunit;
 
 namespace TraceFold.Media.Desktop.Tests.Dialogs;
@@ -106,7 +107,9 @@ public sealed class BatchMetadataDialogViewModelTests
     }
 
     private static BatchMetadataDialogViewModel CreateEditor() =>
-        new(new EmptyTaxonomySearchService());
+        new(
+            new EmptyTaxonomySearchService(),
+            UiStringTestData.BatchMetadata());
 
     private static BatchMetadataEditorDto EditorForThreeItems() =>
         new(3, [], []);

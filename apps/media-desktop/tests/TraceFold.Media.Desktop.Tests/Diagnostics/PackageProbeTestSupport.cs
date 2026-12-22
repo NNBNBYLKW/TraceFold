@@ -72,6 +72,9 @@ internal sealed class OwnedProbeRoot : IDisposable
         {
             Directory.CreateDirectory(System.IO.Path.Combine(Path, name));
         }
+        Directory.CreateDirectory(System.IO.Path.Combine(
+            Path,
+            ".tracefold-space-registry"));
 
         Stage4CrashProbeManifest.CreateForTest(TokenText, point).WriteTo(
             System.IO.Path.Combine(

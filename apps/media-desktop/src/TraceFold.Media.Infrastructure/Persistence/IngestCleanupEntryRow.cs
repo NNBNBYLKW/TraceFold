@@ -23,4 +23,8 @@ internal sealed class IngestCleanupEntryRow
     public DateTimeOffset? LastAttemptAtUtc { get; set; }
 
     public string? LastErrorCode { get; set; }
+
+    public Guid? RetainedForReconciliationId { get; set; }
+
+    public DateTimeOffset? RetainedAtUtc { get; set; }
 }

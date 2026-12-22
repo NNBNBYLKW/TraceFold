@@ -1,5 +1,7 @@
 using TraceFold.Media.Application.Intake;
+using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Application.Settings;
+using TraceFold.Media.Application.Backup;
 using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Domain.Processing;
 
@@ -28,8 +30,18 @@ public sealed record ProcessingCandidate(
     MediaKind MediaKind,
     string ActualFilename,
     string RequiredCapability,
+    bool IsRetryable,
+    string? ErrorCode,
     IReadOnlyList<ProcessingCandidateSource> Sources,
-    int PreviousAttempts);
+    int PreviousAttempts)
+{
+    public bool RequiresRestoreReconfirmation =>
+        UserDataRestoreReconfirmationMarker.IsProcessing(ErrorCode);
+}
+
+public sealed record ProcessingRetryTarget(
+    Guid JobId,
+    Guid InboxItemId);
 
 public sealed record ProcessingPlanInput(
     Guid SourceFileId,
@@ -56,7 +68,8 @@ public sealed record ProcessingPlanDefinition(
 public sealed record PlannedProcessing(
     Guid JobId,
     int Attempt,
-    ProcessingPlanDefinition Plan);
+    ProcessingPlanDefinition Plan,
+    ProcessingRetryTarget? RetryTarget = null);
 
 public sealed record QueueProcessingResult(
     ProcessingJobRecord Job,
@@ -77,7 +90,8 @@ public sealed record MediaToolAvailability(
 
 public sealed record MediaProbeResult(
     TimeSpan Duration,
-    IReadOnlyList<MediaStreamInfo> Streams)
+    IReadOnlyList<MediaStreamInfo> Streams,
+    AudioTechnicalMetadata? AudioMetadata = null)
 {
     public bool HasVideo => Streams.Any(stream => stream.CodecType == "video");
 
@@ -165,6 +179,14 @@ public sealed class ProcessingCapabilityUnavailableException : ProcessingExcepti
 {
     public ProcessingCapabilityUnavailableException()
         : base("processing.capability_unavailable", false)
+    {
+    }
+}
+
+public sealed class ProcessingRetrySourceChangedException : Exception
+{
+    public ProcessingRetrySourceChangedException()
+        : base(ProcessingCommandCode.RetrySourceChanged)
     {
     }
 }
@@ -323,10 +345,27 @@ public enum ProcessingCommandOutcome
     Failed
 }
 
+public static class ProcessingCommandCode
+{
+    public const string Queued = "processing.queued";
+    public const string AlreadyActive = "processing.already_active";
+    public const string Cancelled = "processing.cancelled";
+    public const string StopRequested = "processing.stop_requested";
+    public const string NotEligible = "processing.not_eligible";
+    public const string SourceMissing = "processing.source_missing";
+    public const string SourceChanged = "processing.source_changed";
+    public const string ToolUnavailable = "processing.tool_unavailable";
+    public const string ShuttingDown = "processing.shutting_down";
+    public const string Failed = "processing.failed";
+    public const string RetrySourceChanged =
+        "processing.retry_source_changed";
+}
+
 public sealed record ProcessingCommandResult(
     ProcessingCommandOutcome Outcome,
     Guid? JobId,
-    string Message);
+    string Message,
+    string? Code = null);
 
 public interface IProcessingCommandService
 {
@@ -344,6 +383,13 @@ public interface IProcessingCommandService
 
     Task<ProcessingCommandResult> RetryAsync(
         Guid inboxItemId,
+        CancellationToken cancellationToken);
+}
+
+public interface IProcessingHistoryRetryCommand
+{
+    Task<ProcessingCommandResult> RetryHistoryAsync(
+        ProcessingRetryTarget target,
         CancellationToken cancellationToken);
 }
 

@@ -23,6 +23,10 @@ public sealed class WindowsAssetRevealService(
         {
             return new AssetRevealResult(false, "asset.file_missing");
         }
+        catch (PreviewUnsupportedException)
+        {
+            return new AssetRevealResult(false, "asset.reveal_unsupported");
+        }
 
         if (!descriptor.Exists)
         {

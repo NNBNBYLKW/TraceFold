@@ -1,6 +1,8 @@
 # 支持与反馈
 
-先查看[快速开始](docs/getting-started.md)和[常见问题](docs/troubleshooting.md)。当前桌面版为 [v4.0.0-stage5cc 预发布](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc)。
+先查看[快速开始](docs/getting-started.md)和[常见问题](docs/troubleshooting.md)。GitHub Release 中标签 [v4.0.0-stage5cc](https://github.com/NNBNBYLKW/TraceFold/releases/tag/v4.0.0-stage5cc) 对应历史预发布构建；本源码树包含尚未发布的桌面核心源码候选，不是已发包，也没有公开下载链接。
+
+以下故障反馈步骤适用于已下载的公开预发布包；若您在从源码构建，请同时注明实际提交和构建方式。
 
 ## 提交问题
 

@@ -7,8 +7,11 @@ public sealed class ResponsiveDialogStructureTests
 {
     [Theory]
     [InlineData("BatchMetadataDialog", "BatchMetadataScrollRoot", 7, "BatchMetadataSubmitButton")]
-    [InlineData("BatchIngestConfirmationDialog", "BatchIngestScrollRoot", 2, "BatchIngestConfirmButton")]
+    [InlineData("BatchIngestConfirmationDialog", "BatchIngestScrollRoot", 4,
+        "BatchIngestConfirmButton,BatchIngestReviewPrevious,BatchIngestReviewNext")]
     [InlineData("ConflictComparisonDialog", "ConflictScrollRoot", 3, "ConflictSkipButton,ConflictKeepBothButton,ConflictReplaceButton")]
+    [InlineData("SoftwareImportDialog", "SoftwareImportScrollRoot", 10,
+        "SoftwareImportCancelButton,SoftwareImportSubmitButton,SoftwareImportKeepDraftButton,SoftwareImportReplaceDraftButton")]
     [InlineData("LibraryBatchEditDialog", "LibraryBatchEditScrollRoot", 14, "LibraryNamingSavePresetButton,LibraryNamingDeletePresetButton,LibraryNamingOverwritePresetButton,LibraryNamingAddRuleButton,LibraryBatchCancelButton,LibraryBatchApplyButton")]
     [InlineData("TaxonomyMergeDialog", "TaxonomyMergeScrollRoot", 2, "TaxonomyMergeCancelButton,TaxonomyMergeApplyButton")]
     public void Dialog_has_reachable_scroll_boundary_and_preserves_actions(
@@ -46,6 +49,90 @@ public sealed class ResponsiveDialogStructureTests
                 Assert.DoesNotContain(scroll.Descendants(), element => element == button);
             }
         }
+    }
+
+    [Theory]
+    [InlineData("SoftwareImportKeepDraftButton", "KeepDraftCommand")]
+    [InlineData("SoftwareImportReplaceDraftButton", "ReplaceDraftCommand")]
+    public void Software_source_choice_uses_the_explicit_draft_commands(string id, string command)
+    {
+        var dialog = XDocument.Load(DialogSource("SoftwareImportDialog.xaml"));
+        var button = Assert.Single(dialog.Descendants(), element =>
+            element.Name.LocalName == "Button"
+            && Attribute(element, "AutomationProperties.AutomationId") == id);
+        Assert.Equal("{x:Bind ViewModel." + command + "}", Attribute(button, "Command"));
+        Assert.Null(button.Attribute("Click"));
+    }
+
+    [Fact]
+    public void Batch_ingest_target_space_is_fixed_outside_the_only_scroll_region()
+    {
+        XDocument document = XDocument.Load(
+            DialogSource("BatchIngestConfirmationDialog.xaml"));
+        XElement root = Assert.Single(
+            document.Root!.Elements(),
+            element => element.Name.LocalName == "Grid");
+        XElement scroll = Assert.Single(
+            document.Descendants(),
+            element => element.Name.LocalName == "ScrollViewer");
+        XElement targetSpace = Assert.Single(
+            document.Descendants(),
+            element => Attribute(
+                element,
+                "AutomationProperties.AutomationId")
+                == "BatchIngestTargetSpace");
+        XElement targetSpaceName = Assert.Single(
+            targetSpace.Descendants(),
+            element => Attribute(
+                element,
+                "AutomationProperties.AutomationId")
+                == "BatchIngestTargetSpaceName");
+        XElement targetSpaceId = Assert.Single(
+            targetSpace.Descendants(),
+            element => Attribute(
+                element,
+                "AutomationProperties.AutomationId")
+                == "BatchIngestTargetSpaceId");
+        XElement confirm = Assert.Single(
+            document.Descendants(),
+            element => Attribute(
+                element,
+                "AutomationProperties.AutomationId")
+                == "BatchIngestConfirmButton");
+        XElement cancel = Assert.Single(
+            document.Descendants(),
+            element => element.Name.LocalName == "Button"
+                && Attribute(element, "Name") == "CancelButton");
+
+        Assert.Equal("Auto,*,Auto", Attribute(root, "RowDefinitions"));
+        Assert.Equal("0", Attribute(targetSpace, "Grid.Row"));
+        Assert.Equal("1", Attribute(scroll, "Grid.Row"));
+        Assert.Equal("2", Attribute(confirm.Parent!, "Grid.Row"));
+        Assert.Same(confirm.Parent, cancel.Parent);
+        Assert.DoesNotContain(targetSpace, scroll.Descendants());
+        Assert.DoesNotContain(confirm, scroll.Descendants());
+        Assert.DoesNotContain(cancel, scroll.Descendants());
+        Assert.DoesNotContain(
+            targetSpace.Descendants(),
+            element => element.Name.LocalName is
+                "Button" or "CheckBox" or "ComboBox" or "TextBox");
+        Assert.DoesNotContain(
+            targetSpace.Descendants(),
+            element => element.Attribute("Click") is not null
+                || element.Attribute("Command") is not null);
+        Assert.Equal(
+            "{x:Bind ViewModel.SpaceIdentity.DisplayName}",
+            Attribute(targetSpaceName, "Text"));
+        Assert.Equal(
+            "{x:Bind ViewModel.SpaceIdentity.AccessibleName}",
+            Attribute(targetSpaceName, "AutomationProperties.Name"));
+        Assert.Equal(
+            "{x:Bind ViewModel.SpaceIdentity.FullSpaceId}",
+            Attribute(targetSpaceId, "Text"));
+        Assert.Equal(
+            "{x:Bind ViewModel.SpaceIdentity.IdAccessibleName}",
+            Attribute(targetSpaceId, "AutomationProperties.Name"));
+        Assert.Equal("Wrap", Attribute(targetSpaceId, "TextWrapping"));
     }
 
     [Theory]

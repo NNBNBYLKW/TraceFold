@@ -380,6 +380,8 @@ public sealed class IngestCrashRecoveryFlowTests
             services.AddSingleton<IHostApplicationLifetime, TestHostLifetime>();
             services.AddMediaApplication();
             services.AddMediaInfrastructure(dataRoot);
+            services.AddSingleton<IIngestLifecycleUseGate>(
+                new TestIngestLifecycleUseGate());
             services.AddSingleton(clock);
             services.AddSingleton<TimeProvider>(clock);
             if (injector is not null)

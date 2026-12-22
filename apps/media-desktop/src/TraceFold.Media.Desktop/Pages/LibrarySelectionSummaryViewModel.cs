@@ -5,10 +5,14 @@ namespace TraceFold.Media.Desktop.Pages;
 public sealed record LibrarySelectionSummaryViewModel(
     int TotalCount,
     int ImageCount,
-    int VideoCount)
+    int VideoCount,
+    int ComicCount,
+    int AudioCount,
+    int SoftwareCount = 0,
+    int EBookCount = 0)
 {
     public static LibrarySelectionSummaryViewModel Empty { get; } =
-        new(0, 0, 0);
+        new(0, 0, 0, 0, 0, 0, 0);
 
     public static LibrarySelectionSummaryViewModel From(
         IEnumerable<LibraryCardViewModel> selected)
@@ -18,6 +22,10 @@ public sealed record LibrarySelectionSummaryViewModel(
         return new LibrarySelectionSummaryViewModel(
             cards.Length,
             cards.Count(card => card.MediaKind == MediaKind.Image),
-            cards.Count(card => card.MediaKind == MediaKind.Video));
+            cards.Count(card => card.MediaKind == MediaKind.Video),
+            cards.Count(card => card.MediaKind == MediaKind.Comic),
+            cards.Count(card => card.MediaKind == MediaKind.Audio),
+            cards.Count(card => card.MediaKind == MediaKind.Software),
+            cards.Count(card => card.MediaKind == MediaKind.EBook));
     }
 }

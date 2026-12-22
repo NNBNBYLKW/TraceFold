@@ -78,7 +78,9 @@ param(
     [int] $MutationTimeoutMs = 60000,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -1054,6 +1056,19 @@ try {
     if (-not [IO.File]::Exists($SupportPath) -or -not [IO.File]::Exists($WinAppPath)) { throw 'library.tooling_missing' }
 
     $contract = ConvertFrom-UiAcceptanceJson -Text ([IO.File]::ReadAllText($ContractPath)) -Source 'uia contract'
+    # Product labels follow the selected language; fixture data keeps its original values.
+    $imageOption = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.mediaKind.image' -Language $UiLanguage -LegacyText $imageOption -FailureCode 'library.localization_missing'
+    $videoOption = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.mediaKind.video' -Language $UiLanguage -LegacyText $videoOption -FailureCode 'library.localization_missing'
+    $displayNameField = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.sortField.displayName' -Language $UiLanguage -LegacyText $displayNameField -FailureCode 'library.localization_missing'
+    $ascendingOption = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.sortDirection.ascending' -Language $UiLanguage -LegacyText $ascendingOption -FailureCode 'library.localization_missing'
+    $replaceRuleOption = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.namingRule.replaceText' -Language $UiLanguage -LegacyText $replaceRuleOption -FailureCode 'library.localization_missing'
+    $prefixRuleOption = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.namingRule.addPrefix' -Language $UiLanguage -LegacyText $prefixRuleOption -FailureCode 'library.localization_missing'
+    $sequenceRuleOption = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.namingRule.addSequence' -Language $UiLanguage -LegacyText $sequenceRuleOption -FailureCode 'library.localization_missing'
+    $authorDraftChip = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.filter.authorDraftChip' -Language $UiLanguage -LegacyText $authorDraftChip -FailureCode 'library.localization_missing'
+    $tagDraftChip = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.filter.tagDraftChip' -Language $UiLanguage -LegacyText $tagDraftChip -FailureCode 'library.localization_missing'
+    $seriesDraftChip = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.filter.seriesDraftChip' -Language $UiLanguage -LegacyText $seriesDraftChip -FailureCode 'library.localization_missing'
+    $appliedChip = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.filter.appliedChip' -Language $UiLanguage -LegacyText $appliedChip -FailureCode 'library.localization_missing'
+    $searchPlaceholder = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.filter.searchPlaceholder' -Language $UiLanguage -LegacyText $searchPlaceholder -FailureCode 'library.localization_missing'
     Assert-UiAcceptanceFields -InputObject $contract -Required @('entries','dynamicRows','fixtureAssets','sessionPreparation')
 
     $entryIndex = @{}
@@ -1074,6 +1089,7 @@ try {
     }
 
     $preparation = $contract.sessionPreparation
+    $savedStatusText = (Resolve-UiAcceptanceLocalizedText -InputObject $preparation -Property 'savedStatusText' -Language $UiLanguage -FailureCode 'library.localization_missing')
     Assert-UiAcceptanceFields -InputObject $preparation -Required @(
         'seedFilenames','savedStatusText','savedStatusAutomationId','settingsNavigationAutomationId',
         'inboxNavigationAutomationId','saveFolderSettingsAutomationId','scanTriggerAutomationId','folderInputs')
@@ -1084,7 +1100,7 @@ try {
     Assert-UiAcceptanceFields -InputObject $inboxRow -Required @('fixedAccessibleName','fixedFilename','nativeControlType')
     $libraryRows = @($contract.dynamicRows | Where-Object { [string] $_.phase -ceq 'post-ingest' })
     if ($libraryRows.Count -ne 1) { throw 'library.contract_empty' }
-    $libraryRowDeclaredName = [string] $libraryRows[0].fixedAccessibleName
+    $libraryRowDeclaredName = (Resolve-UiAcceptanceLocalizedText -InputObject $libraryRows[0] -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'library.localization_missing')
     $libraryRowDeclaredFilename = [string] $libraryRows[0].fixedFilename
     if (-not $libraryRowDeclaredName.Contains($libraryRowDeclaredFilename)) {
         throw 'library.contract_invalid'
@@ -1146,7 +1162,7 @@ try {
     $null = Invoke-LibraryAction -Step 'save-folder-settings' `
         -Arguments @('ui','invoke',[string] $preparation.saveFolderSettingsAutomationId) -Code 'library.folder_settings'
     $status = Read-LibraryValue -AutomationId ([string] $preparation.savedStatusAutomationId) -Code 'library.folder_settings'
-    if ($status -cne [string] $preparation.savedStatusText) { throw 'library.folder_settings' }
+    if ($status -cne $savedStatusText) { throw 'library.folder_settings' }
 
     # --- three fixed assets are ingested through the product's own UI ---
     foreach ($name in $fixtures) {
@@ -1160,7 +1176,7 @@ try {
     $index = 0
     foreach ($name in $fixtures) {
         $index++
-        $pendingPrefix = ([string] $inboxRow.fixedAccessibleName).Replace([string] $inboxRow.fixedFilename, $name)
+        $pendingPrefix = (Resolve-UiAcceptanceLocalizedText -InputObject $inboxRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'library.localization_missing').Replace([string] $inboxRow.fixedFilename, $name)
         if (-not (Test-LibraryWait -Arguments @('ui','wait-for',$pendingPrefix) -Seconds $RowWaitTimeoutSeconds)) {
             throw 'library.row_missing'
         }
@@ -1170,7 +1186,7 @@ try {
             throw 'library.ingest_not_ready'
         }
         $null = Invoke-LibraryAction -Step ('ingest-' + $index) -Arguments @('ui','invoke','IngestButton') -Code 'library.ingest'
-        $prefix = ([string] $inboxRow.fixedAccessibleName).Replace([string] $inboxRow.fixedFilename, $name)
+        $prefix = (Resolve-UiAcceptanceLocalizedText -InputObject $inboxRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'library.localization_missing').Replace([string] $inboxRow.fixedFilename, $name)
         if (-not (Wait-LibraryGone -Arguments @('ui','wait-for',$prefix,'--gone') -Seconds $RowWaitTimeoutSeconds)) {
             throw 'library.ingest_incomplete'
         }

@@ -49,7 +49,9 @@ param(
     [int] $MutationTimeoutMs = 5000,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -214,7 +216,8 @@ function Assert-StartupLayoutPhase {
         [Parameter(Mandatory)][hashtable] $Index,
         [Parameter(Mandatory)][string[]] $PhaseIds,
         [Parameter(Mandatory)][hashtable] $Entries,
-        [Parameter(Mandatory)][string] $Phase
+        [Parameter(Mandatory)][string] $Phase,
+        [Parameter(Mandatory)][string] $UiLanguage
     )
 
     $seen = @{}
@@ -229,7 +232,9 @@ function Assert-StartupLayoutPhase {
         if ($matches.Count -ne 1) { throw 'startup_layout.entry_ambiguous' }
         $node = $matches[0]
         if ([string] $node.controlType -cne [string] $entry.nativeControlType) { throw 'startup_layout.native_type' }
-        if ([string] $node.name -cne [string] $entry.name) { throw 'startup_layout.accessible_name' }
+        $expectedName = Resolve-UiAcceptanceLocalizedText -InputObject $entry -Property 'name' `
+            -Language $UiLanguage -FailureCode 'startup_layout.localization_missing'
+        if ([string] $node.name -cne $expectedName) { throw 'startup_layout.accessible_name' }
         if ($node.enabled -isnot [bool] -or $node.offscreen -isnot [bool]) { throw 'startup_layout.state_missing' }
     }
 }
@@ -363,7 +368,8 @@ function Assert-StartupLayoutNativeFacts {
     param(
         [Parameter(Mandatory)][int] $ProcessId,
         [Parameter(Mandatory)][string[]] $PhaseIds,
-        [Parameter(Mandatory)][hashtable] $Entries
+        [Parameter(Mandatory)][hashtable] $Entries,
+        [Parameter(Mandatory)][string] $UiLanguage
     )
 
     foreach ($id in @($PhaseIds)) {
@@ -374,7 +380,8 @@ function Assert-StartupLayoutNativeFacts {
             $descendant = $entry.nativeDescendant
             Assert-UiAcceptanceFields -InputObject $descendant -Required @('className','name','nativeControlType','requiredPatterns')
             $descendantClass = [string] $descendant.className
-            if ($null -ne $descendant.PSObject.Properties['name']) { $descendantName = [string] $descendant.name }
+            $descendantName = Resolve-UiAcceptanceLocalizedText -InputObject $descendant -Property 'name' `
+                -Language $UiLanguage -FailureCode 'startup_layout.localization_missing'
             $patterns = @($descendant.requiredPatterns)
         }
         else {
@@ -417,10 +424,12 @@ function Assert-StartupLayoutNativeFacts {
 function Assert-StartupLayoutDynamicRow {
     param(
         [Parameter(Mandatory)][object[]] $Nodes,
-        [Parameter(Mandatory)] $Row
+        [Parameter(Mandatory)] $Row,
+        [Parameter(Mandatory)][string] $UiLanguage
     )
 
-    $prefix = [string] $Row.fixedAccessibleName
+    $prefix = Resolve-UiAcceptanceLocalizedText -InputObject $Row -Property 'fixedAccessibleName' `
+        -Language $UiLanguage -FailureCode 'startup_layout.localization_missing'
     $type = [string] $Row.nativeControlType
     $matches = @($Nodes | Where-Object {
         [string] $_.controlType -ceq $type -and ([string] $_.name) -like ($prefix + '*') })
@@ -496,7 +505,8 @@ $blockedFailureCodes = @(
     'startup_layout.fixture_mismatch',
     'startup_layout.fixture_target',
     'startup_layout.native_probe_unavailable',
-    'startup_layout.native_pattern_unknown'
+    'startup_layout.native_pattern_unknown',
+    'startup_layout.localization_missing'
 )
 
 $failureCode = 'startup_layout.unexpected'
@@ -556,6 +566,23 @@ try {
     $rows = @($contract.dynamicRows)
     if ($rows.Count -eq 0) { throw 'startup_layout.contract_empty' }
     Assert-StartupLayoutDynamicPolicy -Rows $rows -Phases $phases
+    foreach ($entry in @($contract.entries)) {
+        $null = Resolve-UiAcceptanceLocalizedText -InputObject $entry -Property 'name' `
+            -Language $UiLanguage -FailureCode 'startup_layout.localization_missing'
+        if ($null -ne $entry.PSObject.Properties['nativeDescendant']) {
+            $null = Resolve-UiAcceptanceLocalizedText -InputObject $entry.nativeDescendant `
+                -Property 'name' -Language $UiLanguage `
+                -FailureCode 'startup_layout.localization_missing'
+        }
+    }
+    foreach ($row in $rows) {
+        $selectedRowName = Resolve-UiAcceptanceLocalizedText -InputObject $row `
+            -Property 'fixedAccessibleName' -Language $UiLanguage `
+            -FailureCode 'startup_layout.localization_missing'
+        if ($selectedRowName -notlike ('*' + [string] $row.fixedFilename + '*') -or
+            $selectedRowName -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-' -or
+            $selectedRowName -match '[\{\}]') { throw 'startup_layout.dynamic_selector' }
+    }
 
     $phaseSets = @{}
     foreach ($phaseName in @('startupSettings','inboxReady','rowReady','rowSelected','drawerOpen','drawerClosed')) {
@@ -583,6 +610,9 @@ try {
         if (-not $entryIndex.ContainsKey([string] $folderInput.automationId)) { throw 'startup_layout.preparation_contract' }
     }
     if (-not $entryIndex.ContainsKey([string] $preparation.savedStatusAutomationId)) { throw 'startup_layout.preparation_contract' }
+    $savedStatusText = Resolve-UiAcceptanceLocalizedText -InputObject $preparation `
+        -Property 'savedStatusText' -Language $UiLanguage `
+        -FailureCode 'startup_layout.localization_missing'
 
     $assets = @($contract.fixtureAssets)
     $seedNames = @($preparation.seedFilenames)
@@ -618,8 +648,8 @@ try {
     # --- phase: startupSettings (a brand-new owned root has no media rows at all) ---
     $startup = Read-StartupLayoutNodes -ProcessId $productProcessId -FailureCode 'startup_layout.inspect_unavailable'
     if ($startup.Index.Count -eq 0) { throw 'startup_layout.startup_empty_tree' }
-    Assert-StartupLayoutPhase -Index $startup.Index -PhaseIds $phaseSets['startupSettings'] -Entries $entryIndex -Phase 'startupSettings'
-    Assert-StartupLayoutNativeFacts -ProcessId $productProcessId -PhaseIds $phaseSets['startupSettings'] -Entries $entryIndex
+    Assert-StartupLayoutPhase -Index $startup.Index -PhaseIds $phaseSets['startupSettings'] -Entries $entryIndex -Phase 'startupSettings' -UiLanguage $UiLanguage
+    Assert-StartupLayoutNativeFacts -ProcessId $productProcessId -PhaseIds $phaseSets['startupSettings'] -Entries $entryIndex -UiLanguage $UiLanguage
 
     # --- preparation: owned folders through the product's own Settings UI ---
     $folders = @{}
@@ -647,7 +677,7 @@ try {
         -ProcessId $productProcessId -FailureCode 'startup_layout.folder_settings'
     $status = Get-StartupLayoutDriverValue -AutomationId ([string] $preparation.savedStatusAutomationId) `
         -ProcessId $productProcessId -FailureCode 'startup_layout.folder_settings'
-    if ($status -cne [string] $preparation.savedStatusText) { throw 'startup_layout.folder_settings' }
+    if ($status -cne $savedStatusText) { throw 'startup_layout.folder_settings' }
 
     # Persistence: leave the page and come back - the saved paths must still be displayed.
     Invoke-StartupLayoutMutation -StepId 'startup.leave-settings' `
@@ -685,8 +715,8 @@ try {
     $inboxArtifact = Write-UiRedactedTreeEvidence -OutputDirectory $OutputDirectory `
         -EvidenceId 'inbox-ready' -Nodes $inbox.Nodes -RunToken $RunToken -OwnedRoot $OwnedRoot
     $artifacts += $inboxArtifact
-    Assert-StartupLayoutPhase -Index $inbox.Index -PhaseIds $phaseSets['inboxReady'] -Entries $entryIndex -Phase 'inboxReady'
-    Assert-StartupLayoutNativeFacts -ProcessId $productProcessId -PhaseIds $phaseSets['inboxReady'] -Entries $entryIndex
+    Assert-StartupLayoutPhase -Index $inbox.Index -PhaseIds $phaseSets['inboxReady'] -Entries $entryIndex -Phase 'inboxReady' -UiLanguage $UiLanguage
+    Assert-StartupLayoutNativeFacts -ProcessId $productProcessId -PhaseIds $phaseSets['inboxReady'] -Entries $entryIndex -UiLanguage $UiLanguage
 
     # --- phase: rowReady (the scan produced the real row) ---
     Invoke-StartupLayoutMutation -StepId 'startup.scan-inbox' `
@@ -695,14 +725,14 @@ try {
     foreach ($row in $materializedRows) {
         # The row's accessible name carries a state suffix that changes over time, so the wait uses
         # the manifest's fixed prefix and the exact name is taken from the resulting tree.
-        $appeared = Invoke-WinAppObservation -Arguments @('ui','wait-for',[string] $row.fixedAccessibleName) `
+        $appeared = Invoke-WinAppObservation -Arguments @('ui','wait-for',(Resolve-UiAcceptanceLocalizedText -InputObject $row -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'startup_layout.localization_missing')) `
             -ProcessId $productProcessId -TimeoutSeconds $RowWaitTimeoutSeconds `
             -WinAppPath $WinAppPath -RunToken $RunToken -OwnedRoot $OwnedRoot
         if ($appeared.Status -cne 'Passed') { throw 'startup_layout.dynamic_row' }
     }
     $rowReady = Read-StartupLayoutNodes -ProcessId $productProcessId -FailureCode 'startup_layout.inspect_unavailable'
-    Assert-StartupLayoutPhase -Index $rowReady.Index -PhaseIds $phaseSets['rowReady'] -Entries $entryIndex -Phase 'rowReady'
-    $rowNode = Assert-StartupLayoutDynamicRow -Nodes $rowReady.Nodes -Row $materializedRows[0]
+    Assert-StartupLayoutPhase -Index $rowReady.Index -PhaseIds $phaseSets['rowReady'] -Entries $entryIndex -Phase 'rowReady' -UiLanguage $UiLanguage
+    $rowNode = Assert-StartupLayoutDynamicRow -Nodes $rowReady.Nodes -Row $materializedRows[0] -UiLanguage $UiLanguage
     $rowArtifact = Write-UiRedactedTreeEvidence -OutputDirectory $OutputDirectory `
         -EvidenceId 'row-ready' -Nodes $rowReady.Nodes -RunToken $RunToken -OwnedRoot $OwnedRoot
     $artifacts += $rowArtifact
@@ -721,7 +751,7 @@ try {
         $raw = ConvertTo-UiAcceptanceFlatNodes -Tree $current -FailureCode 'startup_layout.driver_schema_incompatible'
         $found = Find-UiAcceptanceUniqueNode -Nodes $raw `
             -NativeType ([string] $rowRow.nativeControlType) `
-            -NamePrefix ([string] $rowRow.fixedAccessibleName) `
+            -NamePrefix (Resolve-UiAcceptanceLocalizedText -InputObject $rowRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'startup_layout.localization_missing') `
             -NameContains ([string] $rowRow.fixedFilename) `
             -FailureCode 'startup_layout.dynamic_row'
         if ($null -eq $found) { throw 'startup_layout.dynamic_row' }
@@ -733,7 +763,7 @@ try {
         -TimeoutMs $MutationTimeoutMs
     if ($selection.Status -cne 'Passed') { throw 'startup_layout.row_selection' }
     $selected = Read-StartupLayoutNodes -ProcessId $productProcessId -FailureCode 'startup_layout.inspect_unavailable'
-    Assert-StartupLayoutPhase -Index $selected.Index -PhaseIds $phaseSets['rowSelected'] -Entries $entryIndex -Phase 'rowSelected'
+    Assert-StartupLayoutPhase -Index $selected.Index -PhaseIds $phaseSets['rowSelected'] -Entries $entryIndex -Phase 'rowSelected' -UiLanguage $UiLanguage
     $selectedArtifact = Write-UiRedactedTreeEvidence -OutputDirectory $OutputDirectory `
         -EvidenceId 'row-selected' -Nodes $selected.Nodes -RunToken $RunToken -OwnedRoot $OwnedRoot
     $artifacts += $selectedArtifact
@@ -753,8 +783,8 @@ try {
         $treeRelative = Write-UiRedactedTreeEvidence -OutputDirectory $OutputDirectory `
             -EvidenceId $name -Nodes $viewport.Nodes -RunToken $RunToken -OwnedRoot $OwnedRoot
         $artifacts += $treeRelative
-        Assert-StartupLayoutPhase -Index $viewport.Index -PhaseIds $phaseSets['rowSelected'] -Entries $entryIndex -Phase 'rowSelected'
-        Assert-StartupLayoutDynamicRow -Nodes $viewport.Nodes -Row $materializedRows[0] | Out-Null
+        Assert-StartupLayoutPhase -Index $viewport.Index -PhaseIds $phaseSets['rowSelected'] -Entries $entryIndex -Phase 'rowSelected' -UiLanguage $UiLanguage
+        Assert-StartupLayoutDynamicRow -Nodes $viewport.Nodes -Row $materializedRows[0] -UiLanguage $UiLanguage | Out-Null
 
         # The navigation pane boundary is measured, never the navigation item inside it.
         $pane = Invoke-StartupLayoutNativeLookup -ProcessId $productProcessId `
@@ -829,8 +859,8 @@ try {
         -Arguments @('ui','invoke',[string] $probe.inspectorOpenButtonAutomationId) `
         -ProcessId $productProcessId -FailureCode 'startup_layout.inspector_open'
     $drawer = Read-StartupLayoutNodes -ProcessId $productProcessId -FailureCode 'startup_layout.inspect_unavailable'
-    Assert-StartupLayoutPhase -Index $drawer.Index -PhaseIds $phaseSets['drawerOpen'] -Entries $entryIndex -Phase 'drawerOpen'
-    Assert-StartupLayoutNativeFacts -ProcessId $productProcessId -PhaseIds $phaseSets['drawerOpen'] -Entries $entryIndex
+    Assert-StartupLayoutPhase -Index $drawer.Index -PhaseIds $phaseSets['drawerOpen'] -Entries $entryIndex -Phase 'drawerOpen' -UiLanguage $UiLanguage
+    Assert-StartupLayoutNativeFacts -ProcessId $productProcessId -PhaseIds $phaseSets['drawerOpen'] -Entries $entryIndex -UiLanguage $UiLanguage
     $drawerPane = Assert-StartupLayoutState -Index $drawer.Index `
         -AutomationId ([string] $probe.inlineInspectorAutomationId) `
         -FailureCode 'startup_layout.drawer_missing' -Onscreen
@@ -850,7 +880,7 @@ try {
     $closedArtifact = Write-UiRedactedTreeEvidence -OutputDirectory $OutputDirectory `
         -EvidenceId 'drawer-closed' -Nodes $closedState.Nodes -RunToken $RunToken -OwnedRoot $OwnedRoot
     $artifacts += $closedArtifact
-    Assert-StartupLayoutPhase -Index $closedState.Index -PhaseIds $phaseSets['drawerClosed'] -Entries $entryIndex -Phase 'drawerClosed'
+    Assert-StartupLayoutPhase -Index $closedState.Index -PhaseIds $phaseSets['drawerClosed'] -Entries $entryIndex -Phase 'drawerClosed' -UiLanguage $UiLanguage
     Assert-StartupLayoutHiddenOrAbsent -Index $closedState.Index `
         -AutomationId ([string] $probe.inlineInspectorAutomationId) `
         -FailureCode 'startup_layout.drawer_close'

@@ -1,0 +1,1816 @@
+{
+  "schema": "tracefold.ui-acceptance.current-coverage",
+  "schemaVersion": 1,
+  "historicalManifest": "stage5cc-uia-contract.json",
+  "managedXamlFiles": [
+    "MainWindow.xaml",
+    "Shell/ShellPage.xaml",
+    "Pages/InboxPage.xaml",
+    "Pages/LibraryPage.xaml",
+    "Pages/SearchPage.xaml",
+    "Pages/ActivityPage.xaml",
+    "Controls/NativeComicReaderControl.xaml",
+    "Controls/MiniPlayerControl.xaml",
+    "Pages/TaxonomyPage.xaml",
+    "Pages/SettingsPage.xaml",
+    "Dialogs/BatchMetadataDialog.xaml",
+    "Dialogs/BatchIngestConfirmationDialog.xaml",
+    "Dialogs/ConflictComparisonDialog.xaml",
+    "Dialogs/LibraryBatchEditDialog.xaml",
+    "Dialogs/TaxonomyMergeDialog.xaml",
+    "Dialogs/SoftwareImportDialog.xaml"
+  ],
+  "currentStaticIdCount": 737,
+  "historicalManifestEntryCount": 387,
+  "uncontractedStaticIdCount": 350,
+  "uncontractedStaticIds": [
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxOpening",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxOpenFailed",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxOpenRetryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxItemActionStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxMissingReviewSpace",
+      "controlType": "Border"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxMissingReviewSpaceHeading",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxMissingReviewSpaceNameLabel",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxMissingReviewSpaceName",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxMissingReviewSpaceIdLabel",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxMissingReviewSpaceId",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxMissingReviewSpaceHelp",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxMissingRecordReview",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxCancelClearMissingButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxConfirmClearMissingButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxRetryFilterButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxClearFiltersButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxListReadStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxRetryListButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxBatchIngestStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxBatchFilterStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/InboxPage.xaml",
+      "automationId": "InboxBatchClearIncompleteButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsInvalidReferenceSelector",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsRemoveInvalidReferenceButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsReferenceRepairStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsOnlyInapplicableToggle",
+      "controlType": "ToggleButton"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsInapplicableCount",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsNameFilter",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsClearNameFilterButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsVisibleCount",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsNameFilterEmpty",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerSeekBackward10",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerSeekForward10",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerLocateCurrent",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerShowInLibrary",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerCurrentSongTitle",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerUndoClearQueue",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerUndoRemoveQueueEntry",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerClearQueue",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueLocateInput",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueLocateResults",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueLocateSongTitle",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueLocateSearch",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueLocateShowMore",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueLocateSwitch",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueLocateStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueDurationSummary",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueSongTitle",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueEntryDuration",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerPlaybackRate",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerDurationMode",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerVolume",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerVolumeSlider",
+      "controlType": "Slider"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerMute",
+      "controlType": "ToggleButton"
+    },
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueueEntryShowInLibrary",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderBookmarkStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderBookmarkFilter",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderClearBookmarkFilter",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderNoMatchingBookmarks",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderPreviousBookmarkButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderNextBookmarkButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderBookmarkSelectionPosition",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderBookmarkNavigationNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderRenameBookmarkLabel",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderRenameBookmarkButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderReadingPageError",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderContinuousPageViewport",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderReadingPageGoButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderReadingPageLayoutDouble",
+      "controlType": "RadioButton"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderReadingPageLayoutContinuous",
+      "controlType": "RadioButton"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderReadingPageLayoutSingle",
+      "controlType": "RadioButton"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderReadingPageNumberTextBox",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderPageRangeStartTextBox",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderPageRangeEndTextBox",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderPageRangeApplyButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderPageRangeSelectionError",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderReadingStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderRetryPageButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryStateFilter",
+      "controlType": "ComboBox"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryCoverage",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryHeading",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryJobLookupInput",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryJobLookupButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryJobLookupStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryJobLookupResult",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryJobLookupOpenOutputButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryJobLookupRetryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryLookupNewRetryJobButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryJobLookupInboxHistoryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryInboxItemAttempts",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryInboxItemAttemptsSection",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryInboxItemLoadMoreButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryInboxItemAttemptStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryIssues",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryLoadMoreButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryRefreshButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryRows",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistorySection",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivityHistoryStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportLookupButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportLookupInput",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportLookupOpenLibraryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportLookupResult",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportLookupStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportOpenLibraryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportsCoverage",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportsHeading",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportsRefreshButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportsLoadMoreButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportsRows",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportsSection",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/ActivityPage.xaml",
+      "automationId": "ActivitySoftwareImportsStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryArchiveSelectedButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryAudioAlbumArtist",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryAudioDiscNumber",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryAudioTitle",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryAudioTrackNumber",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryAudioYear",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryAppendSelectedAudio",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryAppendSelectedAlbum",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryPlaySelectedAlbum",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryPlayNextSelectedAudio",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryComicEditorStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryComicReaderRetryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryCompareMissingRecordButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkEmpty",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkFilter",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkFilterClear",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkFilterNoMatches",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkFilterSummary",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkRenameButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkRenameLabel",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderChapterSearchBox",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookSearchBox",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookSearchButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookSearchClearButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookSearchNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookSearchResults",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookSearchOpenButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookSearchReturnButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookSearchReturnNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryLifecycleHistoryToggleButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryLifecycleHistoryPanel",
+      "controlType": "Border"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryLifecycleHistoryList",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryLifecycleHistoryEmpty",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryLifecycleHistoryStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryLifecycleHistoryLoadMoreButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalogSearchBox",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalogSearchButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalogSearchClearButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchPanel",
+      "controlType": "Border"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchToggleButton",
+      "controlType": "ToggleButton"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchInspectorToggleButton",
+      "controlType": "ToggleButton"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchCloseButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchHeading",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchBox",
+      "controlType": "AutoSuggestBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchCancelButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchClearButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchPagination",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchPreviousPageButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchPagePosition",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchNextPageButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchResults",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchOpenButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookBookmarkSearchPreviewButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Controls/NativeComicReaderControl.xaml",
+      "automationId": "ComicReaderFitWidthToggle",
+      "controlType": "ToggleButton"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderChapterSearchClearButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderChapterSearchNextButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderChapterSearchNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderChapterSearchPreviousButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderChapterText",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderCloseButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderDecreaseFontSizeButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderFontSizeValue",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderHeading",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderIncreaseFontSizeButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderNavigationButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderNavigationInput",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderNextButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderOpenButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderZoom100",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderZoom150",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderZoom200",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderZoomFitWidth",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderZoomFitPage",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderZoomReset",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderZoomStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderZoomValue",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPdfRotationLabel",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPdfRotateLeft",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPdfRotateRight",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPdfRotationReset",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPdfRotationValue",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPage",
+      "controlType": "Image"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPosition",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPreviousButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderProgressNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderRetryProgressSaveButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderResetFontSizeButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderRetryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocFilterClearButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocFilterInput",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocFilterNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocFilterSummary",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocJumpButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocNoMatches",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocNotice",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocPicker",
+      "controlType": "ComboBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderTocUnavailable",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEmptyResults",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEmptyResultsReset",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEpubTextReaderOpenButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryFavoritesFilter",
+      "controlType": "CheckBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryLifecycleFilter",
+      "controlType": "ComboBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryLoadMoreButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryMetadataOnlyNotice",
+      "controlType": "Border"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryMissingCandidateStatus",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryReadingProgressFilter",
+      "controlType": "ComboBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryReadingProgressOpenButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryReadingProgressOpenError",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryRemoveSelectedButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryRestoreSelectedButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsLifecycleRestriction",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsPreviewPanel",
+      "controlType": "Border"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySavedViewsPreviewValue",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySearchScope",
+      "controlType": "ComboBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalog",
+      "controlType": "Expander"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalogCounts",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalogEmpty",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalogList",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalogLoadMore",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareCatalogStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareImportRecord",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareImportRecordButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareImportRecordDetails",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareImportRecordStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistory",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryEntryFilter",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryFilterSelectedEntryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryShowAllEntriesButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryEntryFilterStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryStatusFilter",
+      "controlType": "StackPanel"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryStatusSelector",
+      "controlType": "ComboBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryApplyStatusButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryShowAllStatusesButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryEmpty",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryHelp",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryList",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryRefreshButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryLoadMoreButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchHistoryTruncated",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareImportButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareImportStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchEntriesEmpty",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchEntriesList",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchReviewSelectedButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchReviewStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibrarySoftwareLaunchStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryStoredSha256Expander",
+      "controlType": "Expander"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryStoredSha256Value",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryToggleFavoriteButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SearchPage.xaml",
+      "automationId": "SearchPageRetry",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "CancelDataProtectionRestoreReview",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionReviewOriginalsSummary",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionReviewOriginalsOmittedOnly",
+      "controlType": "CheckBox"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionReviewOriginalsPage",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionReviewOriginals",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionReviewOriginalsPrevious",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionReviewOriginalsNext",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionResult",
+      "controlType": "Border"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionOriginalsEmpty",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionOriginalsScope",
+      "controlType": "ComboBox"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionOriginalsScopeCount",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionOriginals",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionOriginalsPage",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionOriginalsPrevious",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionInspectionOriginalsNext",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "InspectDataProtectionBackup",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionClearSelectedOriginals",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionSelectedOriginals",
+      "controlType": "ListView"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionBackupRequestPreview",
+      "controlType": "Border"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionBackupRequestSpace",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionBackupRequestSpaceId",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionBackupRequestScope",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionBackupRequestOriginalCount",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "ManagedSpaceMigrationRecoveryHeading",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "ManagedSpaceMigrationRecoverySection",
+      "controlType": "Border"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "ManagedSpaceRecoveryCandidateFacts",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "ManagedSpaceRecoveryCandidates",
+      "controlType": "ComboBox"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "ManagedSpaceRecoveryResult",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "ManagedSpaceRecoveryStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "RefreshManagedSpaceRecovery",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "StartManagedSpaceRecovery",
+      "controlType": "Button"
+    },
+    {
+      "file": "Shell/ShellPage.xaml",
+      "automationId": "ShellSpaceIdentity",
+      "controlType": "Grid"
+    },
+    {
+      "file": "Shell/ShellPage.xaml",
+      "automationId": "ShellSpaceIdentityId",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Shell/ShellPage.xaml",
+      "automationId": "ShellSpaceIdentityName",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderSaveSettingsButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderReadingSettingsStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionOpenRestoredSpace",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "DataProtectionRestoreOpenStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "OpenCreatedDataProtectionBackupFolder",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "OpenCreatedDataProtectionBackupFolderStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestReviewReadyOnly",
+      "controlType": "CheckBox"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestReviewRange",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestReviewPrevious",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestReviewNext",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestReviewItems",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestTargetSpace",
+      "controlType": "Border"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestTargetSpaceNameLabel",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestTargetSpaceName",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestTargetSpaceIdLabel",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/BatchIngestConfirmationDialog.xaml",
+      "automationId": "BatchIngestTargetSpaceId",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportKeepDraftButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportReplaceDraftButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportDialog",
+      "controlType": "ContentDialog"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportTargetSpace",
+      "controlType": "Border"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportTargetSpaceNameLabel",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportTargetSpaceName",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportTargetSpaceIdLabel",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportTargetSpaceId",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportScrollRoot",
+      "controlType": "ScrollViewer"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportChooseZipButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportChooseFolderButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportBusyIndicator",
+      "controlType": "ProgressRing"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportValidation",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportOperationId",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportDisplayName",
+      "controlType": "TextBox"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportInventoryExpander",
+      "controlType": "Expander"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportInventoryTree",
+      "controlType": "TreeView"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportNoLaunchEntries",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportLaunchEntries",
+      "controlType": "ItemsControl"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportRemoveLaunchEntryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportAddLaunchEntryButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportCancelButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Dialogs/SoftwareImportDialog.xaml",
+      "automationId": "SoftwareImportSubmitButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderPreviousBookmarkButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderNextBookmarkButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarkSelectionPosition",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryEBookReaderBookmarksExpander",
+      "controlType": "Expander"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryBatchAppendAudioButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryBatchPlayNextAudioButton",
+      "controlType": "Button"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryBatchAudioAppendStatus",
+      "controlType": "TextBlock"
+    },
+    {
+      "file": "Pages/LibraryPage.xaml",
+      "automationId": "LibraryBatchAudioPlayNextStatus",
+      "controlType": "TextBlock"
+    }
+  ],
+  "dynamicAttributeCount": 44,
+  "xUidResourceBackedDynamicCount": 41,
+  "dynamicNameCount": 3,
+  "dynamicNameContracts": [
+    {
+      "file": "Controls/MiniPlayerControl.xaml",
+      "automationId": "AudioMiniPlayerQueue",
+      "binding": "ViewModel.QueueHeading",
+      "mode": "OneWay",
+      "source": "Audio/AudioPlayerViewModel.cs",
+      "resourceKeys": [
+        "AudioQueueEmpty",
+        "AudioQueueHeadingCountFormat",
+        "AudioQueueHeadingPositionFormat"
+      ]
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "ManagedSpaceMigrationDirectoryName",
+      "binding": "Migration.DirectoryNameLabel",
+      "mode": "OneTime",
+      "source": "Pages/ManagedSpaceMigrationViewModel.cs",
+      "resourceKeys": [
+        "ManagedMigrationDirectoryNameLabel"
+      ]
+    },
+    {
+      "file": "Pages/SettingsPage.xaml",
+      "automationId": "ManagedSpaceMigrationParentDirectory",
+      "binding": "Migration.ParentDirectoryAccessibleName",
+      "mode": "OneWay",
+      "source": "Pages/ManagedSpaceMigrationViewModel.cs",
+      "resourceKeys": [
+        "ManagedMigrationParentDirectoryAccessibleName"
+      ],
+      "manifestNameResourceKey": "ManagedMigrationParentDirectoryAccessibleName"
+    }
+  ]
+}

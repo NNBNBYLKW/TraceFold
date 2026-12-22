@@ -1,6 +1,7 @@
 using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Desktop.Pages;
+using TraceFold.Media.Desktop.Tests.Support;
 using Microsoft.UI.Xaml;
 using Xunit;
 
@@ -16,15 +17,17 @@ public sealed class InboxBatchSummaryViewModelTests
             CanEditMetadata: true,
             CanStartProcessing: true,
             CanPreviewIngest: true));
-        var viewModel = new InboxBatchSummaryViewModel(service);
+        var viewModel = new InboxBatchSummaryViewModel(
+            service,
+            UiStringTestData.Inbox());
 
         await viewModel.LoadAsync(
             Selection(5), TestContext.Current.CancellationToken);
 
         Assert.True(viewModel.IsVisible);
         Assert.Equal(5, viewModel.SelectedCount);
-        Assert.Equal("图片 3 · 视频 2", viewModel.MediaCountText);
-        Assert.Equal("可入库 2 · 需处理 1 · 冲突 1 · 恢复受阻 0 · 其他 1",
+        Assert.Equal("Images 3 · Videos 2", viewModel.MediaCountText);
+        Assert.Equal("Ready 2 · Requires processing 1 · Conflicts 1 · Recovery blocked 0 · Other 1",
             viewModel.StateCountText);
         Assert.DoesNotContain("private.jpg", viewModel.MediaCountText);
         Assert.True(viewModel.CanEditMetadata);
@@ -37,7 +40,8 @@ public sealed class InboxBatchSummaryViewModelTests
     {
         var viewModel = new InboxBatchSummaryViewModel(
             new FixedSummaryService(new InboxBatchSummaryDto(
-                2, 1, 1, 2, 0, 0, 0, 0, 0, true, false, true)));
+                2, 1, 1, 2, 0, 0, 0, 0, 0, true, false, true)),
+            UiStringTestData.Inbox());
         await viewModel.LoadAsync(
             Selection(2), TestContext.Current.CancellationToken);
 
@@ -55,7 +59,8 @@ public sealed class InboxBatchSummaryViewModelTests
     {
         var viewModel = new InboxBatchSummaryViewModel(
             new FixedSummaryService(new InboxBatchSummaryDto(
-                2, 1, 1, 2, 0, 0, 0, 0, 0, true, false, true)));
+                2, 1, 1, 2, 0, 0, 0, 0, 0, true, false, true)),
+            UiStringTestData.Inbox());
         viewModel.BeginIngest(2);
 
         viewModel.EndIngest();
@@ -71,7 +76,8 @@ public sealed class InboxBatchSummaryViewModelTests
     {
         var viewModel = new InboxBatchSummaryViewModel(
             new FixedSummaryService(new InboxBatchSummaryDto(
-                12, 6, 6, 12, 0, 0, 0, 0, 0, true, false, true)));
+                12, 6, 6, 12, 0, 0, 0, 0, 0, true, false, true)),
+            UiStringTestData.Inbox());
         viewModel.BeginIngest(12);
 
         viewModel.Report(new BatchIngestProgress(
@@ -81,7 +87,7 @@ public sealed class InboxBatchSummaryViewModelTests
             CurrentInboxItemId: Guid.NewGuid(),
             SafeName: "安全名称.mp4"));
 
-        Assert.Equal("正在处理 3/12：安全名称.mp4", viewModel.CurrentItemText);
+        Assert.Equal("Processing 3/12: 安全名称.mp4", viewModel.CurrentItemText);
     }
 
     private static IReadOnlyList<InboxSelectionEntry> Selection(int count) =>

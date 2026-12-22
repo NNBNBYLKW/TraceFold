@@ -83,7 +83,17 @@ public sealed class SettingsDiagnosticsArchitectureTests
             "$\"DiagnosticAction-{stableItemId}-{kind}\"",
             source,
             StringComparison.Ordinal);
-        Assert.Contains("$\"{Title}，{StatusText}\"", source,
+        Assert.Contains(
+            "FormatAccessibleName(CategoryTitle(group.Key), status)",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "FormatAccessibleName(_text.Title(item), status)",
+            source,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "_strings.Get(UiTextKey.DiagnosticsAccessibleNameFormat)",
+            source,
             StringComparison.Ordinal);
         Assert.DoesNotContain("Fact.Value", source, StringComparison.Ordinal);
         Assert.DoesNotContain("LocalOnly", source, StringComparison.Ordinal);

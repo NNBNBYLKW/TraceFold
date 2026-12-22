@@ -64,6 +64,136 @@ public sealed class IngestPersistenceTests
     }
 
     [Fact]
+    public async Task Audio_technical_metadata_joins_asset_commit_without_bumping_metadata_version()
+    {
+        await using TestMediaDatabase database =
+            await TestMediaDatabase.CreateAsync();
+        await database.MigrateAsync();
+        Guid itemId = await CreateReadyInboxWithMetadataAsync(
+            database,
+            MediaKind.Audio);
+        await database.SetDraftVersionAsync(itemId, 5);
+        var store = new EfIngestStore(database.CreateContextFactory());
+        IngestCandidate candidate =
+            (await store.LoadCandidateAsync(
+                itemId,
+                TestContext.Current.CancellationToken))!;
+        string hash = new('A', 64);
+        IngestOperationRecord operation = await store.CreateAsync(
+            Preparation(candidate, hash),
+            IngestExecutionPlan.Create(candidate.ActualFilename),
+            TestContext.Current.CancellationToken);
+        var committed = new CommittedFile(
+            "C:/library/" + candidate.ActualFilename,
+            candidate.ActualFilename,
+            3,
+            hash);
+        await store.MarkStagedAsync(
+            operation.Id,
+            new StagedFile("C:/work/payload", 3, hash),
+            TestContext.Current.CancellationToken);
+        await store.MarkFileCommittedAsync(
+            operation.Id,
+            committed,
+            TestContext.Current.CancellationToken);
+        var metadata = new AudioTechnicalMetadata(
+            null,
+            null,
+            new AudioTagMetadata(
+                "Artist",
+                AudioMetadataOrigin.FfprobeStreamTags),
+            null,
+            null,
+            null,
+            TimeSpan.FromSeconds(12),
+            128_000,
+            "flac",
+            44_100,
+            2);
+
+        Guid assetId = await store.CommitAssetWithAudioMetadataAsync(
+            operation.Id,
+            committed,
+            metadata,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            5L,
+            await database.ScalarAsync<long>(
+                "SELECT metadata_version FROM media_assets WHERE upper(id)=upper($id)",
+                ("$id", assetId.ToString("D"))));
+        Assert.Equal(
+            "flac",
+            await database.ScalarAsync<string>(
+                "SELECT codec_name FROM audio_metadata WHERE upper(media_asset_id)=upper($id)",
+                ("$id", assetId.ToString("D"))));
+        Assert.Equal(
+            "Artist",
+            await database.ScalarAsync<string>(
+                "SELECT artist FROM audio_metadata WHERE upper(media_asset_id)=upper($id)",
+                ("$id", assetId.ToString("D"))));
+    }
+
+    [Fact]
+    public async Task Audio_metadata_is_rejected_before_committing_a_non_audio_asset()
+    {
+        await using TestMediaDatabase database =
+            await TestMediaDatabase.CreateAsync();
+        await database.MigrateAsync();
+        Guid itemId = await CreateReadyInboxWithMetadataAsync(database);
+        var store = new EfIngestStore(database.CreateContextFactory());
+        IngestCandidate candidate =
+            (await store.LoadCandidateAsync(
+                itemId,
+                TestContext.Current.CancellationToken))!;
+        string hash = new('A', 64);
+        IngestOperationRecord operation = await store.CreateAsync(
+            Preparation(candidate, hash),
+            IngestExecutionPlan.Create(candidate.ActualFilename),
+            TestContext.Current.CancellationToken);
+        var committed = new CommittedFile(
+            "C:/library/photo.jpg",
+            "photo.jpg",
+            3,
+            hash);
+        await store.MarkStagedAsync(
+            operation.Id,
+            new StagedFile("C:/work/payload", 3, hash),
+            TestContext.Current.CancellationToken);
+        await store.MarkFileCommittedAsync(
+            operation.Id,
+            committed,
+            TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            store.CommitAssetWithAudioMetadataAsync(
+                operation.Id,
+                committed,
+                new AudioTechnicalMetadata(
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    TimeSpan.FromSeconds(1),
+                    null,
+                    "mp3",
+                    null,
+                    null),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(
+            0L,
+            await database.ScalarAsync<long>(
+                "SELECT count(*) FROM media_assets"));
+        Assert.Equal(
+            "filecommitted",
+            await database.ScalarAsync<string>(
+                "SELECT stage FROM ingest_operations"));
+    }
+
+    [Fact]
     public async Task Repeated_create_returns_one_active_operation()
     {
         await using TestMediaDatabase database = await TestMediaDatabase.CreateAsync();
@@ -323,7 +453,7 @@ public sealed class IngestPersistenceTests
             itemId, TestContext.Current.CancellationToken))!;
         LibraryFileSnapshot target = Target("photo.jpg", oldHash);
         IngestExecutionPlan plan = IngestExecutionPlan.ReplaceRegistered(
-            conflict.Id, assetId, 0, target);
+            conflict.Id, assetId, 0, 1, target);
 
         IngestOperationRecord operation = await store.CreateAsync(
             Preparation(candidate, new string('A', 64)),
@@ -384,6 +514,7 @@ public sealed class IngestPersistenceTests
                 conflict.Id,
                 assetId,
                 0,
+                1,
                 Target("photo.jpg", oldHash)),
             TestContext.Current.CancellationToken);
         var committed = new CommittedFile(
@@ -440,6 +571,88 @@ public sealed class IngestPersistenceTests
         Assert.False(await store.ReplacementDatabaseMatchesExpectedAsync(
             operation.Id,
             TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Registered_replacement_approval_requires_current_active_lifecycle()
+    {
+        await using TestMediaDatabase database = await TestMediaDatabase.CreateAsync();
+        await database.MigrateAsync();
+        Guid itemId = await CreateReadyInboxWithMetadataAsync(database);
+        Guid assetId = Guid.NewGuid();
+        string oldHash = new('B', 64);
+        await InsertAssetAsync(database, assetId, "photo.jpg", oldHash);
+        ConflictCaseRecord conflict = await OpenConflictAsync(
+            database, itemId, assetId, isRegistered: true, oldHash);
+        var store = new EfIngestStore(database.CreateContextFactory());
+        IngestCandidate candidate = (await store.LoadCandidateAsync(
+            itemId, TestContext.Current.CancellationToken))!;
+        IngestExecutionPlan plan = IngestExecutionPlan.ReplaceRegistered(
+            conflict.Id,
+            assetId,
+            0,
+            1,
+            Target("photo.jpg", oldHash));
+        IngestOperationRecord operation = await store.CreateAsync(
+            Preparation(candidate, new string('A', 64)),
+            plan,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(await store.ReplacementAssetStillMatchesApprovalAsync(
+            operation.Id,
+            plan,
+            TestContext.Current.CancellationToken));
+
+        await database.ExecuteSqlAsync($"""
+            UPDATE media_assets
+            SET lifecycle_state = 'archived',
+                lifecycle_version = 2
+            WHERE id = '{assetId.ToString().ToUpperInvariant()}';
+
+            UPDATE media_assets
+            SET lifecycle_state = 'active',
+                lifecycle_version = 3
+            WHERE id = '{assetId.ToString().ToUpperInvariant()}'
+            """);
+
+        Assert.False(await store.ReplacementAssetStillMatchesApprovalAsync(
+            operation.Id,
+            plan,
+            TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Registered_replacement_plan_must_match_selected_lifecycle()
+    {
+        await using TestMediaDatabase database = await TestMediaDatabase.CreateAsync();
+        await database.MigrateAsync();
+        Guid itemId = await CreateReadyInboxWithMetadataAsync(database);
+        Guid assetId = Guid.NewGuid();
+        string oldHash = new('B', 64);
+        await InsertAssetAsync(database, assetId, "photo.jpg", oldHash);
+        ConflictCaseRecord conflict = await OpenConflictAsync(
+            database, itemId, assetId, isRegistered: true, oldHash);
+        await database.ExecuteSqlAsync("""
+            UPDATE conflict_matches
+            SET asset_lifecycle_version = 2
+            """);
+        var store = new EfIngestStore(database.CreateContextFactory());
+        IngestCandidate candidate = (await store.LoadCandidateAsync(
+            itemId, TestContext.Current.CancellationToken))!;
+        IngestExecutionPlan plan = IngestExecutionPlan.ReplaceRegistered(
+            conflict.Id,
+            assetId,
+            0,
+            1,
+            Target("photo.jpg", oldHash));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            store.CreateAsync(
+                Preparation(candidate, new string('A', 64)),
+                plan,
+                TestContext.Current.CancellationToken));
+        Assert.Equal(0L, await database.ScalarAsync<long>(
+            "SELECT count(*) FROM ingest_operations"));
     }
 
     [Fact]
@@ -500,13 +713,17 @@ public sealed class IngestPersistenceTests
     }
 
     private static async Task<Guid> CreateReadyInboxWithMetadataAsync(
-        TestMediaDatabase database)
+        TestMediaDatabase database,
+        MediaKind mediaKind = MediaKind.Image)
     {
-        string path = "C:/inbox/photo.jpg";
+        string filename = mediaKind == MediaKind.Audio
+            ? Guid.NewGuid().ToString("N") + ".mp3"
+            : "photo.jpg";
+        string path = "C:/inbox/" + filename;
         var source = new ObservedFile(
             path,
-            "photo.jpg",
-            ".jpg",
+            filename,
+            Path.GetExtension(filename),
             new FileFingerprint(3, Instant),
             Instant);
         var reconciliation = new ScanReconciliation(
@@ -516,7 +733,7 @@ public sealed class IngestPersistenceTests
                 new CandidateGroup(
                     "direct_media",
                     path.ToUpperInvariant(),
-                    MediaKind.Image,
+                    mediaKind,
                     CandidateDisposition.Direct,
                     [source],
                     null)
@@ -594,7 +811,8 @@ public sealed class IngestPersistenceTests
             Instant,
             oldHash,
             new ConflictMetadataSnapshot(null, [], null, []),
-            new ConflictTechnicalMetadata("jpg", null, null, null));
+            new ConflictTechnicalMetadata("jpg", null, null, null),
+            isRegistered ? 1 : null);
         var cases = new EfConflictCaseStore(
             database.CreateContextFactory(),
             TimeProvider.System);

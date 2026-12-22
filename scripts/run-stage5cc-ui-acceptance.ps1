@@ -63,7 +63,9 @@ param(
     [switch] $AllowThemeFixture,
     # The caller states that the product and window under observation are controlled stand-ins.
     # Absent, the visual data keeps its provenance unknown instead of claiming a real observation.
-    [switch] $SyntheticObservation
+    [switch] $SyntheticObservation,
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -1063,6 +1065,19 @@ catch {
     exit $ExitInvalidArguments
 }
 
+$languageReadyScenarios = @('StartupLayout')
+if ($UiLanguage -cne 'zh-Hans') {
+    $unsupportedLanguageScenario = @($requested | Where-Object {
+        $languageReadyScenarios -cnotcontains [string] $_
+    })
+    if ($unsupportedLanguageScenario.Count -gt 0) {
+        [Console]::Error.WriteLine(
+            'ui_acceptance.language_scenario_unsupported: ' +
+            ($unsupportedLanguageScenario -join ', '))
+        exit $ExitInvalidArguments
+    }
+}
+
 $index = New-Object System.Collections.ArrayList
 $dispatched = New-Object System.Collections.ArrayList
 $blockedReason = ''
@@ -1613,6 +1628,7 @@ foreach ($name in $pending) {
             SupportPath       = (Join-Path $runSupport 'TraceFold.Media.UiAcceptance.Support.exe')
             WinAppCliArchivePath = $WinAppCliArchivePath
             WinAppPath        = (Join-Path $runDriver 'winapp.exe')
+            UiLanguage        = $UiLanguage
             # Only an entry that declares this seam receives it; the visual matrix is the one
             # that does, and every other scenario keeps its own parameter surface.
             ThemeMatrix       = $ThemeMatrix

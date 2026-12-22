@@ -74,6 +74,7 @@ public sealed class EfInboxScanStore(
 
             bool created = matchedItems.Length == 0;
             InboxItemRow item;
+            string? previousVisibleState = null;
             if (created)
             {
                 item = new InboxItemRow
@@ -99,7 +100,7 @@ public sealed class EfInboxScanStore(
             else
             {
                 item = matchedItems[0];
-                updatedItemIds.Add(item.Id);
+                previousVisibleState = VisibleState(item);
             }
 
             item.MediaKind = group.MediaKind;
@@ -187,6 +188,15 @@ public sealed class EfInboxScanStore(
                 ApplyCandidateState(item, group, currentGroupSources, sourceChanged);
             }
 
+            if (!created
+                && (sourceChanged
+                    || !StringComparer.Ordinal.Equals(
+                        previousVisibleState,
+                        VisibleState(item))))
+            {
+                updatedItemIds.Add(item.Id);
+            }
+
             if (sourceChanged && !created)
             {
                 sourceChangedItemIds.Add(item.Id);
@@ -247,6 +257,17 @@ public sealed class EfInboxScanStore(
                 row => row.State == InboxItemState.WaitingForStability,
                 cancellationToken);
     }
+
+    private static string VisibleState(InboxItemRow item) =>
+        string.Join(
+            '\u001f',
+            item.ActualFilename,
+            item.MediaKind,
+            item.GroupingRule,
+            item.State,
+            item.RequiredCapability,
+            item.ErrorCode,
+            item.IsRetryable);
 
     public async Task ClearMissingAsync(
         Guid inboxItemId,

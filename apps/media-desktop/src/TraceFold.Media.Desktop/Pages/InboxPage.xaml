@@ -4,39 +4,82 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:TraceFold.Media.Desktop.Controls"
     xmlns:pages="using:TraceFold.Media.Desktop.Pages">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <StackPanel
+        x:Name="InboxStartupPanel"
+        MaxWidth="420"
+        Margin="24"
+        VerticalAlignment="Center"
+        HorizontalAlignment="Center"
+        Spacing="12">
+        <TextBlock
+            x:Name="InboxOpening"
+            x:Uid="InboxOpening"
+            AutomationProperties.AutomationId="InboxOpening"
+            AutomationProperties.LiveSetting="Polite"
+            Text="正在打开待入库…"
+            TextWrapping="Wrap" />
+        <TextBlock
+            x:Name="InboxOpenFailed"
+            x:Uid="InboxOpenFailed"
+            AutomationProperties.AutomationId="InboxOpenFailed"
+            AutomationProperties.LiveSetting="Polite"
+            Text="暂时无法打开待入库。请确认应用已完成启动和设置，然后重试。"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+        <Button
+            x:Name="InboxOpenRetryButton"
+            x:Uid="InboxOpenRetryButton"
+            AutomationProperties.AutomationId="InboxOpenRetryButton"
+            AutomationProperties.Name="重新打开待入库"
+            Click="OnRetryInboxOpen"
+            Content="重新打开待入库"
+            Visibility="Collapsed" />
+    </StackPanel>
     <controls:ResponsiveInspectorHost
         x:Name="WorkspaceHost"
+        Visibility="Collapsed"
         Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
         DrawerOpened="OnInspectorDrawerOpened"
         DrawerClosed="OnInspectorDrawerClosed"
         LayoutModeChanged="OnWorkspaceLayoutModeChanged">
         <controls:ResponsiveInspectorHost.PrimaryContent>
-        <Grid AutomationProperties.AutomationId="InboxPageRoot" AutomationProperties.Name="待入库工作区" RowDefinitions="Auto,Auto,Auto,Auto,*">
+        <Grid
+            x:Uid="InboxPageRoot"
+            AutomationProperties.AutomationId="InboxPageRoot"
+            AutomationProperties.Name="待入库工作区"
+            RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*">
             <Grid Margin="24,18,20,8" ColumnDefinitions="*,Auto">
                 <StackPanel>
                     <TextBlock
                         x:Name="InboxTitle"
+                        x:Uid="InboxTitle"
                         AutomationProperties.AutomationId="InboxTitle"
                         AutomationProperties.Name="待入库页面标题"
                         IsTabStop="True"
                         Style="{ThemeResource TitleTextBlockStyle}"
                         Text="待入库" />
                     <TextBlock
+                        x:Uid="InboxDescription"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Text="检查下载文件、补充资料，然后安全转入正式文件库。" />
                 </StackPanel>
                 <TextBlock
                     Grid.Column="1"
                     VerticalAlignment="Bottom"
+                    x:Uid="InboxOperationStatus"
                     AutomationProperties.AutomationId="InboxOperationStatus"
                     AutomationProperties.Name="待入库操作状态"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    MaxWidth="320"
+                    AutomationProperties.LiveSetting="Polite"
                     Text="{x:Bind ViewModel.ScanStatusMessage, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis" />
+                    TextWrapping="Wrap" />
             </Grid>
 
             <Grid Grid.Row="1" Margin="24,8,20,14" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
                 <AutoSuggestBox
+                    x:Uid="InboxSearchBox"
                     AutomationProperties.AutomationId="InboxSearchBox"
                     AutomationProperties.Name="搜索待入库文件"
                     PlaceholderText="搜索文件名或显示名称"
@@ -45,12 +88,14 @@
                 <ComboBox
                     Grid.Column="1"
                     MinWidth="150"
+                    x:Uid="InboxStateFilter"
                     AutomationProperties.AutomationId="InboxStateFilter"
                     AutomationProperties.Name="筛选待入库状态"
                     ItemsSource="{x:Bind ViewModel.StateFilters, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.SelectedStateFilter, Mode=TwoWay}" />
                 <Button
                     Grid.Column="2"
+                    x:Uid="InboxRefreshButton"
                     AutomationProperties.AutomationId="InboxRefreshButton"
                     AutomationProperties.Name="刷新待入库文件"
                     Command="{x:Bind ViewModel.RefreshCommand}"
@@ -58,6 +103,7 @@
                 <Button
                     x:Name="InboxInspectorOpenButton"
                     Grid.Column="3"
+                    x:Uid="InboxInspectorOpenButton"
                     AutomationProperties.AutomationId="InboxInspectorOpenButton"
                     AutomationProperties.HelpText="先选择待入库文件，才能查看资料"
                     AutomationProperties.Name="打开待入库文件资料面板"
@@ -67,8 +113,56 @@
                     Visibility="Collapsed" />
             </Grid>
 
-            <Border
+            <Grid
                 Grid.Row="2"
+                Margin="24,0,20,10"
+                ColumnDefinitions="*,Auto,Auto"
+                ColumnSpacing="10"
+                Visibility="{x:Bind ViewModel.InboxListStatusVisibility, Mode=OneWay}">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="InboxListReadStatus"
+                    AutomationProperties.LiveSetting="Polite"
+                    Text="{x:Bind ViewModel.InboxListStatus, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <Button
+                    Grid.Column="1"
+                    x:Uid="InboxRetryListButton"
+                    AutomationProperties.AutomationId="InboxRetryListButton"
+                    AutomationProperties.Name="重新读取待入库列表"
+                    Command="{x:Bind ViewModel.RetryInboxListCommand}"
+                    Content="重新读取列表"
+                    Visibility="{x:Bind ViewModel.RetryInboxListVisibility, Mode=OneWay}" />
+                <Button
+                    Grid.Column="1"
+                    x:Uid="InboxRetryFilterButton"
+                    AutomationProperties.AutomationId="InboxRetryFilterButton"
+                    AutomationProperties.Name="重试当前待入库筛选"
+                    Command="{x:Bind ViewModel.RetryInboxFilterCommand}"
+                    Content="重试筛选"
+                    Visibility="{x:Bind ViewModel.RetryInboxFilterVisibility, Mode=OneWay}" />
+                <Button
+                    Grid.Column="2"
+                    x:Uid="InboxClearFiltersButton"
+                    AutomationProperties.AutomationId="InboxClearFiltersButton"
+                    AutomationProperties.Name="清除待入库搜索词和状态筛选"
+                    Command="{x:Bind ViewModel.ClearInboxFiltersCommand}"
+                    Content="清除筛选"
+                    Visibility="{x:Bind ViewModel.ClearInboxFiltersVisibility, Mode=OneWay}" />
+            </Grid>
+
+            <TextBlock
+                Grid.Row="3"
+                Margin="24,0,20,10"
+                AutomationProperties.AutomationId="InboxItemActionStatus"
+                AutomationProperties.LiveSetting="Polite"
+                Text="{x:Bind ViewModel.InboxItemStatus, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.InboxItemStatusVisibility, Mode=OneWay}" />
+
+            <Border
+                Grid.Row="4"
+                x:Uid="InboxBatchBar"
                 Margin="24,0,20,12"
                 Padding="12,8"
                 AutomationProperties.AutomationId="InboxBatchBar"
@@ -77,7 +171,10 @@
                 CornerRadius="6"
                 Visibility="{x:Bind ViewModel.BatchBarVisibility, Mode=OneWay}">
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
-                    <TextBlock VerticalAlignment="Center" Text="已选择" />
+                    <TextBlock
+                        x:Uid="InboxBatchSelectedLabel"
+                        VerticalAlignment="Center"
+                        Text="已选择" />
                     <TextBlock
                         Grid.Column="1"
                         VerticalAlignment="Center"
@@ -89,16 +186,19 @@
                         Orientation="Horizontal"
                         Spacing="6">
                         <Button
+                            x:Uid="InboxBatchMetadataButton"
                             AutomationProperties.AutomationId="InboxBatchMetadataButton"
                             AutomationProperties.Name="批量编辑所选文件的资料"
                             Command="{x:Bind ViewModel.BatchEditMetadataCommand}"
                             Content="批量编辑资料" />
                         <Button
+                            x:Uid="InboxBatchStartProcessingButton"
                             AutomationProperties.AutomationId="InboxBatchStartProcessingButton"
                             AutomationProperties.Name="仅将适用的所选文件加入前置处理队列"
                             Command="{x:Bind ViewModel.BatchStartProcessingCommand}"
                             Content="开始前置处理" />
                         <Button
+                            x:Uid="InboxBatchIngestButton"
                             AutomationProperties.AutomationId="InboxBatchIngestButton"
                             AutomationProperties.Name="预览并确认批量入库"
                             Command="{x:Bind ViewModel.BatchIngestCommand}"
@@ -107,6 +207,7 @@
                     </StackPanel>
                     <Button
                         Grid.Column="3"
+                        x:Uid="InboxCancelSelectionButton"
                         AutomationProperties.AutomationId="InboxCancelSelectionButton"
                         AutomationProperties.Name="取消所有待入库选择"
                         Click="OnCancelSelectionClick"
@@ -114,24 +215,66 @@
                 </Grid>
             </Border>
 
+            <TextBlock
+                Grid.Row="5"
+                Margin="24,0,20,10"
+                AutomationProperties.AutomationId="InboxBatchIngestStatus"
+                AutomationProperties.LiveSetting="Polite"
+                Text="{x:Bind ViewModel.BatchIngestStatus, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.BatchIngestStatusVisibility, Mode=OneWay}" />
+
             <Grid
-                Grid.Row="3"
+                Grid.Row="6"
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="12"
+                Margin="24,0,20,12"
+                Visibility="{x:Bind ViewModel.BatchFilterVisibility, Mode=OneWay}">
+                <TextBlock
+                    AutomationProperties.AutomationId="InboxBatchFilterStatus"
+                    AutomationProperties.LiveSetting="Polite"
+                    Text="{x:Bind ViewModel.BatchFilterStatus, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    VerticalAlignment="Center" />
+                <Button
+                    Grid.Column="1"
+                    x:Uid="InboxBatchShowIncompleteButton"
+                    AutomationProperties.AutomationId="InboxBatchShowIncompleteButton"
+                    AutomationProperties.Name="只显示本次批量入库中未完成的项目"
+                    Command="{x:Bind ViewModel.ShowBatchIncompleteOnlyCommand}"
+                    Content="只显示未完成项"
+                    Visibility="{x:Bind ViewModel.ShowBatchIncompleteVisibility, Mode=OneWay}" />
+                <Button
+                    Grid.Column="1"
+                    x:Uid="InboxBatchClearIncompleteButton"
+                    AutomationProperties.AutomationId="InboxBatchClearIncompleteButton"
+                    AutomationProperties.Name="退出未完成筛选，保留搜索词和状态条件"
+                    Command="{x:Bind ViewModel.ClearBatchIncompleteFilterCommand}"
+                    Content="退出未完成筛选"
+                    Visibility="{x:Bind ViewModel.ClearBatchIncompleteVisibility, Mode=OneWay}" />
+            </Grid>
+
+            <Grid
+                Grid.Row="7"
+                x:Uid="InboxListHeader"
                 Margin="36,0,32,4"
                 AutomationProperties.AutomationId="InboxListHeader"
                 AutomationProperties.Name="待入库文件列表表头"
                 ColumnDefinitions="32,*,160,110"
                 ColumnSpacing="8"
                 Style="{StaticResource TraceFoldMediaRowHeaderStyle}">
-                <TextBlock Grid.Column="1" Text="显示名称" />
-                <TextBlock Grid.Column="2" Text="实际文件名" />
-                <TextBlock Grid.Column="3" Text="状态" />
+                <TextBlock x:Uid="InboxColumnDisplayName" Grid.Column="1" Text="显示名称" />
+                <TextBlock x:Uid="InboxColumnActualFilename" Grid.Column="2" Text="实际文件名" />
+                <TextBlock x:Uid="InboxColumnStatus" Grid.Column="3" Text="状态" />
             </Grid>
 
             <ListView
                 x:Name="InboxGrid"
-                Grid.Row="4"
+                x:Uid="InboxGrid"
+                Grid.Row="8"
                 Margin="16,0,12,16"
                 AutomationProperties.AutomationId="InboxGrid"
+                IsEnabled="{x:Bind ViewModel.IsInboxListCurrent, Mode=OneWay}"
                 AutomationProperties.Name="待入库文件列表"
                 IsItemClickEnabled="True"
                 ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
@@ -161,13 +304,13 @@
                                 CornerRadius="4">
                                 <Grid>
                                     <Image
-                                        Source="{x:Bind ThumbnailSource}"
+                                        Source="{x:Bind ThumbnailSource, Mode=OneWay}"
                                         Stretch="UniformToFill"
-                                        Visibility="{x:Bind ThumbnailVisibility}" />
+                                        Visibility="{x:Bind ThumbnailVisibility, Mode=OneWay}" />
                                     <FontIcon
                                         FontSize="16"
-                                        Glyph="{x:Bind FallbackGlyph}"
-                                        Visibility="{x:Bind FallbackVisibility}" />
+                                        Glyph="{x:Bind FallbackGlyph, Mode=OneWay}"
+                                        Visibility="{x:Bind FallbackVisibility, Mode=OneWay}" />
                                 </Grid>
                             </Border>
                             <TextBlock
@@ -209,6 +352,7 @@
         <controls:ResponsiveInspectorHost.InspectorContent>
         <Border
             Padding="20"
+            x:Uid="InspectorPane"
             AutomationProperties.AutomationId="InspectorPane"
             AutomationProperties.Name="待入库文件资料检查器"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
@@ -222,6 +366,7 @@
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                         <TextBlock
                             x:Name="InboxInspectorHeading"
+                            x:Uid="InboxInspectorHeading"
                             AutomationProperties.AutomationId="InboxInspectorHeading"
                             AutomationProperties.Name="待入库文件资料标题"
                             IsTabStop="True"
@@ -231,11 +376,12 @@
                             Grid.Column="1"
                             VerticalAlignment="Center"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="{x:Bind ViewModel.Inspector.State, Mode=OneWay}"
+                            Text="{x:Bind ViewModel.Inspector.StateLabel, Mode=OneWay}"
                             Visibility="{x:Bind ViewModel.InspectorVisibility, Mode=OneWay}" />
                         <Button
                             x:Name="InboxInspectorCloseButton"
                             Grid.Column="2"
+                            x:Uid="InboxInspectorCloseButton"
                             AutomationProperties.AutomationId="InboxInspectorCloseButton"
                             AutomationProperties.Name="关闭待入库文件资料面板"
                             Click="OnInspectorCloseClick"
@@ -249,7 +395,8 @@
                     Visibility="{x:Bind ViewModel.InspectorVisibility, Mode=OneWay}">
                     <controls:MediaPreviewControl
                         x:Name="PreviewControl"
-                        Descriptor="{x:Bind ViewModel.Inspector.Preview, Mode=OneWay}" />
+                        Descriptor="{x:Bind ViewModel.Inspector.Preview, Mode=OneWay}"
+                        OperationCoordinator="{x:Bind ViewModel.PreviewOperationCoordinator, Mode=OneWay}" />
                     <TextBlock
                         FontWeight="SemiBold"
                         Text="{x:Bind ViewModel.Inspector.ActualFilename, Mode=OneWay}"
@@ -274,11 +421,13 @@
                                     Text="{x:Bind ViewModel.Inspector.ProcessingStatusText, Mode=OneWay}" />
                             </Grid>
                             <TextBlock
+                                x:Uid="InboxProcessingStep"
                                 AutomationProperties.AutomationId="InboxProcessingStep"
                                 AutomationProperties.Name="当前前置处理步骤"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="{x:Bind ViewModel.Inspector.ProcessingStepText, Mode=OneWay}" />
                             <ProgressBar
+                                x:Uid="InboxProcessingProgress"
                                 AutomationProperties.AutomationId="InboxProcessingProgress"
                                 AutomationProperties.Name="前置处理进度"
                                 Maximum="100"
@@ -295,20 +444,28 @@
                         CornerRadius="6"
                         Visibility="{x:Bind ViewModel.Inspector.RecoveryVisibility, Mode=OneWay}">
                         <TextBlock
+                            x:Uid="InboxRecoveryStatus"
                             AutomationProperties.AutomationId="InboxRecoveryStatus"
                             AutomationProperties.Name="入库恢复状态"
                             Text="{x:Bind ViewModel.Inspector.RecoveryStatusText, Mode=OneWay}"
                             TextWrapping="Wrap" />
                     </Border>
                     <TextBox
+                        x:Uid="InboxDisplayNameBox"
+                        IsEnabled="{x:Bind ViewModel.Inspector.CanEditMetadata, Mode=OneWay}"
                         AutomationProperties.AutomationId="DisplayNameBox"
                         AutomationProperties.Name="待入库文件显示名称"
                         Header="显示名称"
                         PlaceholderText="不修改实际文件名"
                         Text="{x:Bind ViewModel.Inspector.Metadata.DisplayName, Mode=TwoWay}" />
-                    <TextBlock FontWeight="SemiBold" Text="作者" />
+                    <TextBlock
+                        x:Uid="InboxAuthorLabel"
+                        FontWeight="SemiBold"
+                        Text="作者" />
                     <controls:TaxonomyPickerControl
                         x:Name="AuthorPicker"
+                        x:Uid="InboxAuthorPicker"
+                        IsEnabled="{x:Bind ViewModel.Inspector.CanEditMetadata, Mode=OneWay}"
                         AutomationProperties.AutomationId="AuthorPicker"
                         AutomationProperties.Name="待入库作者选择器"
                         InputAutomationId="InboxAuthorInput"
@@ -316,17 +473,27 @@
                         SelectedTermsAutomationId="InboxAuthorInputTerms"
                         SelectedTermsAutomationName="已添加的待入库资料作者"
                         SelectionChanged="OnAuthorSelectionChanged" />
-                    <TextBlock FontWeight="SemiBold" Text="系列" />
+                    <TextBlock
+                        x:Uid="InboxSeriesLabel"
+                        FontWeight="SemiBold"
+                        Text="系列" />
                     <controls:TaxonomyPickerControl
                         x:Name="SeriesPicker"
+                        x:Uid="InboxSeriesPicker"
+                        IsEnabled="{x:Bind ViewModel.Inspector.CanEditMetadata, Mode=OneWay}"
                         InputAutomationId="InboxSeriesInput"
                         InputAutomationName="输入待入库资料的系列"
                         SelectedTermsAutomationId="InboxSeriesInputTerms"
                         SelectedTermsAutomationName="已添加的待入库资料系列"
                         SelectionChanged="OnSeriesSelectionChanged" />
-                    <TextBlock FontWeight="SemiBold" Text="内容标签" />
+                    <TextBlock
+                        x:Uid="InboxTagLabel"
+                        FontWeight="SemiBold"
+                        Text="内容标签" />
                     <controls:TaxonomyPickerControl
                         x:Name="TagPicker"
+                        x:Uid="InboxTagPicker"
+                        IsEnabled="{x:Bind ViewModel.Inspector.CanEditMetadata, Mode=OneWay}"
                         InputAutomationId="InboxTagInput"
                         InputAutomationName="输入待入库资料的内容标签"
                         SelectedTermsAutomationId="InboxTagInputTerms"
@@ -338,6 +505,7 @@
                         TextWrapping="Wrap" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="IngestButton"
                         AutomationProperties.AutomationId="IngestButton"
                         AutomationProperties.Name="将所选文件入库"
                         Command="{x:Bind ViewModel.IngestCommand}"
@@ -345,6 +513,7 @@
                         Style="{StaticResource AccentButtonStyle}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="ResolveInboxConflictButton"
                         AutomationProperties.AutomationId="ResolveInboxConflictButton"
                         AutomationProperties.Name="处理所选入库冲突"
                         Command="{x:Bind ViewModel.ResolveConflictCommand}"
@@ -353,6 +522,7 @@
                         Visibility="{x:Bind ViewModel.Inspector.ResolveConflictVisibility, Mode=OneWay}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="InboxStartProcessingButton"
                         AutomationProperties.AutomationId="InboxStartProcessingButton"
                         AutomationProperties.Name="开始前置处理"
                         Command="{x:Bind ViewModel.StartProcessingCommand}"
@@ -361,6 +531,7 @@
                         Visibility="{x:Bind ViewModel.Inspector.StartProcessingVisibility, Mode=OneWay}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="InboxCancelProcessingButton"
                         AutomationProperties.AutomationId="InboxCancelProcessingButton"
                         AutomationProperties.Name="取消前置处理"
                         Command="{x:Bind ViewModel.CancelProcessingCommand}"
@@ -368,6 +539,7 @@
                         Visibility="{x:Bind ViewModel.Inspector.CancelProcessingVisibility, Mode=OneWay}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="InboxStopProcessingButton"
                         AutomationProperties.AutomationId="InboxStopProcessingButton"
                         AutomationProperties.Name="停止前置处理"
                         Command="{x:Bind ViewModel.StopProcessingCommand}"
@@ -375,6 +547,7 @@
                         Visibility="{x:Bind ViewModel.Inspector.StopProcessingVisibility, Mode=OneWay}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="InboxRetryProcessingButton"
                         AutomationProperties.AutomationId="InboxRetryProcessingButton"
                         AutomationProperties.Name="重试前置处理"
                         Command="{x:Bind ViewModel.RetryProcessingCommand}"
@@ -382,6 +555,7 @@
                         Visibility="{x:Bind ViewModel.Inspector.RetryProcessingVisibility, Mode=OneWay}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="RecheckIngestRecoveryButton"
                         AutomationProperties.AutomationId="RecheckIngestRecoveryButton"
                         AutomationProperties.Name="重新检查入库恢复"
                         Command="{x:Bind ViewModel.RecheckRecoveryCommand}"
@@ -389,6 +563,7 @@
                         Visibility="{x:Bind ViewModel.Inspector.RecheckRecoveryVisibility, Mode=OneWay}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="RetryIngestCleanupButton"
                         AutomationProperties.AutomationId="RetryIngestCleanupButton"
                         AutomationProperties.Name="重试入库清理"
                         Command="{x:Bind ViewModel.RetryCleanupCommand}"
@@ -396,14 +571,84 @@
                         Visibility="{x:Bind ViewModel.Inspector.RetryCleanupVisibility, Mode=OneWay}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="OpenRecoveryLocationButton"
                         AutomationProperties.AutomationId="OpenRecoveryLocationButton"
                         AutomationProperties.Name="打开恢复位置"
                         Command="{x:Bind ViewModel.OpenRecoveryLocationCommand}"
                         Content="打开文件位置"
                         Visibility="{x:Bind ViewModel.Inspector.OpenRecoveryLocationVisibility, Mode=OneWay}" />
+                    <StackPanel
+                        Spacing="8"
+                        Visibility="{x:Bind ViewModel.MissingReviewVisibility, Mode=OneWay}">
+                        <Border
+                            Padding="12"
+                            AutomationProperties.AutomationId="InboxMissingReviewSpace"
+                            AutomationProperties.LiveSetting="Polite"
+                            AutomationProperties.Name="{x:Bind ViewModel.MissingReviewSpaceAccessibleName, Mode=OneWay}"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            CornerRadius="6">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    AutomationProperties.AutomationId="InboxMissingReviewSpaceHeading"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind ViewModel.MissingReviewSpaceHeading}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="InboxMissingReviewSpaceNameLabel"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.MissingReviewSpaceNameLabel}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="InboxMissingReviewSpaceName"
+                                    AutomationProperties.Name="{x:Bind ViewModel.MissingReviewSpaceAccessibleName, Mode=OneWay}"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind ViewModel.MissingReviewSpaceName, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Margin="0,4,0,0"
+                                    AutomationProperties.AutomationId="InboxMissingReviewSpaceIdLabel"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.MissingReviewSpaceIdLabel}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="InboxMissingReviewSpaceId"
+                                    AutomationProperties.Name="{x:Bind ViewModel.MissingReviewSpaceIdAccessibleName, Mode=OneWay}"
+                                    FontFamily="Consolas"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind ViewModel.MissingReviewSpaceId, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="InboxMissingReviewSpaceHelp"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.MissingReviewSpaceHelp}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock
+                            AutomationProperties.AutomationId="InboxMissingRecordReview"
+                            AutomationProperties.LiveSetting="Assertive"
+                            Text="{x:Bind ViewModel.MissingReviewText, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            x:Name="InboxCancelClearMissingButton"
+                            x:Uid="InboxCancelClearMissingButton"
+                            AutomationProperties.AutomationId="InboxCancelClearMissingButton"
+                            AutomationProperties.Name="取消清除失效记录"
+                            Command="{x:Bind ViewModel.CancelClearMissingCommand}"
+                            Content="取消"
+                            HorizontalAlignment="Stretch" />
+                        <Button
+                            x:Uid="InboxConfirmClearMissingButton"
+                            AutomationProperties.AutomationId="InboxConfirmClearMissingButton"
+                            AutomationProperties.Name="确认清除失效记录及资料草稿"
+                            Command="{x:Bind ViewModel.ConfirmClearMissingCommand}"
+                            Content="确认清除记录"
+                            HorizontalAlignment="Stretch" />
+                    </StackPanel>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                         <Button
                             HorizontalAlignment="Stretch"
+                            x:Uid="RetryInboxItemButton"
                             AutomationProperties.AutomationId="RetryInboxItemButton"
                             AutomationProperties.Name="重试待入库文件"
                             Command="{x:Bind ViewModel.RetryCommand}"
@@ -411,6 +656,7 @@
                         <Button
                             Grid.Column="1"
                             HorizontalAlignment="Stretch"
+                            x:Uid="ClearMissingItemButton"
                             AutomationProperties.AutomationId="ClearMissingItemButton"
                             AutomationProperties.Name="清除缺失文件记录"
                             Command="{x:Bind ViewModel.ClearMissingCommand}"
@@ -420,14 +666,19 @@
                 <StackPanel
                     Grid.Row="1"
                     Spacing="14"
+                    x:Uid="InboxBatchSummary"
                     AutomationProperties.AutomationId="InboxBatchSummary"
                     AutomationProperties.Name="所选待入库文件的批量摘要"
                     Visibility="{x:Bind ViewModel.BatchSummaryVisibility, Mode=OneWay}">
-                    <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="批量摘要" />
+                    <TextBlock
+                        x:Uid="InboxBatchSummaryHeading"
+                        Style="{ThemeResource SubtitleTextBlockStyle}"
+                        Text="批量摘要" />
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                        <TextBlock Text="已选择" />
+                        <TextBlock x:Uid="InboxBatchSummarySelectedLabel" Text="已选择" />
                         <TextBlock
                             Grid.Column="1"
+                            x:Uid="InboxSelectedCount"
                             AutomationProperties.AutomationId="InboxSelectedCount"
                             AutomationProperties.Name="已选择的待入库文件数量"
                             FontWeight="SemiBold"
@@ -452,12 +703,14 @@
                         Text="{x:Bind ViewModel.BatchSummary.CurrentItemText, Mode=OneWay}"
                         TextTrimming="CharacterEllipsis" />
                     <ProgressBar
+                        x:Uid="InboxBatchIngestProgress"
                         AutomationProperties.AutomationId="InboxBatchIngestProgress"
                         AutomationProperties.Name="批量入库总进度"
                         Maximum="100"
                         Value="{x:Bind ViewModel.BatchSummary.ProgressPercent, Mode=OneWay}" />
                     <Button
                         HorizontalAlignment="Stretch"
+                        x:Uid="InboxBatchStopAfterCurrentButton"
                         AutomationProperties.AutomationId="InboxBatchStopAfterCurrentButton"
                         AutomationProperties.Name="当前项目安全完成后停止后续入库"
                         Command="{x:Bind ViewModel.StopBatchIngestCommand}"
@@ -467,32 +720,31 @@
                     Grid.Row="3"
                     Margin="0,18,0,0"
                     Spacing="8"
+                    x:Uid="InboxBatchIngestResult"
                     AutomationProperties.AutomationId="InboxBatchIngestResult"
                     AutomationProperties.Name="批量入库结果"
                     Visibility="{x:Bind ViewModel.BatchSummary.FinalResultVisibility, Mode=OneWay}">
-                    <TextBlock Style="{ThemeResource SubtitleTextBlockStyle}" Text="批量入库结果" />
+                    <TextBlock
+                        x:Uid="InboxBatchResultHeading"
+                        Style="{ThemeResource SubtitleTextBlockStyle}"
+                        Text="批量入库结果" />
                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="5">
-                        <TextBlock Text="已完成" />
+                        <TextBlock x:Uid="InboxBatchResultCompletedLabel" Text="已完成" />
                         <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.BatchSummary.CompletedCount, Mode=OneWay}" />
-                        <TextBlock Grid.Row="1" Text="存在冲突" />
+                        <TextBlock x:Uid="InboxBatchResultConflictLabel" Grid.Row="1" Text="存在冲突" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.BatchSummary.ConflictCount, Mode=OneWay}" />
-                        <TextBlock Grid.Row="2" Text="需要前置处理" />
+                        <TextBlock x:Uid="InboxBatchResultRequiresProcessingLabel" Grid.Row="2" Text="需要前置处理" />
                         <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.BatchSummary.RequiresProcessingCount, Mode=OneWay}" />
-                        <TextBlock Grid.Row="3" Text="失败或已变化" />
+                        <TextBlock x:Uid="InboxBatchResultFailedChangedLabel" Grid.Row="3" Text="失败或已变化" />
                         <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.BatchSummary.FailedOrChangedCount, Mode=OneWay}" />
-                        <TextBlock Grid.Row="4" Text="未开始" />
+                        <TextBlock x:Uid="InboxBatchResultNotStartedLabel" Grid.Row="4" Text="未开始" />
                         <TextBlock Grid.Row="4" Grid.Column="1" Text="{x:Bind ViewModel.BatchSummary.NotStartedCount, Mode=OneWay}" />
                     </Grid>
-                    <Button
-                        HorizontalAlignment="Stretch"
-                        AutomationProperties.AutomationId="InboxBatchShowIncompleteButton"
-                        AutomationProperties.Name="只显示本次批量入库中未完成的项目"
-                        Command="{x:Bind ViewModel.ShowBatchIncompleteOnlyCommand}"
-                        Content="只显示未完成项" />
                 </StackPanel>
                 </Grid>
             </ScrollViewer>
         </Border>
         </controls:ResponsiveInspectorHost.InspectorContent>
     </controls:ResponsiveInspectorHost>
+    </Grid>
 </Page>

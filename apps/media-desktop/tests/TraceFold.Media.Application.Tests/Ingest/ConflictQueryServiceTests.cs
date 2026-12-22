@@ -192,6 +192,156 @@ public sealed class ConflictQueryServiceTests
         Assert.Null(Assert.Single(result.Matches).Preview);
     }
 
+    [Fact]
+    public async Task Unsupported_preview_is_no_preview_and_keeps_conflict_available()
+    {
+        Guid itemId = Guid.NewGuid();
+        Guid assetId = Guid.NewGuid();
+        ConflictMatchRecord registered = Match(
+            "same.pdf",
+            ConflictReason.Name,
+            isRegistered: true,
+            assetId: assetId) with
+        {
+            MediaKind = MediaKind.EBook
+        };
+        ConflictCaseRecord conflict = Case(itemId, registered) with
+        {
+            Input = Input("same.pdf")
+        };
+        var query = CreateQuery(
+            new QueryConflictStore(conflict),
+            preview: new QueryPreviewResolver(throwUnsupported: true));
+
+        ConflictCaseDto result = (await query.GetOpenAsync(
+            itemId,
+            TestContext.Current.CancellationToken))!;
+
+        Assert.Equal(MediaKind.EBook, result.Incoming.MediaKind);
+        Assert.Null(result.Incoming.Preview);
+        Assert.Null(Assert.Single(result.Matches).Preview);
+        Assert.True(result.CanReplace);
+    }
+
+    [Fact]
+    public async Task Incoming_ebook_keeps_its_own_kind_when_match_has_another_kind_and_same_sha()
+    {
+        Guid itemId = Guid.NewGuid();
+        ConflictMatchRecord registered = Match(
+            "same.jpg",
+            ConflictReason.Content,
+            isRegistered: true) with
+        {
+            Sha256 = HashA
+        };
+        ConflictCaseRecord conflict = Case(itemId, registered) with
+        {
+            Input = Input("same.epub")
+        };
+        var query = CreateQuery(
+            new QueryConflictStore(conflict),
+            preview: new QueryPreviewResolver(
+                throwUnsupported: true,
+                unsupportedOwnerKind: MetadataOwnerKind.InboxItem));
+
+        ConflictCaseDto result = (await query.GetOpenAsync(
+            itemId,
+            TestContext.Current.CancellationToken))!;
+
+        Assert.Equal(MediaKind.EBook, result.Incoming.MediaKind);
+        Assert.Equal(MediaKind.Image, Assert.Single(result.Matches).MediaKind);
+        Assert.Null(result.Incoming.Preview);
+        Assert.NotNull(Assert.Single(result.Matches).Preview);
+        Assert.True(result.CanReplace);
+    }
+
+    [Fact]
+    public async Task Preview_cancellation_still_propagates()
+    {
+        Guid itemId = Guid.NewGuid();
+        ConflictCaseRecord conflict = Case(
+            itemId,
+            Match("same.jpg", ConflictReason.Name, isRegistered: true));
+        var query = CreateQuery(
+            new QueryConflictStore(conflict),
+            preview: new QueryPreviewResolver(throwCancellation: true));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            query.GetOpenAsync(
+                itemId,
+                TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Unmanaged_ebook_match_does_not_manufacture_preview_path()
+    {
+        Guid itemId = Guid.NewGuid();
+        ConflictMatchRecord unmanaged = Match(
+            "same.pdf",
+            ConflictReason.Name,
+            isRegistered: false) with
+        {
+            MediaKind = MediaKind.EBook
+        };
+        ConflictCaseRecord conflict = Case(itemId, unmanaged) with
+        {
+            Input = Input("same.pdf")
+        };
+        var storage = new QueryStorage(Snapshot("same.pdf", HashB));
+        var query = CreateQuery(
+            new QueryConflictStore(conflict),
+            storage: storage,
+            preview: new QueryPreviewResolver(throwNotRegistered: true));
+
+        ConflictCaseDto result = (await query.GetOpenAsync(
+            itemId,
+            TestContext.Current.CancellationToken))!;
+
+        Assert.Null(result.Incoming.Preview);
+        Assert.Null(Assert.Single(result.Matches).Preview);
+    }
+
+    [Fact]
+    public async Task Query_infers_cbz_as_comic_when_preview_is_unavailable()
+    {
+        Guid itemId = Guid.NewGuid();
+        ConflictCaseRecord conflict = Case(itemId) with
+        {
+            Input = Input("book.cbz")
+        };
+        var query = CreateQuery(
+            new QueryConflictStore(conflict),
+            preview: new QueryPreviewResolver(throwNotRegistered: true));
+
+        ConflictCaseDto result = (await query.GetOpenAsync(
+            itemId,
+            TestContext.Current.CancellationToken))!;
+
+        Assert.Equal(MediaKind.Comic, result.Incoming.MediaKind);
+    }
+
+    [Theory]
+    [InlineData("book.pdf")]
+    [InlineData("book.EPUB")]
+    public async Task Query_infers_pdf_and_epub_as_ebook_without_preview(
+        string filename)
+    {
+        Guid itemId = Guid.NewGuid();
+        ConflictCaseRecord conflict = Case(itemId) with
+        {
+            Input = Input(filename)
+        };
+        var query = CreateQuery(
+            new QueryConflictStore(conflict),
+            preview: new QueryPreviewResolver(throwNotRegistered: true));
+
+        ConflictCaseDto result = (await query.GetOpenAsync(
+            itemId,
+            TestContext.Current.CancellationToken))!;
+
+        Assert.Equal(MediaKind.EBook, result.Incoming.MediaKind);
+    }
+
     private static ConflictQueryService CreateQuery(
         IConflictCaseStore store,
         QueryStorage? storage = null,
@@ -246,7 +396,13 @@ public sealed class ConflictQueryServiceTests
                 ".mp4",
                 StringComparison.OrdinalIgnoreCase)
                 ? MediaKind.Video
-                : MediaKind.Image,
+                : Path.GetExtension(filename).Equals(
+                    ".cbz",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? MediaKind.Comic
+                    : Path.GetExtension(filename) is ".pdf" or ".epub"
+                        ? MediaKind.EBook
+                        : MediaKind.Image,
             3,
             ObservedAt,
             HashB,
@@ -421,7 +577,10 @@ public sealed class ConflictQueryServiceTests
     }
 
     private sealed class QueryPreviewResolver(
-        bool throwNotRegistered = false) : IMediaPreviewResolver
+        bool throwNotRegistered = false,
+        bool throwUnsupported = false,
+        bool throwCancellation = false,
+        MetadataOwnerKind? unsupportedOwnerKind = null) : IMediaPreviewResolver
     {
         public List<MetadataOwner> Requests { get; } = [];
 
@@ -430,6 +589,19 @@ public sealed class ConflictQueryServiceTests
             CancellationToken cancellationToken)
         {
             Requests.Add(owner);
+            if (throwUnsupported
+                && (unsupportedOwnerKind is null
+                    || unsupportedOwnerKind == owner.Kind))
+            {
+                return Task.FromException<PreviewDescriptor>(
+                    new PreviewUnsupportedException(
+                        "preview.ebook_unsupported"));
+            }
+            if (throwCancellation)
+            {
+                return Task.FromException<PreviewDescriptor>(
+                    new OperationCanceledException(cancellationToken));
+            }
             return throwNotRegistered
                 ? Task.FromException<PreviewDescriptor>(
                     new PreviewNotRegisteredException())

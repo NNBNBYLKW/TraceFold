@@ -2,9 +2,11 @@
     x:Class="TraceFold.Media.Desktop.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:pages="using:TraceFold.Media.Desktop.Pages"
-    xmlns:settings="using:TraceFold.Media.Application.Settings">
-    <Grid AutomationProperties.AutomationId="SettingsPageRoot" AutomationProperties.Name="设置工作区">
+    xmlns:pages="using:TraceFold.Media.Desktop.Pages">
+    <Grid
+        x:Uid="SettingsPageRoot"
+        AutomationProperties.AutomationId="SettingsPageRoot"
+        AutomationProperties.Name="设置工作区">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="SettingsFolderFormLayout">
                 <VisualState x:Name="CompactFolderRows">
@@ -61,6 +63,7 @@
         </VisualStateManager.VisualStateGroups>
         <TabView
             x:Name="SettingsTabs"
+            x:Uid="SettingsTabs"
             AutomationProperties.AutomationId="SettingsTabs"
             AutomationProperties.Name="设置分类"
             IsAddTabButtonVisible="False"
@@ -68,6 +71,7 @@
             SelectionChanged="OnSettingsTabSelectionChanged">
             <TabViewItem
                 x:Name="FolderSettingsTab"
+                x:Uid="SettingsFolderTab"
                 AutomationProperties.AutomationId="FolderSettingsTab"
                 AutomationProperties.Name="文件夹设置选项卡"
                 Header="文件夹与扫描"
@@ -77,6 +81,7 @@
                 <ScrollViewer>
                     <StackPanel
                         x:Name="SettingsFolderForm"
+                        x:Uid="SettingsFolderForm"
                         AutomationProperties.AutomationId="SettingsFolderForm"
                         AutomationProperties.Name="文件夹设置表单"
                         MaxWidth="900"
@@ -84,17 +89,25 @@
                         HorizontalAlignment="Stretch"
                         Spacing="24">
                         <StackPanel Spacing="6">
-                            <TextBlock Style="{ThemeResource TitleTextBlockStyle}" Text="文件夹设置" />
                             <TextBlock
+                                x:Uid="SettingsFoldersHeading"
+                                Style="{ThemeResource TitleTextBlockStyle}"
+                                Text="文件夹设置" />
+                            <TextBlock
+                                x:Uid="SettingsFoldersDescription"
                                 Opacity="0.72"
                                 Text="可输入或粘贴目录路径，也可使用右侧的“选择…”按钮。三个目录不能相同或互相包含。"
                                 TextWrapping="Wrap" />
                         </StackPanel>
 
                         <Grid ColumnDefinitions="140,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
-                            <TextBlock VerticalAlignment="Center" Text="待入库目录" />
+                            <TextBlock
+                                x:Uid="SettingsInboxFolderLabel"
+                                VerticalAlignment="Center"
+                                Text="待入库目录" />
                             <TextBox
                                 x:Name="InboxFolderPath"
+                                x:Uid="SettingsInboxFolderPath"
                                 Grid.Column="1"
                                 MinWidth="0"
                                 HorizontalAlignment="Stretch"
@@ -104,6 +117,7 @@
                                 Text="{x:Bind ViewModel.InboxDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
                                 x:Name="PickInboxFolderButton"
+                                x:Uid="SettingsPickInboxFolder"
                                 Grid.Column="2"
                                 AutomationProperties.AutomationId="PickInboxFolder"
                                 AutomationProperties.Name="选择待入库文件夹"
@@ -112,9 +126,13 @@
                         </Grid>
 
                         <Grid ColumnDefinitions="140,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
-                            <TextBlock VerticalAlignment="Center" Text="正式文件库" />
+                            <TextBlock
+                                x:Uid="SettingsLibraryFolderLabel"
+                                VerticalAlignment="Center"
+                                Text="正式文件库" />
                             <TextBox
                                 x:Name="LibraryFolderPath"
+                                x:Uid="SettingsLibraryFolderPath"
                                 Grid.Column="1"
                                 MinWidth="0"
                                 HorizontalAlignment="Stretch"
@@ -124,6 +142,7 @@
                                 Text="{x:Bind ViewModel.LibraryDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
                                 x:Name="PickLibraryFolderButton"
+                                x:Uid="SettingsPickLibraryFolder"
                                 Grid.Column="2"
                                 AutomationProperties.AutomationId="PickLibraryFolder"
                                 AutomationProperties.Name="选择正式文件库文件夹"
@@ -132,9 +151,13 @@
                         </Grid>
 
                         <Grid ColumnDefinitions="140,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
-                            <TextBlock VerticalAlignment="Center" Text="工作目录" />
+                            <TextBlock
+                                x:Uid="SettingsWorkFolderLabel"
+                                VerticalAlignment="Center"
+                                Text="工作目录" />
                             <TextBox
                                 x:Name="WorkFolderPath"
+                                x:Uid="SettingsWorkFolderPath"
                                 Grid.Column="1"
                                 MinWidth="0"
                                 HorizontalAlignment="Stretch"
@@ -144,6 +167,7 @@
                                 Text="{x:Bind ViewModel.WorkDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
                                 x:Name="PickWorkFolderButton"
+                                x:Uid="SettingsPickWorkFolder"
                                 Grid.Column="2"
                                 AutomationProperties.AutomationId="PickWorkFolder"
                                 AutomationProperties.Name="选择工作文件夹"
@@ -157,30 +181,126 @@
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                             BorderThickness="1"
                             CornerRadius="8">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Spacing="6">
-                                    <TextBlock FontWeight="SemiBold" Text="待入库监测" />
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock
+                                            x:Uid="SettingsMonitoringHeading"
+                                            FontWeight="SemiBold"
+                                            Text="待入库监测" />
+                                        <TextBlock
+                                            x:Uid="LastScanStatus"
+                                            AutomationProperties.AutomationId="LastScanStatus"
+                                            AutomationProperties.Name="上次扫描状态"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind ViewModel.LastScanAtText, Mode=OneWay}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind ViewModel.LastScanSummary, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ToggleSwitch
+                                        x:Name="AutoScanToggle"
+                                        Grid.Column="1"
+                                        x:Uid="AutoScanToggle"
+                                        AutomationProperties.AutomationId="AutoScanToggle"
+                                        AutomationProperties.Name="自动扫描开关"
+                                        Header="自动扫描"
+                                        IsOn="{x:Bind ViewModel.AutoScanEnabled, Mode=OneWay}"
+                                        OffContent="已关闭"
+                                        OnContent="已开启"
+                                        Toggled="OnAutoScanToggled" />
+                                </Grid>
+                                <Grid ColumnDefinitions="180,220,Auto" ColumnSpacing="12">
                                     <TextBlock
-                                        AutomationProperties.AutomationId="LastScanStatus"
-                                        AutomationProperties.Name="上次扫描状态"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="{x:Bind ViewModel.LastScanAtText, Mode=OneWay}" />
+                                        x:Uid="AutoScanIntervalLabel"
+                                        VerticalAlignment="Center"
+                                        Text="待入库扫描间隔" />
+                                    <ComboBox
+                                        x:Name="AutoScanIntervalSelector"
+                                        Grid.Column="1"
+                                        x:Uid="AutoScanIntervalSelector"
+                                        AutomationProperties.AutomationId="AutoScanIntervalSelector"
+                                        AutomationProperties.Name="待入库扫描间隔"
+                                        DisplayMemberPath="Label"
+                                        ItemsSource="{x:Bind ViewModel.RefreshIntervalOptions, Mode=OneWay}"
+                                        SelectedItem="{x:Bind ViewModel.AutoScanIntervalPreset, Mode=TwoWay}"
+                                        SelectionChanged="OnAutoScanIntervalSelectionChanged" />
+                                    <NumberBox
+                                        x:Name="AutoScanCustomInterval"
+                                        Grid.Column="2"
+                                        x:Uid="AutoScanCustomInterval"
+                                        MinWidth="120"
+                                        AutomationProperties.AutomationId="AutoScanCustomInterval"
+                                        AutomationProperties.Name="自定义待入库扫描间隔秒数"
+                                        Minimum="5"
+                                        Maximum="300"
+                                        SmallChange="1"
+                                        SpinButtonPlacementMode="Compact"
+                                        Value="{x:Bind ViewModel.AutoScanCustomIntervalSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        Visibility="{x:Bind ViewModel.AutoScanCustomIntervalVisibility, Mode=OneWay}"
+                                        ValueChanged="OnAutoScanCustomIntervalChanged" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock
+                                            x:Uid="PageRefreshHeading"
+                                            FontWeight="SemiBold"
+                                            Text="页面自动核对" />
+                                        <TextBlock
+                                            x:Uid="PageRefreshDescription"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="仅核对当前页面；不触发文件扫描、处理或入库。"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ToggleSwitch
+                                        x:Name="PageRefreshToggle"
+                                        Grid.Column="1"
+                                        x:Uid="PageRefreshToggle"
+                                        AutomationProperties.AutomationId="PageRefreshToggle"
+                                        AutomationProperties.Name="页面自动核对开关"
+                                        Header="页面自动核对"
+                                        IsOn="{x:Bind ViewModel.PageRefreshEnabled, Mode=OneWay}"
+                                        OffContent="已关闭"
+                                        OnContent="已开启"
+                                        Toggled="OnPageRefreshToggled" />
+                                </Grid>
+                                <Grid ColumnDefinitions="180,220,Auto" ColumnSpacing="12">
                                     <TextBlock
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="{x:Bind ViewModel.LastScanSummary, Mode=OneWay}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                                <ToggleSwitch
-                                    x:Name="AutoScanToggle"
-                                    Grid.Column="1"
-                                    AutomationProperties.AutomationId="AutoScanToggle"
-                                    AutomationProperties.Name="自动扫描开关"
-                                    Header="自动扫描"
-                                    IsOn="{x:Bind ViewModel.AutoScanEnabled, Mode=OneWay}"
-                                    OffContent="已关闭"
-                                    OnContent="每 5 秒检查一次"
-                                    Toggled="OnAutoScanToggled" />
-                            </Grid>
+                                        x:Uid="PageRefreshIntervalLabel"
+                                        VerticalAlignment="Center"
+                                        Text="页面核对间隔" />
+                                    <ComboBox
+                                        x:Name="PageRefreshIntervalSelector"
+                                        Grid.Column="1"
+                                        x:Uid="PageRefreshIntervalSelector"
+                                        AutomationProperties.AutomationId="PageRefreshIntervalSelector"
+                                        AutomationProperties.Name="页面核对间隔"
+                                        DisplayMemberPath="Label"
+                                        ItemsSource="{x:Bind ViewModel.RefreshIntervalOptions, Mode=OneWay}"
+                                        SelectedItem="{x:Bind ViewModel.PageRefreshIntervalPreset, Mode=TwoWay}"
+                                        SelectionChanged="OnPageRefreshIntervalSelectionChanged" />
+                                    <NumberBox
+                                        x:Name="PageRefreshCustomInterval"
+                                        Grid.Column="2"
+                                        x:Uid="PageRefreshCustomInterval"
+                                        MinWidth="120"
+                                        AutomationProperties.AutomationId="PageRefreshCustomInterval"
+                                        AutomationProperties.Name="自定义页面核对间隔秒数"
+                                        Minimum="5"
+                                        Maximum="300"
+                                        SmallChange="1"
+                                        SpinButtonPlacementMode="Compact"
+                                        Value="{x:Bind ViewModel.PageRefreshCustomIntervalSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        Visibility="{x:Bind ViewModel.PageRefreshCustomIntervalVisibility, Mode=OneWay}"
+                                        ValueChanged="OnPageRefreshCustomIntervalChanged" />
+                                </Grid>
+                                <TextBlock
+                                    x:Uid="SettingsIntervalHelp"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="间隔可选 5、10、30、60 秒，或自定义 5–300 秒。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
                         </Border>
 
                         <Border
@@ -190,8 +310,12 @@
                             BorderThickness="1"
                             CornerRadius="8">
                             <StackPanel Spacing="6">
-                                <TextBlock FontWeight="SemiBold" Text="前置处理工具" />
                                 <TextBlock
+                                    x:Uid="ProcessingToolsHeading"
+                                    FontWeight="SemiBold"
+                                    Text="前置处理工具" />
+                                <TextBlock
+                                    x:Uid="ProcessingToolStatus"
                                     AutomationProperties.AutomationId="ProcessingToolStatus"
                                     AutomationProperties.Name="处理工具状态"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -199,12 +323,82 @@
                             </StackPanel>
                         </Border>
 
+                        <Border
+                            x:Name="UiPreferencesCard"
+                            Padding="18"
+                            x:Uid="UiPreferencesCard"
+                            AutomationProperties.AutomationId="UiPreferencesCard"
+                            AutomationProperties.Name="界面偏好"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="12">
+                                <TextBlock
+                                    x:Uid="UiPreferencesTitle"
+                                    Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                <TextBlock
+                                    x:Uid="UiPreferencesDescription"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="180,*" ColumnSpacing="12">
+                                    <TextBlock
+                                        x:Uid="UiPreferencesLanguageLabel"
+                                        VerticalAlignment="Center" />
+                                    <ComboBox
+                                        x:Name="UiLanguageSelector"
+                                        Grid.Column="1"
+                                        x:Uid="UiPreferencesLanguageSelector"
+                                        AutomationProperties.AutomationId="UiLanguageSelector"
+                                        DisplayMemberPath="Label"
+                                        ItemsSource="{x:Bind UiPreferences.LanguageOptions, Mode=OneWay}"
+                                        SelectedItem="{x:Bind UiPreferences.SelectedLanguage, Mode=TwoWay}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="180,*" ColumnSpacing="12">
+                                    <TextBlock
+                                        x:Uid="UiPreferencesAppearanceLabel"
+                                        VerticalAlignment="Center" />
+                                    <ComboBox
+                                        x:Name="UiAppearanceSelector"
+                                        Grid.Column="1"
+                                        x:Uid="UiPreferencesAppearanceSelector"
+                                        AutomationProperties.AutomationId="UiAppearanceSelector"
+                                        DisplayMemberPath="Label"
+                                        ItemsSource="{x:Bind UiPreferences.AppearanceOptions, Mode=OneWay}"
+                                        SelectedItem="{x:Bind UiPreferences.SelectedAppearance, Mode=TwoWay}" />
+                                </Grid>
+                                <TextBlock
+                                    x:Uid="UiPreferencesRestartNote"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Button
+                                        x:Uid="UiPreferencesSaveButton"
+                                        AutomationProperties.AutomationId="SaveUiPreferences"
+                                        AutomationProperties.Name="保存界面设置"
+                                        Command="{x:Bind UiPreferences.SaveCommand}"
+                                        Style="{ThemeResource AccentButtonStyle}" />
+                                    <ProgressRing
+                                        Width="20"
+                                        Height="20"
+                                        IsActive="{x:Bind UiPreferences.IsBusy, Mode=OneWay}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        x:Uid="UiPreferencesStatusMessage"
+                                        AutomationProperties.AutomationId="UiPreferencesStatusMessage"
+                                        AutomationProperties.Name="界面偏好状态"
+                                        Text="{x:Bind UiPreferences.StatusMessage, Mode=OneWay}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
                         <ItemsControl
+                            x:Uid="SettingsValidationErrors"
                             AutomationProperties.AutomationId="SettingsValidationErrors"
                             AutomationProperties.Name="设置验证错误"
                             ItemsSource="{x:Bind ViewModel.Errors, Mode=OneWay}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="settings:SettingsError">
+                                <DataTemplate x:DataType="pages:SettingsErrorPresentation">
                                     <TextBlock
                                         Margin="0,2"
                                         Foreground="{ThemeResource SystemFillColorCriticalBrush}"
@@ -215,6 +409,7 @@
 
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <Button
+                                x:Uid="SaveFolderSettings"
                                 AutomationProperties.AutomationId="SaveFolderSettings"
                                 AutomationProperties.Name="保存文件夹设置"
                                 Command="{x:Bind ViewModel.SaveCommand}"
@@ -226,6 +421,7 @@
                                 IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                             <TextBlock
                                 VerticalAlignment="Center"
+                                x:Uid="SettingsStatusMessage"
                                 AutomationProperties.AutomationId="SettingsStatusMessage"
                                 AutomationProperties.Name="设置状态消息"
                                 Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" />
@@ -235,7 +431,85 @@
             </TabViewItem>
 
             <TabViewItem
+                x:Name="ReadOnlyIpcTab"
+                x:Uid="ExternalReadOnlyIpcTab"
+                AutomationProperties.Name="外部只读连接设置选项卡"
+                Header="外部只读连接"
+                HorizontalContentAlignment="Stretch"
+                IsClosable="False"
+                VerticalContentAlignment="Stretch">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel
+                        MaxWidth="900"
+                        Padding="{StaticResource TraceFoldPagePadding}"
+                        HorizontalAlignment="Left"
+                        Spacing="18">
+                        <StackPanel Spacing="6">
+                            <TextBlock
+                                x:Uid="ExternalReadOnlyIpcHeading"
+                                Style="{ThemeResource TitleTextBlockStyle}"
+                                Text="外部只读连接" />
+                            <TextBlock
+                                x:Uid="ExternalReadOnlyIpcDescription"
+                                Opacity="0.72"
+                                        Text="仅为当前已运行的托管空间 Host 提供只读上下文、统一搜索、近期软件导入结果，以及按你明确提供的单个作业 ID 查询处理结果；作业查询不能枚举任务。默认关闭；启用、撤销和复制连接信息都必须由你明确操作。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <InfoBar
+                            IsClosable="False"
+                            IsOpen="True"
+                            Severity="Warning">
+                            <TextBlock
+                                x:Uid="ExternalReadOnlyIpcSecurity"
+                                Text="连接令牌只保存在当前进程内存中，最长 15 分钟。令牌不写入日志、诊断、路径或普通界面字段；作业查询只返回有界的状态/进度事实，不含媒体名、存储路径或原始异常文本。程序不会因此获得写入、SQL、Shell、任意文件、打开媒体、重试或播放能力。"
+                                TextWrapping="Wrap" />
+                        </InfoBar>
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                x:Uid="ExternalReadOnlyIpcStatus"
+                                FontWeight="SemiBold"
+                                Text="{x:Bind ReadOnlyIpc.StatusText, Mode=OneWay}" />
+                            <TextBlock
+                                x:Uid="ExternalReadOnlyIpcEndpoint"
+                                FontFamily="Consolas"
+                                IsTextSelectionEnabled="True"
+                                Text="{x:Bind ReadOnlyIpc.EndpointText, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Uid="ExternalReadOnlyIpcExpires"
+                                Opacity="0.72"
+                                Text="{x:Bind ReadOnlyIpc.ExpiresAtText, Mode=OneWay}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button
+                                x:Uid="ExternalReadOnlyIpcEnableButton"
+                                Command="{x:Bind ReadOnlyIpc.EnableCommand}"
+                                Content="启用只读连接"
+                                Style="{ThemeResource AccentButtonStyle}" />
+                            <Button
+                                x:Uid="ExternalReadOnlyIpcRevokeButton"
+                                Command="{x:Bind ReadOnlyIpc.RevokeCommand}"
+                                Content="立即撤销" />
+                            <Button
+                                x:Uid="ExternalReadOnlyIpcCopyButton"
+                                Command="{x:Bind ReadOnlyIpc.CopyConnectionInfoCommand}"
+                                Content="复制连接信息" />
+                            <ProgressRing
+                                Width="20"
+                                Height="20"
+                                IsActive="{x:Bind ReadOnlyIpc.IsBusy, Mode=OneWay}" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Uid="ExternalReadOnlyIpcStatusMessage"
+                            Text="{x:Bind ReadOnlyIpc.StatusMessage, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabViewItem>
+
+            <TabViewItem
                 x:Name="SystemDiagnosticsTab"
+                x:Uid="SystemDiagnosticsTab"
                 AutomationProperties.AutomationId="SystemDiagnosticsTab"
                 AutomationProperties.Name="系统诊断选项卡"
                 Header="系统诊断"
@@ -246,24 +520,30 @@
                     <StackPanel MaxWidth="980" Padding="32" HorizontalAlignment="Left" Spacing="18">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
                             <StackPanel Spacing="6">
-                                <TextBlock Style="{ThemeResource TitleTextBlockStyle}" Text="系统诊断" />
+                                <TextBlock
+                                    x:Uid="DiagnosticsHeading"
+                                    Style="{ThemeResource TitleTextBlockStyle}"
+                                    Text="系统诊断" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon
                                         AutomationProperties.AccessibilityView="Raw"
                                         FontSize="16"
                                         Glyph="{x:Bind DiagnosticsViewModel.OverallIconGlyph, Mode=OneWay}" />
                                     <TextBlock
+                                        x:Uid="DiagnosticsOverallStatus"
                                         AutomationProperties.AutomationId="DiagnosticsOverallStatus"
                                         AutomationProperties.Name="系统诊断总体状态"
                                         FontWeight="SemiBold"
                                         Text="{x:Bind DiagnosticsViewModel.OverallStatusText, Mode=OneWay}" />
                                     <TextBlock
+                                        x:Uid="DiagnosticsLastChecked"
                                         AutomationProperties.AutomationId="DiagnosticsLastChecked"
                                         AutomationProperties.Name="系统诊断上次检查时间"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Text="{x:Bind DiagnosticsViewModel.LastCheckedText, Mode=OneWay}" />
                                 </StackPanel>
                                 <TextBlock
+                                    x:Uid="DiagnosticsSavedSettingsNote"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Text="结果基于已保存设置"
                                     TextWrapping="Wrap" />
@@ -274,11 +554,13 @@
                                     Height="20"
                                     IsActive="{x:Bind DiagnosticsViewModel.IsRunning, Mode=OneWay}" />
                                 <Button
+                                    x:Uid="DiagnosticsRefreshButton"
                                     AutomationProperties.AutomationId="DiagnosticsRefreshButton"
                                     AutomationProperties.Name="重新运行系统诊断"
                                     Command="{x:Bind DiagnosticsViewModel.RefreshCommand}"
                                     Content="重新检查" />
                                 <Button
+                                    x:Uid="DiagnosticsCopySummaryButton"
                                     AutomationProperties.AutomationId="DiagnosticsCopySummaryButton"
                                     AutomationProperties.Name="复制系统诊断摘要"
                                     Command="{x:Bind DiagnosticsViewModel.CopySummaryCommand}"
@@ -354,6 +636,7 @@
                                                                     <TextBlock Text="{x:Bind Guidance}" TextWrapping="Wrap" />
                                                                     <TextBlock
                                                                         x:Name="DiagnosticErrorCode"
+                                                                        x:Uid="DiagnosticsErrorCode"
                                                                         AutomationProperties.AutomationId="{x:Bind ErrorCodeAutomationId}"
                                                                         AutomationProperties.Name="诊断错误代码"
                                                                         FontFamily="Consolas"
@@ -409,6 +692,1359 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabViewItem>
+
+            <TabViewItem
+                x:Name="DataSpacesTab"
+                x:Uid="DataSpacesTabControl"
+                AutomationProperties.AutomationId="DataSpacesTab"
+                AutomationProperties.Name="{x:Bind DataSpaces.TabAutomationName}"
+                Header="{x:Bind DataSpaces.TabTitle}"
+                HorizontalContentAlignment="Stretch"
+                IsClosable="False"
+                VerticalContentAlignment="Stretch">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel
+                        MaxWidth="1000"
+                        Padding="{StaticResource TraceFoldPagePadding}"
+                        HorizontalAlignment="Stretch"
+                        Spacing="18">
+                        <StackPanel Spacing="6">
+                            <TextBlock
+                                Style="{ThemeResource TitleTextBlockStyle}"
+                                Text="{x:Bind DataSpaces.Heading}" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind DataSpaces.Description}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Border
+                            Padding="16"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="10">
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Style="{ThemeResource SubtitleTextBlockStyle}"
+                                    Text="{x:Bind DataSpaces.CurrentHeading}" />
+                                <Grid
+                                    ColumnDefinitions="160,*"
+                                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                                    ColumnSpacing="12"
+                                    RowSpacing="6">
+                                    <TextBlock
+                                        VerticalAlignment="Top"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataSpaces.NameLabel}" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{x:Bind DataSpaces.CurrentSpaceName}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataSpaces.IdLabel}" />
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        FontFamily="Consolas"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind DataSpaces.CurrentSpaceId}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataSpaces.RootLabel}" />
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind DataSpaces.RootDirectory}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Grid.Row="3"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataSpaces.DatabaseLabel}" />
+                                    <TextBlock
+                                        Grid.Row="3"
+                                        Grid.Column="1"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind DataSpaces.DatabasePath}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Grid.Row="4"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataSpaces.LogsLabel}" />
+                                    <TextBlock
+                                        Grid.Row="4"
+                                        Grid.Column="1"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind DataSpaces.LogsDirectory}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Grid.Row="5"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataSpaces.WorkLabel}" />
+                                    <TextBlock
+                                        Grid.Row="5"
+                                        Grid.Column="1"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind DataSpaces.WorkDirectory}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            x:Uid="ManagedMigrationSection"
+                            Padding="16"
+                            AutomationProperties.AutomationId="ManagedSpaceMigrationSection"
+                            AutomationProperties.Name="迁移当前空间"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock
+                                        x:Uid="ManagedMigrationSectionHeading"
+                                        AutomationProperties.AutomationId="ManagedSpaceMigrationHeading"
+                                        AutomationProperties.Name="迁移当前空间标题"
+                                        FontWeight="SemiBold"
+                                        Style="{ThemeResource SubtitleTextBlockStyle}"
+                                        Text="{x:Bind Migration.Heading}" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind Migration.Description}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox
+                                        x:Name="ManagedMigrationParentDirectory"
+                                        AutomationProperties.AutomationId="ManagedSpaceMigrationParentDirectory"
+                                        AutomationProperties.Name="{x:Bind Migration.ParentDirectoryAccessibleName, Mode=OneWay}"
+                                        Header="{x:Bind Migration.ParentDirectoryLabel}"
+                                        IsEnabled="{x:Bind Migration.IsManagedCurrentSpace}"
+                                        PlaceholderText="{x:Bind Migration.ParentDirectoryPlaceholder}"
+                                        Text="{x:Bind Migration.DestinationParentDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button
+                                        Grid.Column="1"
+                                        x:Uid="ManagedMigrationChooseParentButton"
+                                        AutomationProperties.AutomationId="ChooseManagedSpaceMigrationParent"
+                                        AutomationProperties.Name="选择空间迁移目标父文件夹"
+                                        Command="{x:Bind Migration.ChooseParentCommand}"
+                                        Content="{x:Bind Migration.ChooseParentLabel}"
+                                        IsEnabled="{x:Bind Migration.IsManagedCurrentSpace}" />
+                                </Grid>
+                                <TextBox
+                                    x:Name="ManagedMigrationDirectoryName"
+                                    AutomationProperties.AutomationId="ManagedSpaceMigrationDirectoryName"
+                                    AutomationProperties.Name="{x:Bind Migration.DirectoryNameLabel}"
+                                    Header="{x:Bind Migration.DirectoryNameLabel}"
+                                    IsEnabled="{x:Bind Migration.IsManagedCurrentSpace}"
+                                    PlaceholderText="{x:Bind Migration.DirectoryNamePlaceholder}"
+                                    Text="{x:Bind Migration.DirectoryName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button
+                                        x:Uid="ManagedMigrationRelocateButton"
+                                        AutomationProperties.AutomationId="StartManagedSpaceMigration"
+                                        AutomationProperties.Name="复核并迁移当前空间"
+                                        Command="{x:Bind Migration.RelocateCommand}"
+                                        Content="{x:Bind Migration.RelocateLabel}"
+                                        Style="{ThemeResource AccentButtonStyle}" />
+                                    <ProgressRing
+                                        Width="18"
+                                        Height="18"
+                                        IsActive="{x:Bind Migration.IsBusy, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock
+                                    x:Uid="ManagedMigrationStatus"
+                                    AutomationProperties.AutomationId="ManagedSpaceMigrationStatus"
+                                    AutomationProperties.Name="当前空间迁移状态"
+                                    Text="{x:Bind Migration.StatusMessage, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind Migration.StatusVisibility, Mode=OneWay}" />
+                                <TextBlock
+                                    x:Uid="ManagedMigrationResult"
+                                    AutomationProperties.AutomationId="ManagedSpaceMigrationResult"
+                                    AutomationProperties.Name="当前空间迁移结果"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind Migration.ResultText, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind Migration.ResultVisibility, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            Padding="16"
+                            AutomationProperties.AutomationId="ManagedSpaceMigrationRecoverySection"
+                            AutomationProperties.Name="{x:Bind Recovery.Heading}"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="10">
+                                <StackPanel Spacing="4">
+                                    <TextBlock
+                                        AutomationProperties.AutomationId="ManagedSpaceMigrationRecoveryHeading"
+                                        FontWeight="SemiBold"
+                                        Style="{ThemeResource SubtitleTextBlockStyle}"
+                                        Text="{x:Bind Recovery.Heading}" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind Recovery.Description}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button
+                                        AutomationProperties.AutomationId="RefreshManagedSpaceRecovery"
+                                        Command="{x:Bind Recovery.RefreshCommand}"
+                                        Content="{x:Bind Recovery.RefreshLabel}" />
+                                    <Button
+                                        AutomationProperties.AutomationId="StartManagedSpaceRecovery"
+                                        Command="{x:Bind Recovery.RecoverCommand}"
+                                        Content="{x:Bind Recovery.RecoverLabel}"
+                                        Style="{ThemeResource AccentButtonStyle}" />
+                                    <ProgressRing
+                                        Width="18"
+                                        Height="18"
+                                        IsActive="{x:Bind Recovery.IsBusy, Mode=OneWay}" />
+                                </StackPanel>
+                                <ComboBox
+                                    AutomationProperties.AutomationId="ManagedSpaceRecoveryCandidates"
+                                    DisplayMemberPath="Title"
+                                    IsEnabled="{x:Bind Recovery.IsAvailable}"
+                                    ItemsSource="{x:Bind Recovery.Candidates}"
+                                    SelectedItem="{x:Bind Recovery.SelectedCandidate, Mode=TwoWay}" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="ManagedSpaceRecoveryCandidateFacts"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind Recovery.SelectedCandidate.FactsText, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="ManagedSpaceRecoveryStatus"
+                                    Text="{x:Bind Recovery.StatusMessage, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind Recovery.StatusVisibility, Mode=OneWay}" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="ManagedSpaceRecoveryResult"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind Recovery.ResultText, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind Recovery.ResultVisibility, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            x:Uid="StorageUsageSection"
+                            Padding="16"
+                            AutomationProperties.AutomationId="StorageUsageSection"
+                            AutomationProperties.Name="当前空间存储使用"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock
+                                            x:Uid="StorageUsageSectionHeading"
+                                            AutomationProperties.AutomationId="StorageUsageHeading"
+                                            AutomationProperties.Name="当前空间存储使用标题"
+                                            FontWeight="SemiBold"
+                                            Style="{ThemeResource SubtitleTextBlockStyle}"
+                                            Text="{x:Bind StorageUsage.Heading}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind StorageUsage.Description}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button
+                                        Grid.Column="1"
+                                        x:Uid="StorageUsageRefreshButton"
+                                        AutomationProperties.AutomationId="StorageUsageRefreshButton"
+                                        AutomationProperties.Name="刷新当前空间存储使用"
+                                        Command="{x:Bind StorageUsage.RefreshCommand}"
+                                        Content="{x:Bind StorageUsage.RefreshLabel}" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ProgressRing
+                                        Width="18"
+                                        Height="18"
+                                        IsActive="{x:Bind StorageUsage.IsBusy, Mode=OneWay}" />
+                                    <TextBlock
+                                        x:Uid="StorageUsageStatus"
+                                        AutomationProperties.AutomationId="StorageUsageStatus"
+                                        AutomationProperties.Name="当前空间存储使用状态"
+                                        Text="{x:Bind StorageUsage.StatusMessage, Mode=OneWay}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind StorageUsage.StatusVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind StorageUsage.EmptyRowsText}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind StorageUsage.EmptyRowsVisibility, Mode=OneWay}" />
+                                <ItemsControl
+                                    x:Uid="StorageUsageRows"
+                                    AutomationProperties.AutomationId="StorageUsageRows"
+                                    AutomationProperties.Name="当前空间存储角色"
+                                    ItemsSource="{x:Bind StorageUsage.Rows, Mode=OneWay}"
+                                    Visibility="{x:Bind StorageUsage.RowsVisibility, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:StorageUsageRowViewModel">
+                                            <Border
+                                                Margin="0,2"
+                                                Padding="10"
+                                                AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="6">
+                                                <StackPanel Spacing="3">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock
+                                                            FontWeight="SemiBold"
+                                                            Text="{x:Bind RoleText}" />
+                                                        <TextBlock
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{x:Bind KindText}" />
+                                                        <TextBlock
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{x:Bind StatusText}" />
+                                                    </StackPanel>
+                                                    <TextBlock
+                                                        IsTextSelectionEnabled="True"
+                                                        Text="{x:Bind PathText}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock Text="{x:Bind LogicalBytesText}" />
+                                                    <TextBlock
+                                                        AutomationProperties.LiveSetting="Polite"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Text="{x:Bind DeltaText}"
+                                                        Visibility="{x:Bind DeltaVisibility}" />
+                                                    <TextBlock
+                                                        AutomationProperties.LiveSetting="Polite"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Text="{x:Bind CountsText}" />
+                                                    <TextBlock
+                                                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                                        Text="{x:Bind CompletenessText}"
+                                                        TextWrapping="Wrap"
+                                                        Visibility="{x:Bind CompletenessVisibility}" />
+                                                    <TextBlock
+                                                        FontFamily="Consolas"
+                                                        FontSize="12"
+                                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                                        IsTextSelectionEnabled="True"
+                                                        Text="{x:Bind ErrorCode}"
+                                                        Visibility="{x:Bind ErrorVisibility}" />
+                                                    <Button
+                                                        HorizontalAlignment="Left"
+                                                        AutomationProperties.Name="{x:Bind OpenFolderAccessibleName}"
+                                                        Command="{x:Bind OpenFolderCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="{x:Bind OpenFolderLabel}"
+                                                        Visibility="{x:Bind OpenFolderVisibility, Mode=OneWay}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind StorageUsage.VolumesHeading}"
+                                    Visibility="{x:Bind StorageUsage.VolumesVisibility, Mode=OneWay}" />
+                                <ItemsControl
+                                    x:Uid="StorageUsageVolumes"
+                                    AutomationProperties.AutomationId="StorageUsageVolumes"
+                                    AutomationProperties.Name="当前空间卷容量"
+                                    ItemsSource="{x:Bind StorageUsage.Volumes, Mode=OneWay}"
+                                    Visibility="{x:Bind StorageUsage.VolumesVisibility, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:StorageUsageVolumeViewModel">
+                                            <StackPanel
+                                                Margin="0,2"
+                                                AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock
+                                                        FontWeight="SemiBold"
+                                                        Text="{x:Bind DisplayName}" />
+                                                    <TextBlock
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Text="{x:Bind StatusText}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{x:Bind CapacityText}" />
+                                                <TextBlock
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{x:Bind AvailableText}" />
+                                                <TextBlock
+                                                    FontFamily="Consolas"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                                    Text="{x:Bind ErrorCode}"
+                                                    Visibility="{x:Bind ErrorVisibility}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind StorageUsage.OverlapsHeading}"
+                                    Visibility="{x:Bind StorageUsage.OverlapsVisibility, Mode=OneWay}" />
+                                <ItemsControl
+                                    x:Uid="StorageUsageOverlaps"
+                                    AutomationProperties.AutomationId="StorageUsageOverlaps"
+                                    AutomationProperties.Name="当前空间存储路径重叠"
+                                    ItemsSource="{x:Bind StorageUsage.Overlaps, Mode=OneWay}"
+                                    Visibility="{x:Bind StorageUsage.OverlapsVisibility, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:StorageUsageOverlapViewModel">
+                                            <TextBlock
+                                                Margin="0,2"
+                                                AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                Text="{x:Bind Text}"
+                                                TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind StorageUsage.IssuesHeading}"
+                                    Visibility="{x:Bind StorageUsage.IssuesVisibility, Mode=OneWay}" />
+                                <ItemsControl
+                                    x:Uid="StorageUsageIssues"
+                                    AutomationProperties.AutomationId="StorageUsageIssues"
+                                    AutomationProperties.Name="当前空间存储读取问题"
+                                    ItemsSource="{x:Bind StorageUsage.Issues, Mode=OneWay}"
+                                    Visibility="{x:Bind StorageUsage.IssuesVisibility, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:StorageUsageIssueViewModel">
+                                            <TextBlock
+                                                Margin="0,2"
+                                                FontFamily="Consolas"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                                IsTextSelectionEnabled="True"
+                                                Text="{x:Bind Text}"
+                                                TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            Padding="16"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            Style="{ThemeResource SubtitleTextBlockStyle}"
+                                            Text="{x:Bind DataSpaces.CatalogHeading}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind DataSpaces.CatalogDescription}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button
+                                        Grid.Column="1"
+                                        x:Uid="DataSpacesRefreshButton"
+                                        AutomationProperties.AutomationId="RefreshDataSpaces"
+                                        AutomationProperties.Name="{x:Bind DataSpaces.RefreshCatalogLabel}"
+                                        Command="{x:Bind DataSpaces.RefreshCatalogCommand}"
+                                        Content="{x:Bind DataSpaces.RefreshCatalogLabel}" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ProgressRing
+                                        Width="18"
+                                        Height="18"
+                                        IsActive="{x:Bind DataSpaces.IsBusy, Mode=OneWay}" />
+                                    <TextBlock
+                                        x:Uid="DataSpacesNamespaceStateLabel"
+                                        AutomationProperties.AutomationId="DataSpacesNamespaceState"
+                                        FontWeight="SemiBold"
+                                        Text="{x:Bind DataSpaces.CatalogStateText, Mode=OneWay}" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind DataSpaces.CatalogReasonCode, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind DataSpaces.CatalogEmptyMessage}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind DataSpaces.CatalogEmptyVisibility, Mode=OneWay}" />
+                                <ItemsControl ItemsSource="{x:Bind DataSpaces.Spaces, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:DataSpaceCatalogItemViewModel">
+                                            <Grid
+                                                Margin="0,2"
+                                                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                ColumnDefinitions="*,Auto,Auto"
+                                                ColumnSpacing="12">
+                                                <StackPanel Spacing="3">
+                                                    <TextBlock
+                                                        FontWeight="SemiBold"
+                                                        Text="{x:Bind DisplayName}" />
+                                                    <TextBlock
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        IsTextSelectionEnabled="True"
+                                                        Text="{x:Bind RootPath}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        FontFamily="Consolas"
+                                                        FontSize="12"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        IsTextSelectionEnabled="True"
+                                                        Text="{x:Bind ReasonCode}" />
+                                                    <TextBlock
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        IsTextSelectionEnabled="True"
+                                                        Text="{x:Bind OfflineCheckText, Mode=OneWay}"
+                                                        TextWrapping="Wrap"
+                                                        Visibility="{x:Bind OfflineCheckVisibility, Mode=OneWay}" />
+                                                    <TextBlock
+                                                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                                        IsTextSelectionEnabled="True"
+                                                        Text="{x:Bind PendingRenameText}"
+                                                        TextWrapping="Wrap"
+                                                        Visibility="{x:Bind PendingRenameVisibility}" />
+                                                </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{x:Bind StateText}" />
+                                                <StackPanel
+                                                    Grid.Column="2"
+                                                    VerticalAlignment="Center"
+                                                    Spacing="6">
+                                                    <Button
+                                                        AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                        Command="{x:Bind OpenCommand}"
+                                                        Content="{x:Bind OpenLabel}"
+                                                        IsEnabled="{x:Bind CanOpen}" />
+                                                    <Button
+                                                        AutomationProperties.AutomationId="{x:Bind RenameAutomationId}"
+                                                        AutomationProperties.Name="{x:Bind RenameAutomationName}"
+                                                        Command="{x:Bind RenameCommand}"
+                                                        Content="{x:Bind RenameLabel}"
+                                                        IsEnabled="{x:Bind CanRename}"
+                                                        Visibility="{x:Bind RenameVisibility}" />
+                                                    <Button
+                                                        AutomationProperties.AutomationId="{x:Bind RecoverRenameAutomationId}"
+                                                        AutomationProperties.Name="{x:Bind RecoverRenameAutomationName}"
+                                                        Command="{x:Bind RecoverRenameCommand}"
+                                                        Content="{x:Bind RecoverRenameLabel}"
+                                                        IsEnabled="{x:Bind CanRecoverRename}"
+                                                        Visibility="{x:Bind RecoverRenameVisibility}" />
+                                                    <Button
+                                                        AutomationProperties.AutomationId="{x:Bind CheckOfflineRootAutomationId}"
+                                                        AutomationProperties.Name="{x:Bind CheckOfflineRootAutomationName}"
+                                                        Command="{x:Bind CheckOfflineRootCommand}"
+                                                        Content="{x:Bind CheckOfflineRootLabel}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            Padding="16"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="10">
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Style="{ThemeResource SubtitleTextBlockStyle}"
+                                    Text="{x:Bind DataSpaces.CreateHeading}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind DataSpaces.CreateDescription}"
+                                    TextWrapping="Wrap" />
+                                <TextBox
+                                    x:Uid="DataSpacesNewDisplayName"
+                                    AutomationProperties.AutomationId="NewSpaceDisplayName"
+                                    AutomationProperties.Name="{x:Bind DataSpaces.DisplayNameLabel}"
+                                    Header="{x:Bind DataSpaces.DisplayNameLabel}"
+                                    PlaceholderText="{x:Bind DataSpaces.DisplayNamePlaceholder}"
+                                    Text="{x:Bind DataSpaces.CreateDisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox
+                                        x:Uid="DataSpacesNewParent"
+                                        AutomationProperties.AutomationId="NewSpaceParentDirectory"
+                                        AutomationProperties.Name="{x:Bind DataSpaces.ParentDirectoryLabel}"
+                                        Header="{x:Bind DataSpaces.ParentDirectoryLabel}"
+                                        PlaceholderText="{x:Bind DataSpaces.ParentDirectoryPlaceholder}"
+                                        Text="{x:Bind DataSpaces.CreateParentDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button
+                                        Grid.Column="1"
+                                        VerticalAlignment="Bottom"
+                                        x:Uid="DataSpacesChooseNewParent"
+                                        AutomationProperties.AutomationId="ChooseNewSpaceParent"
+                                        AutomationProperties.Name="{x:Bind DataSpaces.ChooseFolderLabel}"
+                                        Command="{x:Bind DataSpaces.ChooseCreateParentCommand}"
+                                        Content="{x:Bind DataSpaces.ChooseFolderLabel}" />
+                                </Grid>
+                                <TextBox
+                                    x:Uid="DataSpacesNewDirectoryName"
+                                    AutomationProperties.AutomationId="NewSpaceDirectoryName"
+                                    AutomationProperties.Name="{x:Bind DataSpaces.DirectoryNameLabel}"
+                                    Header="{x:Bind DataSpaces.DirectoryNameLabel}"
+                                    PlaceholderText="{x:Bind DataSpaces.DirectoryNamePlaceholder}"
+                                    Text="{x:Bind DataSpaces.CreateDirectoryName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <ComboBox
+                                    x:Uid="DataSpacesNewNamespaceIntent"
+                                    AutomationProperties.AutomationId="NewSpaceNamespaceIntent"
+                                    AutomationProperties.Name="{x:Bind DataSpaces.NamespaceIntentLabel}"
+                                    DisplayMemberPath="Label"
+                                    Header="{x:Bind DataSpaces.NamespaceIntentLabel}"
+                                    IsEnabled="{x:Bind DataSpaces.CanEditNamespace, Mode=OneWay}"
+                                    ItemsSource="{x:Bind DataSpaces.NamespaceIntentOptions}"
+                                    SelectedItem="{x:Bind DataSpaces.SelectedNamespaceIntent, Mode=TwoWay}" />
+                                <InfoBar
+                                    IsClosable="False"
+                                    IsOpen="True"
+                                    Message="{x:Bind DataSpaces.CreateBlockedText, Mode=OneWay}"
+                                    Severity="Error"
+                                    Visibility="{x:Bind DataSpaces.CreateBlockedVisibility, Mode=OneWay}" />
+                                <Border
+                                    Padding="12"
+                                    Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+                                    CornerRadius="6"
+                                    Visibility="{x:Bind DataSpaces.BootstrapConfirmationVisibility, Mode=OneWay}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock
+                                            Text="{x:Bind DataSpaces.BootstrapWarning}"
+                                            TextWrapping="Wrap" />
+                                        <CheckBox
+                                            x:Uid="DataSpacesConfirmBootstrap"
+                                            AutomationProperties.AutomationId="ConfirmBootstrapNamespace"
+                                            AutomationProperties.Name="{x:Bind DataSpaces.BootstrapConfirmLabel}"
+                                            Content="{x:Bind DataSpaces.BootstrapConfirmLabel}"
+                                            IsEnabled="{x:Bind DataSpaces.CanEditNamespace, Mode=OneWay}"
+                                            IsChecked="{x:Bind DataSpaces.CreateBootstrapConfirmed, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button
+                                        x:Uid="DataSpacesCreateButtonControl"
+                                        AutomationProperties.AutomationId="CreateBlankSpace"
+                                        AutomationProperties.Name="{x:Bind DataSpaces.CreateSpaceLabel}"
+                                        Command="{x:Bind DataSpaces.CreateBlankSpaceCommand}"
+                                        Content="{x:Bind DataSpaces.CreateSpaceLabel}"
+                                        IsEnabled="{x:Bind DataSpaces.CanCreateSpace, Mode=OneWay}"
+                                        Style="{ThemeResource AccentButtonStyle}" />
+                                    <Button
+                                        x:Uid="DataSpacesOpenCreatedButton"
+                                        AutomationProperties.AutomationId="OpenCreatedSpace"
+                                        AutomationProperties.Name="{x:Bind DataSpaces.OpenCreatedSpaceLabel}"
+                                        Command="{x:Bind DataSpaces.OpenCreatedSpaceCommand}"
+                                        Content="{x:Bind DataSpaces.OpenCreatedSpaceLabel}"
+                                        IsEnabled="{x:Bind DataSpaces.CanOpenCreatedSpace, Mode=OneWay}"
+                                        Visibility="{x:Bind DataSpaces.CreatedSpaceSummaryVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock
+                                    x:Uid="DataSpacesCreatedSummary"
+                                    AutomationProperties.AutomationId="CreatedSpaceSummary"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind DataSpaces.CreatedSpaceSummary, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind DataSpaces.CreatedSpaceSummaryVisibility, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            Padding="16"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="10">
+                                <TextBlock
+                                    Style="{ThemeResource TitleTextBlockStyle}"
+                                    Text="{x:Bind DataProtection.Heading}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind DataProtection.Description}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Style="{ThemeResource SubtitleTextBlockStyle}"
+                                    Text="{x:Bind DataProtection.BackupHeading}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind DataProtection.BackupDescription}"
+                                    TextWrapping="Wrap" />
+                                <ComboBox
+                                    x:Uid="DataProtectionBackupIntent"
+                                    AutomationProperties.AutomationId="DataProtectionBackupIntent"
+                                    AutomationProperties.Name="{x:Bind DataProtection.BackupIntentLabel}"
+                                    DisplayMemberPath="Label"
+                                    Header="{x:Bind DataProtection.BackupIntentLabel}"
+                                    IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                    ItemsSource="{x:Bind DataProtection.BackupIntentOptions}"
+                                    SelectedItem="{x:Bind DataProtection.SelectedBackupIntent, Mode=TwoWay}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox
+                                        x:Uid="DataProtectionBackupDestinationParent"
+                                        AutomationProperties.AutomationId="DataProtectionBackupDestinationParent"
+                                        AutomationProperties.Name="{x:Bind DataProtection.BackupDestinationParentLabel}"
+                                        Header="{x:Bind DataProtection.BackupDestinationParentLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                        Text="{x:Bind DataProtection.BackupDestinationParentDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button
+                                        Grid.Column="1"
+                                        VerticalAlignment="Bottom"
+                                        x:Uid="ChooseDataProtectionBackupDestination"
+                                        AutomationProperties.AutomationId="ChooseDataProtectionBackupDestination"
+                                        AutomationProperties.Name="{x:Bind DataProtection.ChooseFolderLabel}"
+                                        Command="{x:Bind DataProtection.ChooseBackupDestinationCommand}"
+                                        Content="{x:Bind DataProtection.ChooseFolderLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}" />
+                                </Grid>
+                                <TextBox
+                                    x:Uid="DataProtectionBackupDirectoryName"
+                                    AutomationProperties.AutomationId="DataProtectionBackupDirectoryName"
+                                    AutomationProperties.Name="{x:Bind DataProtection.BackupDirectoryNameLabel}"
+                                    Header="{x:Bind DataProtection.BackupDirectoryNameLabel}"
+                                    IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                    Text="{x:Bind DataProtection.BackupDirectoryName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <StackPanel
+                                    Spacing="8"
+                                    Visibility="{x:Bind DataProtection.BackupOriginalsVisibility, Mode=OneWay}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBox
+                                            x:Uid="DataProtectionBackupSearch"
+                                            AutomationProperties.AutomationId="DataProtectionBackupSearch"
+                                            AutomationProperties.Name="{x:Bind DataProtection.BackupSearchPlaceholder}"
+                                            IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                            PlaceholderText="{x:Bind DataProtection.BackupSearchPlaceholder}"
+                                            Text="{x:Bind DataProtection.BackupSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button
+                                            Grid.Column="1"
+                                            x:Uid="RefreshDataProtectionBackupCandidates"
+                                            AutomationProperties.AutomationId="RefreshDataProtectionBackupCandidates"
+                                            AutomationProperties.Name="{x:Bind DataProtection.RefreshBackupCandidatesLabel}"
+                                            Command="{x:Bind DataProtection.RefreshBackupCandidatesCommand}"
+                                            Content="{x:Bind DataProtection.RefreshBackupCandidatesLabel}"
+                                            IsEnabled="{x:Bind DataProtection.CanRefreshBackupCandidates, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataProtection.BackupCandidatesPageText, Mode=OneWay}" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataProtection.SelectedOriginalCountText, Mode=OneWay}" />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind DataProtection.SelectedOriginalsHeading}" />
+                                        <Button
+                                            Grid.Column="1"
+                                            AutomationProperties.AutomationId="DataProtectionClearSelectedOriginals"
+                                            AutomationProperties.Name="{x:Bind DataProtection.ClearSelectedOriginalsLabel}"
+                                            Command="{x:Bind DataProtection.ClearSelectedOriginalsCommand}"
+                                            Content="{x:Bind DataProtection.ClearSelectedOriginalsLabel}"
+                                            IsEnabled="{x:Bind DataProtection.CanClearSelectedOriginals, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataProtection.NoSelectedOriginalsLabel}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind DataProtection.NoSelectedOriginalsVisibility, Mode=OneWay}" />
+                                    <ListView
+                                        MaxHeight="220"
+                                        AutomationProperties.AutomationId="DataProtectionSelectedOriginals"
+                                        AutomationProperties.Name="{x:Bind DataProtection.SelectedOriginalsHeading}"
+                                        IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                        ItemsSource="{x:Bind DataProtection.SelectedBackupOriginals, Mode=OneWay}"
+                                        SelectionMode="None">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate x:DataType="pages:SelectedBackupOriginalViewModel">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Padding="0,4">
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        Text="{x:Bind Summary}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Text="{x:Bind ByteLengthText}" />
+                                                    <Button
+                                                        Grid.Column="2"
+                                                        AutomationProperties.Name="{x:Bind RemoveAccessibleName}"
+                                                        Command="{x:Bind RemoveCommand}"
+                                                        Content="{x:Bind RemoveLabel}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                    <ItemsControl
+                                        x:Uid="DataProtectionBackupOriginalCandidates"
+                                        AutomationProperties.AutomationId="DataProtectionBackupOriginalCandidates"
+                                        IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                        ItemsSource="{x:Bind DataProtection.BackupOriginalCandidates, Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="pages:BackupOriginalCandidateViewModel">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                    <CheckBox
+                                                        VerticalAlignment="Top"
+                                                        AutomationProperties.Name="{x:Bind Summary}"
+                                                        IsChecked="{x:Bind IsSelected, Mode=TwoWay}" />
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <TextBlock
+                                                            FontWeight="SemiBold"
+                                                            Text="{x:Bind Summary}"
+                                                            TextWrapping="Wrap" />
+                                                        <TextBlock
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{x:Bind ByteLengthText}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind DataProtection.NoOriginalCandidatesLabel}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind DataProtection.BackupCandidatesEmptyVisibility, Mode=OneWay}" />
+                                    <Button
+                                        HorizontalAlignment="Left"
+                                        x:Uid="LoadMoreDataProtectionBackupCandidates"
+                                        AutomationProperties.AutomationId="LoadMoreDataProtectionBackupCandidates"
+                                        AutomationProperties.Name="{x:Bind DataProtection.LoadMoreBackupCandidatesLabel}"
+                                        Command="{x:Bind DataProtection.LoadMoreBackupCandidatesCommand}"
+                                        Content="{x:Bind DataProtection.LoadMoreBackupCandidatesLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanLoadMoreBackupCandidates, Mode=OneWay}"
+                                        Visibility="{x:Bind DataProtection.LoadMoreBackupCandidatesVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                                <Border
+                                    Padding="12"
+                                    AutomationProperties.AutomationId="DataProtectionBackupRequestPreview"
+                                    AutomationProperties.Name="{x:Bind DataProtection.HostIdentityAccessibleName}"
+                                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind DataProtection.BackupRequestHeading}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind DataProtection.BackupRequestDescription}"
+                                            TextWrapping="Wrap" />
+                                        <Grid
+                                            ColumnDefinitions="Auto,*"
+                                            ColumnSpacing="10"
+                                            RowDefinitions="Auto,Auto"
+                                            RowSpacing="4">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontWeight="SemiBold"
+                                                Text="{x:Bind DataProtection.BackupRequestSpaceNameLabel}" />
+                                            <TextBlock
+                                                Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AutomationId="DataProtectionBackupRequestSpace"
+                                                AutomationProperties.Name="{x:Bind DataProtection.HostIdentityAccessibleName}"
+                                                IsTextSelectionEnabled="True"
+                                                Text="{x:Bind DataProtection.HostIdentityDisplayName}"
+                                                TextWrapping="Wrap" />
+                                            <TextBlock
+                                                Grid.Row="1"
+                                                VerticalAlignment="Top"
+                                                FontWeight="SemiBold"
+                                                Text="{x:Bind DataProtection.BackupRequestSpaceIdLabel}" />
+                                            <TextBlock
+                                                Grid.Row="1"
+                                                Grid.Column="1"
+                                                AutomationProperties.AutomationId="DataProtectionBackupRequestSpaceId"
+                                                AutomationProperties.Name="{x:Bind DataProtection.HostIdentityIdAccessibleName}"
+                                                IsTextSelectionEnabled="True"
+                                                Text="{x:Bind DataProtection.HostIdentityFullSpaceId}"
+                                                TextWrapping="Wrap" />
+                                        </Grid>
+                                        <TextBlock
+                                            AutomationProperties.AutomationId="DataProtectionBackupRequestScope"
+                                            Text="{x:Bind DataProtection.BackupRequestScopeText, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            AutomationProperties.AutomationId="DataProtectionBackupRequestOriginalCount"
+                                            Text="{x:Bind DataProtection.BackupRequestOriginalCountText, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel
+                                    HorizontalAlignment="Left"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                                    <Button
+                                        x:Uid="CreateDataProtectionBackup"
+                                        AutomationProperties.AutomationId="CreateDataProtectionBackup"
+                                        AutomationProperties.Name="{x:Bind DataProtection.CreateBackupLabel}"
+                                        Command="{x:Bind DataProtection.CreateBackupCommand}"
+                                        Content="{x:Bind DataProtection.CreateBackupLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanCreateBackup, Mode=OneWay}"
+                                        Style="{ThemeResource AccentButtonStyle}" />
+                                    <Button
+                                        x:Uid="CancelDataProtectionBackup"
+                                        AutomationProperties.AutomationId="CancelDataProtectionBackup"
+                                        AutomationProperties.Name="{x:Bind DataProtection.CancelBackupLabel}"
+                                        Command="{x:Bind DataProtection.CancelBackupCommand}"
+                                        Content="{x:Bind DataProtection.CancelBackupLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanCancelBackup, Mode=OneWay}" />
+                                    <ProgressRing
+                                        Width="18"
+                                        Height="18"
+                                        VerticalAlignment="Center"
+                                        IsActive="{x:Bind DataProtection.IsBackupCreating, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock
+                                    x:Uid="DataProtectionBackupStatus"
+                                    AutomationProperties.AutomationId="DataProtectionBackupStatus"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind DataProtection.BackupStatusMessage, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <StackPanel
+                                    HorizontalAlignment="Left"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Visibility="{x:Bind DataProtection.InspectCreatedBackupVisibility, Mode=OneWay}">
+                                    <Button
+                                        x:Uid="InspectCreatedDataProtectionBackup"
+                                        AutomationProperties.AutomationId="InspectCreatedDataProtectionBackup"
+                                        AutomationProperties.HelpText="{x:Bind DataProtection.InspectCreatedBackupHelpText, Mode=OneWay}"
+                                        AutomationProperties.Name="{x:Bind DataProtection.InspectCreatedBackupLabel}"
+                                        Command="{x:Bind DataProtection.InspectCreatedBackupCommand}"
+                                        Content="{x:Bind DataProtection.InspectCreatedBackupLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanInspectCreatedBackup, Mode=OneWay}"
+                                        Visibility="{x:Bind DataProtection.InspectCreatedBackupVisibility, Mode=OneWay}" />
+                                    <Button
+                                        x:Uid="OpenCreatedDataProtectionBackup"
+                                        AutomationProperties.AutomationId="OpenCreatedDataProtectionBackupFolder"
+                                        AutomationProperties.HelpText="{x:Bind DataProtection.OpenCreatedBackupFolderHelpText, Mode=OneWay}"
+                                        AutomationProperties.Name="{x:Bind DataProtection.OpenCreatedBackupFolderLabel}"
+                                        Command="{x:Bind DataProtection.OpenCreatedBackupFolderCommand}"
+                                        Content="{x:Bind DataProtection.OpenCreatedBackupFolderLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanOpenCreatedBackupFolder, Mode=OneWay}"
+                                        Visibility="{x:Bind DataProtection.OpenCreatedBackupFolderVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock
+                                    x:Uid="DataProtectionBackupFolderOpenStatus"
+                                    AutomationProperties.AutomationId="OpenCreatedDataProtectionBackupFolderStatus"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind DataProtection.OpenCreatedBackupFolderStatusMessage, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind DataProtection.OpenCreatedBackupFolderStatusVisibility, Mode=OneWay}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border
+                            Padding="16"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="10">
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Style="{ThemeResource SubtitleTextBlockStyle}"
+                                    Text="{x:Bind DataProtection.RestoreHeading}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind DataProtection.RestoreDescription}"
+                                    TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox
+                                        x:Uid="DataProtectionBackupManifestPath"
+                                        AutomationProperties.AutomationId="DataProtectionBackupManifestPath"
+                                        AutomationProperties.Name="{x:Bind DataProtection.BackupManifestLabel}"
+                                        Header="{x:Bind DataProtection.BackupManifestLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                        Text="{x:Bind DataProtection.BackupManifestPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button
+                                        Grid.Column="1"
+                                        VerticalAlignment="Bottom"
+                                        x:Uid="ChooseDataProtectionBackupManifest"
+                                        AutomationProperties.AutomationId="ChooseDataProtectionBackupManifest"
+                                        AutomationProperties.Name="{x:Bind DataProtection.ChooseManifestLabel}"
+                                        Command="{x:Bind DataProtection.ChooseBackupManifestCommand}"
+                                        Content="{x:Bind DataProtection.ChooseManifestLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}" />
+                                </Grid>
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind DataProtection.InspectBackupHeading}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind DataProtection.InspectBackupDescription}"
+                                    TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button
+                                        AutomationProperties.AutomationId="InspectDataProtectionBackup"
+                                        AutomationProperties.Name="{x:Bind DataProtection.InspectBackupLabel}"
+                                        Command="{x:Bind DataProtection.InspectBackupCommand}"
+                                        Content="{x:Bind DataProtection.InspectBackupLabel}"
+                                        IsEnabled="{x:Bind DataProtection.CanInspectBackup, Mode=OneWay}" />
+                                    <ProgressRing
+                                        Width="18"
+                                        Height="18"
+                                        IsActive="{x:Bind DataProtection.IsInspecting, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock
+                                    AutomationProperties.AutomationId="DataProtectionInspectionStatus"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind DataProtection.InspectionStatusMessage, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind DataProtection.InspectionStatusVisibility, Mode=OneWay}" />
+                                <Border
+                                    Padding="12"
+                                    AutomationProperties.AutomationId="DataProtectionInspectionResult"
+                                    AutomationProperties.Name="{x:Bind DataProtection.InspectionResultAccessibleName, Mode=OneWay}"
+                                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                    CornerRadius="6"
+                                    Visibility="{x:Bind DataProtection.InspectionResultVisibility, Mode=OneWay}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock
+                                            IsTextSelectionEnabled="True"
+                                            Text="{x:Bind DataProtection.InspectionIdentityText, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Text="{x:Bind DataProtection.InspectionCompletenessText, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Text="{x:Bind DataProtection.InspectionOriginalsText, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <Expander
+                                            Header="{x:Bind DataProtection.InspectionOriginalsHeading}"
+                                            IsExpanded="True">
+                                            <StackPanel Spacing="8">
+                                                <ComboBox
+                                                    AutomationProperties.AutomationId="DataProtectionInspectionOriginalsScope"
+                                                    AutomationProperties.Name="{x:Bind DataProtection.InspectionOriginalsScopeLabel}"
+                                                    DisplayMemberPath="Label"
+                                                    Header="{x:Bind DataProtection.InspectionOriginalsScopeLabel}"
+                                                    ItemsSource="{x:Bind DataProtection.InspectionOriginalsScopeOptions}"
+                                                    SelectedItem="{x:Bind DataProtection.SelectedInspectionOriginalsScope, Mode=TwoWay}" />
+                                                <TextBlock
+                                                    AutomationProperties.AutomationId="DataProtectionInspectionOriginalsScopeCount"
+                                                    Text="{x:Bind DataProtection.InspectionOriginalsScopeCountText, Mode=OneWay}"
+                                                    TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    AutomationProperties.AutomationId="DataProtectionInspectionOriginalsEmpty"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{x:Bind DataProtection.InspectionOriginalsEmptyText, Mode=OneWay}"
+                                                    TextWrapping="Wrap"
+                                                    Visibility="{x:Bind DataProtection.InspectionOriginalsEmptyVisibility, Mode=OneWay}" />
+                                                <ItemsControl
+                                                    AutomationProperties.AutomationId="DataProtectionInspectionOriginals"
+                                                    ItemsSource="{x:Bind DataProtection.InspectionOriginals, Mode=OneWay}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="pages:DataProtectionInspectionOriginalViewModel">
+                                                            <Border
+                                                                Margin="0,0,0,4"
+                                                                Padding="8"
+                                                                AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                                                CornerRadius="4">
+                                                                <StackPanel Spacing="2">
+                                                                    <TextBlock
+                                                                        FontWeight="SemiBold"
+                                                                        Text="{x:Bind StatusText}" />
+                                                                    <TextBlock
+                                                                        IsTextSelectionEnabled="True"
+                                                                        Text="{x:Bind RootKeyText}"
+                                                                        TextWrapping="Wrap" />
+                                                                    <TextBlock
+                                                                        IsTextSelectionEnabled="True"
+                                                                        Text="{x:Bind RelativePathText}"
+                                                                        TextWrapping="Wrap" />
+                                                                    <TextBlock
+                                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                        IsTextSelectionEnabled="True"
+                                                                        Text="{x:Bind DetailsText}"
+                                                                        TextWrapping="Wrap" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock
+                                                    AutomationProperties.AutomationId="DataProtectionInspectionOriginalsPage"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{x:Bind DataProtection.InspectionOriginalsPageText, Mode=OneWay}"
+                                                    TextWrapping="Wrap" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Button
+                                                        AutomationProperties.AutomationId="DataProtectionInspectionOriginalsPrevious"
+                                                        Command="{x:Bind DataProtection.InspectionOriginalsPreviousCommand}"
+                                                        Content="{x:Bind DataProtection.InspectionOriginalsPreviousLabel}"
+                                                        Visibility="{x:Bind DataProtection.InspectionPreviousOriginalsVisibility, Mode=OneWay}" />
+                                                    <Button
+                                                        AutomationProperties.AutomationId="DataProtectionInspectionOriginalsNext"
+                                                        Command="{x:Bind DataProtection.InspectionOriginalsNextCommand}"
+                                                        Content="{x:Bind DataProtection.InspectionOriginalsNextLabel}"
+                                                        Visibility="{x:Bind DataProtection.InspectionNextOriginalsVisibility, Mode=OneWay}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Expander>
+                                        <TextBlock
+                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                            Text="{x:Bind DataProtection.InspectionUiPreferencesCoverageText, Mode=OneWay}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{x:Bind DataProtection.InspectionUiPreferencesCoverageVisibility, Mode=OneWay}" />
+                                        <Expander
+                                            Header="{x:Bind DataProtection.InspectionChecksHeading}"
+                                            IsExpanded="False">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock
+                                                    Text="{x:Bind DataProtection.InspectionChecksSummaryText, Mode=OneWay}"
+                                                    TextWrapping="Wrap" />
+                                                <ItemsControl
+                                                    ItemsSource="{x:Bind DataProtection.InspectionChecks, Mode=OneWay}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="pages:DataProtectionInspectionCheckViewModel">
+                                                            <StackPanel
+                                                                AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                                Orientation="Horizontal"
+                                                                Spacing="8">
+                                                                <TextBlock
+                                                                    Text="{x:Bind Name}"
+                                                                    TextWrapping="Wrap" />
+                                                                <TextBlock
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="{x:Bind StatusText}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Expander>
+                                        <TextBlock
+                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                            Text="{x:Bind DataProtection.InspectionCaveatText}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBox
+                                    x:Uid="DataProtectionRestoreTargetParent"
+                                    AutomationProperties.AutomationId="DataProtectionRestoreTargetParent"
+                                    AutomationProperties.Name="{x:Bind DataProtection.RestoreTargetParentLabel}"
+                                    Header="{x:Bind DataProtection.RestoreTargetParentLabel}"
+                                    IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                    Text="{x:Bind DataProtection.RestoreTargetParentDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button
+                                    HorizontalAlignment="Left"
+                                    x:Uid="ChooseDataProtectionRestoreTarget"
+                                    AutomationProperties.AutomationId="ChooseDataProtectionRestoreTarget"
+                                    AutomationProperties.Name="{x:Bind DataProtection.ChooseFolderLabel}"
+                                    Command="{x:Bind DataProtection.ChooseRestoreTargetParentCommand}"
+                                    Content="{x:Bind DataProtection.ChooseFolderLabel}"
+                                    IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}" />
+                                <TextBox
+                                    x:Uid="DataProtectionRestoreTargetDirectoryName"
+                                    AutomationProperties.AutomationId="DataProtectionRestoreTargetDirectoryName"
+                                    AutomationProperties.Name="{x:Bind DataProtection.RestoreTargetDirectoryNameLabel}"
+                                    Header="{x:Bind DataProtection.RestoreTargetDirectoryNameLabel}"
+                                    IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                    Text="{x:Bind DataProtection.RestoreTargetDirectoryName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox
+                                    x:Uid="DataProtectionRestoreNewSpaceName"
+                                    AutomationProperties.AutomationId="DataProtectionRestoreNewSpaceName"
+                                    AutomationProperties.Name="{x:Bind DataProtection.RestoreNewSpaceNameLabel}"
+                                    Header="{x:Bind DataProtection.RestoreNewSpaceNameLabel}"
+                                    IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                    Text="{x:Bind DataProtection.RestoreNewSpaceDisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <ComboBox
+                                    x:Uid="DataProtectionRestoreCreationMode"
+                                    AutomationProperties.AutomationId="DataProtectionRestoreCreationMode"
+                                    AutomationProperties.Name="{x:Bind DataProtection.RestoreCreationModeLabel}"
+                                    DisplayMemberPath="Label"
+                                    Header="{x:Bind DataProtection.RestoreCreationModeLabel}"
+                                    IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                    ItemsSource="{x:Bind DataProtection.RestoreCreationModeOptions}"
+                                    SelectedItem="{x:Bind DataProtection.SelectedCreationMode, Mode=TwoWay}" />
+                                <Button
+                                    HorizontalAlignment="Left"
+                                    x:Uid="PrepareDataProtectionRestore"
+                                    AutomationProperties.AutomationId="PrepareDataProtectionRestore"
+                                    AutomationProperties.Name="{x:Bind DataProtection.PrepareRestoreLabel}"
+                                    Command="{x:Bind DataProtection.PrepareRestoreCommand}"
+                                    Content="{x:Bind DataProtection.PrepareRestoreLabel}"
+                                    IsEnabled="{x:Bind DataProtection.CanPrepareRestore, Mode=OneWay}" />
+                                <Border
+                                    Padding="12"
+                                    Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                    CornerRadius="6"
+                                    Visibility="{x:Bind DataProtection.RestoreReviewVisibility, Mode=OneWay}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind DataProtection.ReviewHeading}" />
+                                        <TextBlock
+                                            x:Uid="DataProtectionRestoreReview"
+                                            AutomationProperties.AutomationId="DataProtectionRestoreReview"
+                                            Text="{x:Bind DataProtection.RestoreReviewSummary, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            IsTextSelectionEnabled="True"
+                                            Text="{x:Bind DataProtection.RestoreReviewTarget, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            x:Uid="DataProtectionRestoreWarnings"
+                                            AutomationProperties.AutomationId="DataProtectionRestoreWarnings"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            IsTextSelectionEnabled="True"
+                                            Text="{x:Bind DataProtection.RestoreWarningsText, Mode=OneWay}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{x:Bind DataProtection.RestoreWarningsVisibility, Mode=OneWay}" />
+                                        <TextBlock
+                                            AutomationProperties.AutomationId="DataProtectionReviewOriginalsSummary"
+                                            IsTextSelectionEnabled="True"
+                                            Text="{x:Bind DataProtection.ReviewOriginalsSummary, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                        <Expander
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            Header="{x:Bind DataProtection.InspectionOriginalsHeading}">
+                                            <StackPanel Spacing="8">
+                                                <CheckBox
+                                                    AutomationProperties.AutomationId="DataProtectionReviewOriginalsOmittedOnly"
+                                                    AutomationProperties.Name="{x:Bind DataProtection.ReviewOmittedOnlyLabel}"
+                                                    Content="{x:Bind DataProtection.ReviewOmittedOnlyLabel}"
+                                                    IsChecked="{x:Bind DataProtection.ReviewOmittedOnly, Mode=TwoWay}"
+                                                    IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}" />
+                                                <TextBlock
+                                                    AutomationProperties.AutomationId="DataProtectionReviewOriginalsPage"
+                                                    AutomationProperties.LiveSetting="Polite"
+                                                    Text="{x:Bind DataProtection.ReviewOriginalsPageText, Mode=OneWay}"
+                                                    TextWrapping="Wrap" />
+                                                <ScrollViewer
+                                                    MaxHeight="280"
+                                                    HorizontalScrollMode="Disabled"
+                                                    HorizontalScrollBarVisibility="Disabled"
+                                                    VerticalScrollBarVisibility="Auto">
+                                                    <ItemsControl
+                                                        AutomationProperties.AutomationId="DataProtectionReviewOriginals"
+                                                        AutomationProperties.Name="{x:Bind DataProtection.InspectionOriginalsHeading}"
+                                                        ItemsSource="{x:Bind DataProtection.ReviewOriginals, Mode=OneWay}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="pages:DataProtectionInspectionOriginalViewModel">
+                                                                <TextBlock
+                                                                    Margin="0,0,0,8"
+                                                                    IsTextSelectionEnabled="True"
+                                                                    Text="{x:Bind AccessibleName}"
+                                                                    TextWrapping="Wrap" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Button
+                                                        AutomationProperties.AutomationId="DataProtectionReviewOriginalsPrevious"
+                                                        AutomationProperties.Name="{x:Bind DataProtection.InspectionOriginalsPreviousLabel}"
+                                                        Command="{x:Bind DataProtection.ReviewPreviousOriginalsCommand}"
+                                                        Content="{x:Bind DataProtection.InspectionOriginalsPreviousLabel}" />
+                                                    <Button
+                                                        AutomationProperties.AutomationId="DataProtectionReviewOriginalsNext"
+                                                        AutomationProperties.Name="{x:Bind DataProtection.InspectionOriginalsNextLabel}"
+                                                        Command="{x:Bind DataProtection.ReviewNextOriginalsCommand}"
+                                                        Content="{x:Bind DataProtection.InspectionOriginalsNextLabel}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Expander>
+                                        <Button
+                                            x:Uid="CancelDataProtectionRestoreReview"
+                                            HorizontalAlignment="Left"
+                                            AutomationProperties.AutomationId="CancelDataProtectionRestoreReview"
+                                            AutomationProperties.Name="{x:Bind DataProtection.CancelRestoreReviewLabel}"
+                                            Command="{x:Bind DataProtection.CancelRestoreReviewCommand}"
+                                            Content="{x:Bind DataProtection.CancelRestoreReviewLabel}"
+                                            IsEnabled="{x:Bind DataProtection.CanCancelRestoreReview, Mode=OneWay}" />
+                                        <CheckBox
+                                            x:Uid="ConfirmDataProtectionRestore"
+                                            AutomationProperties.AutomationId="ConfirmDataProtectionRestore"
+                                            AutomationProperties.Name="{x:Bind DataProtection.RestoreConfirmationLabel}"
+                                            Content="{x:Bind DataProtection.RestoreConfirmationLabel}"
+                                            IsEnabled="{x:Bind DataProtection.CanEditInputs, Mode=OneWay}"
+                                            IsChecked="{x:Bind DataProtection.RestoreConfirmed, Mode=TwoWay}" />
+                                        <Button
+                                            HorizontalAlignment="Left"
+                                            x:Uid="ApplyDataProtectionRestore"
+                                            AutomationProperties.AutomationId="ApplyDataProtectionRestore"
+                                            AutomationProperties.Name="{x:Bind DataProtection.ApplyRestoreLabel}"
+                                            Command="{x:Bind DataProtection.ApplyRestoreCommand}"
+                                            Content="{x:Bind DataProtection.ApplyRestoreLabel}"
+                                            IsEnabled="{x:Bind DataProtection.CanApplyRestore, Mode=OneWay}"
+                                            Style="{ThemeResource AccentButtonStyle}" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock
+                                    x:Uid="DataProtectionRestoreApplied"
+                                    AutomationProperties.AutomationId="DataProtectionRestoreApplied"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind DataProtection.RestoreAppliedText, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind DataProtection.RestoreAppliedVisibility, Mode=OneWay}" />
+                                <Button
+                                    x:Uid="DataProtectionOpenRestoredSpace"
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.AutomationId="DataProtectionOpenRestoredSpace"
+                                    AutomationProperties.Name="{x:Bind DataProtection.OpenRestoredSpaceAccessibleName, Mode=OneWay}"
+                                    Command="{x:Bind DataProtection.OpenRestoredSpaceCommand, Mode=OneWay}"
+                                    Content="{x:Bind DataProtection.OpenRestoredSpaceLabel, Mode=OneWay}"
+                                    IsEnabled="{x:Bind DataProtection.CanOpenRestoredSpace, Mode=OneWay}"
+                                    Visibility="{x:Bind DataProtection.RestoreOpenVisibility, Mode=OneWay}" />
+                                <TextBlock
+                                    x:Uid="DataProtectionRestoreOpenStatus"
+                                    AutomationProperties.AutomationId="DataProtectionRestoreOpenStatus"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind DataProtection.RestoreOpenStatusMessage, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind DataProtection.RestoreOpenStatusVisibility, Mode=OneWay}" />
+                                <TextBlock
+                                    x:Uid="DataProtectionRestoreStatus"
+                                    AutomationProperties.AutomationId="DataProtectionRestoreStatus"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind DataProtection.RestoreStatusMessage, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock
+                            x:Uid="DataSpacesStatus"
+                            AutomationProperties.AutomationId="DataSpacesStatusMessage"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            IsTextSelectionEnabled="True"
+                            Text="{x:Bind DataSpaces.StatusMessage, Mode=OneWay}"
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </ScrollViewer>
             </TabViewItem>

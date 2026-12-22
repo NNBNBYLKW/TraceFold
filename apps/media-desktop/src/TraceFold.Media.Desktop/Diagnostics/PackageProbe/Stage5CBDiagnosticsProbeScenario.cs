@@ -42,6 +42,7 @@ public sealed class Stage5CBDiagnosticsProbeScenario : IPackageProbeScenario
     {
         cancellationToken.ThrowIfCancellationRequested();
         environment.CreateRuntimeDirectories();
+        await environment.PrepareSpaceAsync(cancellationToken);
         environment.ValidateOwnedProbeTree([.. environment.RuntimeDirectoryPaths]);
 
         var clock = new ProbeTimeProvider(
@@ -60,7 +61,9 @@ public sealed class Stage5CBDiagnosticsProbeScenario : IPackageProbeScenario
         string phase = "host";
         try
         {
-            host = environment.BuildHost(clock);
+            host = environment.BuildHost(
+                clock,
+                includeBackgroundWorkers: false);
             await environment.StartHostAsync(
                 host,
                 saveFolders: true,
@@ -329,7 +332,7 @@ public sealed class Stage5CBDiagnosticsProbeScenario : IPackageProbeScenario
             CancellationToken.None);
     }
 
-    private static async Task<DatabaseSnapshot> SnapshotDatabaseAsync(
+    internal static async Task<DatabaseSnapshot> SnapshotDatabaseAsync(
         string databasePath,
         CancellationToken cancellationToken)
     {
@@ -528,7 +531,7 @@ public sealed class Stage5CBDiagnosticsProbeScenario : IPackageProbeScenario
         await environment.WriteScenarioResultAsync(result, cancellationToken);
     }
 
-    private sealed class DatabaseSnapshot(
+    internal sealed class DatabaseSnapshot(
         IReadOnlyDictionary<string, string[]> tables)
     {
         public IReadOnlyDictionary<string, string[]> Tables { get; } = tables;

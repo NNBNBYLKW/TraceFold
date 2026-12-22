@@ -1,6 +1,8 @@
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Desktop.Dialogs;
+using TraceFold.Media.Desktop.Localization;
 using TraceFold.Media.Desktop.Pages;
+using TraceFold.Media.Desktop.Tests.Support;
 using TraceFold.Media.Domain.Metadata;
 using Xunit;
 
@@ -20,6 +22,26 @@ public sealed class TaxonomyViewModelTests
             item => Assert.Equal((TaxonomyKind.Series, "系列"),
                 (item.Kind, item.DisplayName)),
             item => Assert.Equal((TaxonomyKind.Tag, "内容标签"),
+                (item.Kind, item.DisplayName)));
+    }
+
+    [Fact]
+    public void Kind_options_project_real_english_resources()
+    {
+        var strings = UiStringTestData.FromResources(
+            "en-US",
+            UiTextKey.TaxonomyKindAuthor,
+            UiTextKey.TaxonomyKindSeries,
+            UiTextKey.TaxonomyKindTag);
+        var fixture = new Fixture(strings);
+
+        Assert.Collection(
+            fixture.ViewModel.KindOptions,
+            item => Assert.Equal((TaxonomyKind.Author, "Author"),
+                (item.Kind, item.DisplayName)),
+            item => Assert.Equal((TaxonomyKind.Series, "Series"),
+                (item.Kind, item.DisplayName)),
+            item => Assert.Equal((TaxonomyKind.Tag, "Tag"),
                 (item.Kind, item.DisplayName)));
     }
 
@@ -313,6 +335,13 @@ public sealed class TaxonomyViewModelTests
     private sealed class Fixture
     {
         public Fixture(params TaxonomyManagementTermDto[] terms)
+            : this(UiStringTestData.Taxonomy(), terms)
+        {
+        }
+
+        public Fixture(
+            IUiStringProvider strings,
+            params TaxonomyManagementTermDto[] terms)
         {
             Terms = [.. terms];
             Query = new FakeQueryService(Terms);
@@ -323,7 +352,8 @@ public sealed class TaxonomyViewModelTests
                 Query,
                 Taxonomy,
                 Maintenance,
-                Dialogs);
+                Dialogs,
+                strings);
         }
 
         public List<TaxonomyManagementTermDto> Terms { get; }

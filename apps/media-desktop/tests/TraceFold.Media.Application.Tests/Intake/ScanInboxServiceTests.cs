@@ -326,7 +326,10 @@ public sealed class ScanInboxServiceTests
     {
         public event EventHandler<InboxActivityEventArgs>? Changed;
 
-        public void Publish(InboxActivityKind kind) =>
+        public void Publish(
+            InboxActivityKind kind,
+            bool hasChanges = false,
+            bool isFailure = false) =>
             Changed?.Invoke(this, new InboxActivityEventArgs(kind));
 
         public Task WaitForCandidateAsync(CancellationToken cancellationToken) =>
@@ -374,8 +377,8 @@ public sealed class ScanInboxServiceTests
         public Task<ScanPreferences> LoadAsync(CancellationToken cancellationToken) =>
             Task.FromResult(ScanPreferences.Default);
 
-        public Task<ScanPreferenceStoreResult> SaveAutoScanEnabledAsync(
-            bool enabled,
+        public Task<ScanPreferenceStoreResult> SaveScheduleAsync(
+            RefreshSchedule schedule,
             CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

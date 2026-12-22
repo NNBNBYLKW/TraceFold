@@ -1,0 +1,172 @@
+<Page
+    x:Class="TraceFold.Media.Desktop.Pages.SearchPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="using:TraceFold.Media.Desktop.Pages">
+    <Grid
+        x:Uid="SearchPageRoot"
+        AutomationProperties.AutomationId="SearchPageRoot"
+        AutomationProperties.Name="统一搜索"
+        Padding="24"
+        RowDefinitions="Auto,Auto,*"
+        RowSpacing="12">
+        <StackPanel Spacing="4">
+            <TextBlock
+                x:Uid="SearchPageHeading"
+                AutomationProperties.AutomationId="SearchPageHeading"
+                AutomationProperties.Name="统一搜索标题"
+                Style="{ThemeResource TitleTextBlockStyle}"
+                Text="统一搜索" />
+            <TextBlock
+                x:Uid="SearchPageDescription"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="搜索当前空间的待入库项目、当前可列出文件和词表条目。"
+                TextWrapping="Wrap" />
+            <TextBlock
+                x:Uid="SearchPageSubmittedQuery"
+                AutomationProperties.AutomationId="SearchPageSubmittedQuery"
+                AutomationProperties.Name="已提交的搜索内容"
+                FontWeight="SemiBold"
+                Text="{x:Bind ViewModel.SubmittedQueryText, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.ResultsVisibility, Mode=OneWay}" />
+            <TextBlock
+                x:Name="SubmittedLibrarySearchScope"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind ViewModel.SubmittedLibrarySearchScopeText, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.SubmittedLibrarySearchScopeVisibility, Mode=OneWay}" />
+            <CheckBox
+                x:Uid="SearchPageIncludeMusicTags"
+                x:Name="IncludeMusicTagsToggle"
+                AutomationProperties.Name="同时搜索歌曲标题、歌手、专辑和专辑艺术家标签"
+                Content="同时搜索歌曲标题、歌手、专辑和专辑艺术家标签"
+                IsChecked="{x:Bind ViewModel.IncludeMusicTags, Mode=TwoWay}" />
+            <TextBlock
+                x:Uid="SearchPageIncludeMusicTagsHelp"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="在本次搜索中加入已知歌曲标题和音乐标签匹配；仅影响在本页显式提交的下一次搜索，更改选项不会自动重搜。"
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBlock
+                x:Uid="SearchPageStatus"
+                AutomationProperties.AutomationId="SearchPageStatus"
+                AutomationProperties.Name="统一搜索状态"
+                VerticalAlignment="Center"
+                Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <ProgressRing
+                Grid.Column="1"
+                Width="18"
+                Height="18"
+                IsActive="{x:Bind ViewModel.IsSearchInProgress, Mode=OneWay}" />
+            <Button
+                x:Uid="SearchPageRetry"
+                Grid.Column="2"
+                AutomationProperties.AutomationId="SearchPageRetry"
+                AutomationProperties.Name="按已提交的搜索词和范围重新搜索全部分组"
+                Click="OnRetrySearchClick"
+                Content="按原条件重试"
+                IsEnabled="{x:Bind ViewModel.CanRetry, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.RetryVisibility, Mode=OneWay}" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="2">
+            <ItemsControl
+                x:Uid="SearchPageResults"
+                AutomationProperties.AutomationId="SearchPageResults"
+                AutomationProperties.Name="统一搜索结果分组"
+                ItemsSource="{x:Bind ViewModel.Groups, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.ResultsVisibility, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pages:SearchGroupViewModel">
+                        <Border
+                            Margin="0,0,0,12"
+                            Padding="12"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Visibility="{x:Bind GroupVisibility}">
+                            <StackPanel Spacing="6">
+                                <TextBlock
+                                    FontSize="18"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind Title}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind Description}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind StatusText}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind StatusVisibility}" />
+                                <Button
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.Name="{x:Bind MoreText}"
+                                    Click="OnOpenGroupMoreClick"
+                                    Content="{x:Bind MoreText}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Visibility="{x:Bind MoreVisibility}" />
+                                <ItemsControl
+                                    ItemsSource="{x:Bind Items}"
+                                    Visibility="{x:Bind ItemsVisibility}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="pages:SearchResultRowViewModel">
+                                            <StackPanel Spacing="4">
+                                                <Button
+                                                    Margin="0,2"
+                                                    Padding="10,8"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Stretch"
+                                                    AutomationProperties.Name="{x:Bind AccessibleName}"
+                                                    Click="OnOpenResultClick">
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock
+                                                            FontWeight="SemiBold"
+                                                            Text="{x:Bind Title}"
+                                                            TextWrapping="Wrap" />
+                                                        <TextBlock
+                                                            AutomationProperties.Name="{x:Bind ActualNameText}"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{x:Bind ActualNameText}"
+                                                            TextWrapping="Wrap"
+                                                            Visibility="{x:Bind ActualNameVisibility}" />
+                                                        <TextBlock
+                                                            AutomationProperties.Name="{x:Bind MusicTitleText}"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{x:Bind MusicTitleText}"
+                                                            TextWrapping="Wrap"
+                                                            Visibility="{x:Bind MusicTitleVisibility}" />
+                                                        <TextBlock
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{x:Bind Detail}"
+                                                            TextWrapping="Wrap" />
+                                                        <TextBlock
+                                                            FontWeight="SemiBold"
+                                                            Text="{x:Bind ActionText}"
+                                                            TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button
+                                                    Margin="0,0,0,2"
+                                                    Padding="10,6"
+                                                    HorizontalAlignment="Left"
+                                                    AutomationProperties.Name="{x:Bind RelatedFilesAccessibleName}"
+                                                    Click="OnOpenRelatedFilesClick"
+                                                    Content="{x:Bind RelatedFilesActionText}"
+                                                    Visibility="{x:Bind RelatedFilesVisibility}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</Page>

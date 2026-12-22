@@ -17,10 +17,11 @@ public sealed class EfScanPreferencesStore(
         return row is null ? ScanPreferences.Default : ToPreferences(row);
     }
 
-    public async Task<ScanPreferenceStoreResult> SaveAutoScanEnabledAsync(
-        bool enabled,
+    public async Task<ScanPreferenceStoreResult> SaveScheduleAsync(
+        RefreshSchedule schedule,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(schedule);
         await using MediaDesktopDbContext context =
             await contextFactory.CreateDbContextAsync(cancellationToken);
         AppSettingsRow? row = await context.AppSettings
@@ -33,7 +34,11 @@ public sealed class EfScanPreferencesStore(
                 "settings.directories_required");
         }
 
-        row.AutoScanEnabled = enabled;
+        row.AutoScanEnabled = schedule.AutoScanEnabled;
+        row.AutoScanIntervalSeconds = schedule.AutoScanIntervalSeconds;
+        row.PageRefreshEnabled = schedule.PageRefreshEnabled;
+        row.PageRefreshIntervalSeconds = schedule.PageRefreshIntervalSeconds;
+        row.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await context.SaveChangesAsync(cancellationToken);
         return new ScanPreferenceStoreResult(true, ToPreferences(row), null);
     }
@@ -58,5 +63,17 @@ public sealed class EfScanPreferencesStore(
     }
 
     private static ScanPreferences ToPreferences(AppSettingsRow row) =>
-        new(row.AutoScanEnabled, row.LastScanAtUtc, row.LastScanSummary);
+        new(
+            new RefreshSchedule(
+                row.AutoScanEnabled,
+                NormalizeInterval(row.AutoScanIntervalSeconds),
+                row.PageRefreshEnabled,
+                NormalizeInterval(row.PageRefreshIntervalSeconds)),
+            row.LastScanAtUtc,
+            row.LastScanSummary);
+
+    private static int NormalizeInterval(int seconds) =>
+        RefreshSchedule.IsValidInterval(seconds)
+            ? seconds
+            : RefreshSchedule.DefaultIntervalSeconds;
 }

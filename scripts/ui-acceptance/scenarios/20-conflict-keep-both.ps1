@@ -38,7 +38,9 @@ param(
     [int] $MutationTimeoutMs = 60000,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -288,7 +290,7 @@ try {
     Assert-UiAcceptanceFields -InputObject $preparation -Required @(
         'seedFilenames','savedStatusText','savedStatusAutomationId','settingsNavigationAutomationId',
         'inboxNavigationAutomationId','saveFolderSettingsAutomationId','scanTriggerAutomationId','folderInputs')
-    $savedStatusText = [string] $preparation.savedStatusText
+    $savedStatusText = (Resolve-UiAcceptanceLocalizedText -InputObject $preparation -Property 'savedStatusText' -Language $UiLanguage -FailureCode 'conflict.localization_missing')
     if ([string]::IsNullOrWhiteSpace($savedStatusText)) { throw 'conflict.contract_empty' }
 
     # The inbox row for the image is derived from the declared video row, so no localized literal
@@ -298,7 +300,7 @@ try {
     $inboxRow = $inboxRows[0]
     Assert-UiAcceptanceFields -InputObject $inboxRow -Required @('fixedAccessibleName','fixedFilename','nativeControlType')
     $photoFilename = 'photo.jpg'
-    $photoRowPrefix = ([string] $inboxRow.fixedAccessibleName).Replace(
+    $photoRowPrefix = (Resolve-UiAcceptanceLocalizedText -InputObject $inboxRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'conflict.localization_missing').Replace(
         [string] $inboxRow.fixedFilename, $photoFilename)
 
     $photoAsset = @($contract.fixtureAssets | Where-Object { [string] $_.fixedFilename -ceq $photoFilename })

@@ -1,0 +1,212 @@
+<Window
+    x:Class="TraceFold.Media.Desktop.Controls.ReadingProgressWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="using:TraceFold.Media.Desktop.Pages">
+    <Grid
+        x:Name="ReadingProgressRoot"
+        Padding="16"
+        RowDefinitions="Auto,*,Auto"
+        RowSpacing="12"
+        AutomationProperties.AutomationId="ReadingProgressWindowRoot"
+        Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Border
+            Padding="12"
+            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+            CornerRadius="6">
+            <Grid
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="12"
+                RowDefinitions="Auto,Auto"
+                RowSpacing="8">
+                <StackPanel Spacing="4">
+                    <TextBlock
+                        x:Uid="ReadingProgressHeading"
+                        FontSize="22"
+                        FontWeight="SemiBold"
+                        Text="阅读进度"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        x:Uid="ReadingProgressDescription"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="查看当前空间中的漫画或电子书，并从最近成功显示的位置继续。"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+                <ComboBox
+                    x:Uid="ReadingProgressKindSelector"
+                    Grid.Column="1"
+                    MinWidth="132"
+                    AutomationProperties.AutomationId="ReadingProgressKindSelector"
+                    AutomationProperties.Name="选择阅读进度类型"
+                    DisplayMemberPath="Label"
+                    ItemsSource="{x:Bind ViewModel.KindOptions}"
+                    SelectedItem="{x:Bind ViewModel.SelectedKind, Mode=TwoWay}" />
+                <Grid
+                    Grid.Row="1"
+                    Grid.ColumnSpan="2"
+                    ColumnDefinitions="*,Auto,Auto"
+                    ColumnSpacing="8">
+                    <TextBox
+                        x:Uid="ReadingProgressSearchBox"
+                        AutomationProperties.AutomationId="ReadingProgressSearchBox"
+                        AutomationProperties.Name="按显示名或文件名查找阅读进度"
+                        Header="{x:Bind ViewModel.SearchLabel, Mode=OneWay}"
+                        PlaceholderText="{x:Bind ViewModel.SearchPlaceholder, Mode=OneWay}"
+                        Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button
+                        x:Uid="ReadingProgressSearchButton"
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="ReadingProgressSearchButton"
+                        Command="{x:Bind ViewModel.SearchCommand, Mode=OneWay}"
+                        Content="{x:Bind ViewModel.SearchButtonText, Mode=OneWay}" />
+                    <Button
+                        x:Uid="ReadingProgressClearSearchButton"
+                        Grid.Column="2"
+                        AutomationProperties.AutomationId="ReadingProgressClearSearchButton"
+                        Command="{x:Bind ViewModel.ClearSearchCommand, Mode=OneWay}"
+                        Content="{x:Bind ViewModel.ClearSearchButtonText, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.SearchClearVisibility, Mode=OneWay}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <ListView
+                x:Uid="ReadingProgressList"
+                AutomationProperties.AutomationId="ReadingProgressList"
+                ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
+                SelectedItem="{x:Bind ViewModel.SelectedItem, Mode=TwoWay}"
+                SelectionMode="Single"
+                Visibility="{x:Bind ViewModel.ListVisibility, Mode=OneWay}">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="pages:ReadingProgressListItemViewModel">
+                        <Grid
+                            Padding="8"
+                            ColumnDefinitions="*,Auto"
+                            ColumnSpacing="16"
+                            RowDefinitions="Auto,Auto,Auto"
+                            RowSpacing="3"
+                            AutomationProperties.Name="{x:Bind AccessibleName}">
+                            <TextBlock
+                                FontWeight="SemiBold"
+                                Text="{x:Bind DisplayName}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="1"
+                                FontWeight="SemiBold"
+                                Text="{x:Bind PageText}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind FileName}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind StableIdentity}" />
+                            <TextBlock
+                                Grid.Row="2"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind SourceKindText}" />
+                            <TextBlock
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind SavedAtText}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <StackPanel
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="8">
+                <ProgressRing
+                    Width="28"
+                    Height="28"
+                    IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.LoadingVisibility, Mode=OneWay}" />
+                <TextBlock
+                    x:Uid="ReadingProgressEmpty"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind ViewModel.EmptyVisibility, Mode=OneWay}" />
+                <TextBlock
+                    x:Uid="ReadingProgressPageEmptyNotice"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="此页没有可继续阅读的项目。"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind ViewModel.PageEmptyVisibility, Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Spacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.LiveSetting="Polite"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    MaxLines="3"
+                    Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind ViewModel.StatusVisibility, Mode=OneWay}" />
+                <Button
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="ReadingProgressRetryPageButton"
+                    AutomationProperties.Name="{x:Bind ViewModel.RetryPageText, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.RetryPageCommand, Mode=OneWay}"
+                    Content="{x:Bind ViewModel.RetryPageText, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.RetryPageVisibility, Mode=OneWay}" />
+            </Grid>
+            <Grid
+                ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto"
+                ColumnSpacing="8">
+                <Button
+                    x:Uid="ReadingProgressRefresh"
+                    AutomationProperties.AutomationId="ReadingProgressRefreshButton"
+                    Command="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}"
+                    Content="刷新" />
+                <Button
+                    x:Uid="ReadingProgressPrevious"
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="ReadingProgressPreviousButton"
+                    Command="{x:Bind ViewModel.PreviousPageCommand, Mode=OneWay}"
+                    Content="上一页" />
+                <TextBlock
+                    Grid.Column="2"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Text="{x:Bind ViewModel.PageRangeText, Mode=OneWay}" />
+                <Button
+                    x:Uid="ReadingProgressNext"
+                    Grid.Column="3"
+                    AutomationProperties.AutomationId="ReadingProgressNextButton"
+                    Command="{x:Bind ViewModel.NextPageCommand, Mode=OneWay}"
+                    Content="下一页" />
+                <Button
+                    x:Uid="ReadingProgressShowInLibrary"
+                    Grid.Column="4"
+                    AutomationProperties.AutomationId="ReadingProgressShowInLibraryButton"
+                    Command="{x:Bind ViewModel.ShowInLibraryCommand, Mode=OneWay}"
+                    Content="在正式库中显示" />
+                <Button
+                    x:Uid="ReadingProgressContinue"
+                    Grid.Column="5"
+                    AutomationProperties.AutomationId="ReadingProgressContinueButton"
+                    Command="{x:Bind ViewModel.ContinueCommand, Mode=OneWay}"
+                    Content="继续阅读" />
+            </Grid>
+            <TextBlock
+                x:Name="CloseErrorText"
+                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
+</Window>

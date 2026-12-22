@@ -3,7 +3,9 @@ using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Domain.Processing;
+using TraceFold.Media.Desktop.Localization;
 using TraceFold.Media.Desktop.Pages;
+using TraceFold.Media.Desktop.Tests.Support;
 using Xunit;
 
 namespace TraceFold.Media.Desktop.Tests.Pages;
@@ -20,23 +22,49 @@ public sealed class MediaCardViewModelTests
             MediaKind.Image,
             InboxItemState.ReadyToTag,
             "待补资料",
-            true));
+            true),
+            UiStringTestData.Inbox());
 
-        Assert.Equal("待入库文件 旅行记录，状态 待补资料", row.AccessibleName);
+        Assert.Equal(
+            "Inbox file 旅行记录, status Ready to ingest",
+            row.AccessibleName);
     }
 
     [Fact]
     public void Library_row_accessible_name_contains_display_actual_and_kind()
     {
-        var row = new LibraryCardViewModel(new LibraryAssetDto(
-            Guid.NewGuid(),
-            "photo.jpg",
-            "海边",
-            MediaKind.Image,
-            DateTimeOffset.Parse("2026-08-22T10:00:00Z")));
+        var row = new LibraryCardViewModel(
+            new LibraryAssetDto(
+                Guid.NewGuid(),
+                "photo.jpg",
+                "海边",
+                MediaKind.Image,
+                DateTimeOffset.Parse("2026-08-22T10:00:00Z")),
+            UiStringTestData.Library());
 
         Assert.Equal("正式文件 海边，实际文件 photo.jpg，图片", row.AccessibleName);
         Assert.Equal("图片", row.MediaKindText);
+    }
+
+    [Fact]
+    public void Library_row_projects_real_english_resources_and_keeps_user_values()
+    {
+        var strings = UiStringTestData.FromResources(
+            "en-US",
+            UiTextKey.LibraryCardAccessibleNameFormat,
+            UiTextKey.LibraryMediaKindVideo);
+        var row = new LibraryCardViewModel(
+            new LibraryAssetDto(
+                Guid.NewGuid(),
+                "旅行 照片.mp4",
+                "旅行记录",
+                MediaKind.Video,
+                DateTimeOffset.Parse("2026-08-22T10:00:00Z")),
+            strings);
+
+        Assert.Equal(
+            "Library file 旅行记录, actual file 旅行 照片.mp4, Video",
+            row.AccessibleName);
     }
 
     [Theory]
@@ -65,14 +93,17 @@ public sealed class MediaCardViewModelTests
                 Guid.NewGuid(),
                 ProcessingJobStatus.Running,
                 "合并视频和音频",
-                "合并音视频",
+                "backend-step-text-should-not-render",
                 63,
                 null,
-                false));
+                false,
+                "merge"));
 
-        var viewModel = new InboxCardViewModel(card);
+        var viewModel = new InboxCardViewModel(
+            card,
+            UiStringTestData.Inbox());
 
-        Assert.Equal("合并音视频 63%", viewModel.ProgressText);
+        Assert.Equal("Merge audio and video 63%", viewModel.ProgressText);
         Assert.Equal(Microsoft.UI.Xaml.Visibility.Visible,
             viewModel.ProcessingVisibility);
     }
@@ -91,7 +122,9 @@ public sealed class MediaCardViewModelTests
             true,
             MetadataVersion: 7,
             AllowedActions: InboxAction.Preview | InboxAction.EditMetadata);
-        var viewModel = new InboxCardViewModel(card);
+        var viewModel = new InboxCardViewModel(
+            card,
+            UiStringTestData.Inbox());
 
         InboxSelectionEntry selection = viewModel.SelectionEntry(3);
 

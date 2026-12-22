@@ -13,6 +13,7 @@ public sealed class EfProcessingStore(
     IDbContextFactory<MediaDesktopDbContext> contextFactory) : IProcessingStore
 {
     private readonly SemaphoreSlim claimSemaphore = new(1, 1);
+    private readonly SemaphoreSlim queueSemaphore = new(1, 1);
 
     public async Task<ProcessingCandidate?> LoadCandidateAsync(
         Guid inboxItemId,
@@ -38,6 +39,8 @@ public sealed class EfProcessingStore(
             item.MediaKind,
             item.ActualFilename,
             item.RequiredCapability ?? string.Empty,
+            item.IsRetryable,
+            item.ErrorCode,
             item.SourceFiles
                 .Where(row => row.IsPresent && row.ActivePathKey != null)
                 .OrderByDescending(row => row.IsPrimary)
@@ -73,10 +76,51 @@ public sealed class EfProcessingStore(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(planned);
+        await queueSemaphore.WaitAsync(cancellationToken);
+        try
+        {
+            return await QueueCoreAsync(planned, cancellationToken);
+        }
+        finally
+        {
+            queueSemaphore.Release();
+        }
+    }
+
+    private async Task<QueueProcessingResult> QueueCoreAsync(
+        PlannedProcessing planned,
+        CancellationToken cancellationToken)
+    {
         await using MediaDesktopDbContext context =
             await contextFactory.CreateDbContextAsync(cancellationToken);
         await using IDbContextTransaction transaction =
             await context.Database.BeginTransactionAsync(cancellationToken);
+        ProcessingJobRow? retryPredecessor = null;
+        if (planned.RetryTarget is { } retryTarget)
+        {
+            if (retryTarget.JobId == Guid.Empty
+                || retryTarget.InboxItemId == Guid.Empty
+                || planned.Plan.InboxItemId != retryTarget.InboxItemId)
+            {
+                throw new ProcessingRetrySourceChangedException();
+            }
+
+            retryPredecessor = await WithGraph(context.ProcessingJobs)
+                .SingleOrDefaultAsync(
+                    row => row.Id == retryTarget.JobId
+                        && row.InboxItemId == retryTarget.InboxItemId,
+                    cancellationToken);
+            if (retryPredecessor is null
+                || retryPredecessor.ActiveInboxItemId is not null
+                || retryPredecessor.Status is not (
+                    ProcessingJobStatus.Failed
+                    or ProcessingJobStatus.Interrupted)
+                || !retryPredecessor.IsRetryable)
+            {
+                throw new ProcessingRetrySourceChangedException();
+            }
+        }
+
         ProcessingJobRow? existing = await WithGraph(context.ProcessingJobs)
             .SingleOrDefaultAsync(
                 row => row.ActiveInboxItemId == planned.Plan.InboxItemId,
@@ -86,9 +130,40 @@ public sealed class EfProcessingStore(
             return new QueueProcessingResult(ToRecord(existing, null), Created: false);
         }
 
+        if (retryPredecessor is not null)
+        {
+            bool hasSuccessor = await context.ProcessingJobs.AnyAsync(
+                row => row.InboxItemId == planned.Plan.InboxItemId
+                    && row.Id != retryPredecessor.Id
+                    && row.Attempt > retryPredecessor.Attempt,
+                cancellationToken);
+            if (hasSuccessor
+                || planned.Attempt != retryPredecessor.Attempt + 1)
+            {
+                throw new ProcessingRetrySourceChangedException();
+            }
+        }
+
         InboxItemRow item = await context.InboxItems.SingleAsync(
             row => row.Id == planned.Plan.InboxItemId,
             cancellationToken);
+        if (retryPredecessor is not null
+            && (item.State is not (
+                    InboxItemState.ProcessingInterrupted
+                    or InboxItemState.Failed)
+                || !item.IsRetryable
+                || string.IsNullOrWhiteSpace(item.RequiredCapability)
+                || !string.Equals(
+                    item.RequiredCapability,
+                    retryPredecessor.Plan.Capability,
+                    StringComparison.Ordinal)
+                || !string.Equals(
+                    item.RequiredCapability,
+                    planned.Plan.Capability,
+                    StringComparison.Ordinal)))
+        {
+            throw new ProcessingRetrySourceChangedException();
+        }
         if (item.State is not (InboxItemState.RequiresProcessing
             or InboxItemState.ProcessingInterrupted
             or InboxItemState.Failed)

@@ -5,7 +5,7 @@
 ## 一、一次性准备
 
 1. 解压 `TraceFold-MediaDesktop-Stage4A-win-x64.zip`。
-2. 新建一个专用根目录，例如 `T:\TraceFold-Stage4A-Acceptance`，并在其中新建：
+2. 新建一个专用根目录，例如 `D:\TraceFold-Stage4A-Acceptance`，并在其中新建：
    - `data`：本轮独立数据库和日志；
    - `inbox`：待入库目录；
    - `library`：正式文件库；
@@ -19,7 +19,7 @@
 4. 在 PowerShell 中从解压目录启动，使数据完全隔离：
 
    ```powershell
-   $env:TRACEFOLD_MEDIA_DESKTOP_DATA_ROOT = 'T:\TraceFold-Stage4A-Acceptance\data'
+   $env:TRACEFOLD_MEDIA_DESKTOP_DATA_ROOT = 'D:\TraceFold-Stage4A-Acceptance\data'
    .\TraceFold.Media.exe
    ```
 

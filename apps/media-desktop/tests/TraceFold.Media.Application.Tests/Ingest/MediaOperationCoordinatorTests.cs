@@ -34,4 +34,66 @@ public sealed class MediaOperationCoordinatorTests
         await coordinator.StopAcceptingAndDrainAsync(
             TestContext.Current.CancellationToken);
     }
+
+    [Fact]
+    public async Task Cancel_callback_failure_does_not_complete_before_active_lease_release()
+    {
+        var coordinator = new MediaOperationCoordinator();
+        await using IMediaOperationLease lease = coordinator.Begin(
+            TestContext.Current.CancellationToken);
+        using CancellationTokenRegistration registration =
+            lease.CancellationToken.Register(
+                static () => throw new InvalidOperationException(
+                    "fixture cancellation callback failed"));
+
+        Task drain = coordinator.StopAcceptingAndDrainAsync(
+            TestContext.Current.CancellationToken);
+        Assert.False(drain.IsCompleted);
+        await lease.DisposeAsync();
+
+        MediaOperationDrainException exception =
+            await Assert.ThrowsAsync<MediaOperationDrainException>(
+                () => drain);
+        Assert.True(exception.Observation.Drained);
+        Assert.Equal(0, exception.Observation.ActiveLeaseCount);
+        Assert.False(exception.Observation.CleanlyDrained);
+        Assert.NotNull(
+            exception.Observation.CancellationCallbackFailure);
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_while_lease_is_active_is_not_drained()
+    {
+        var coordinator = new MediaOperationCoordinator();
+        await using IMediaOperationLease lease = coordinator.Begin(
+            TestContext.Current.CancellationToken);
+        using var waitCancellation = new CancellationTokenSource();
+
+        Task drain = coordinator.StopAcceptingAndDrainAsync(
+            waitCancellation.Token);
+        waitCancellation.Cancel();
+        Assert.False(drain.IsCompleted);
+        MediaOperationDrainObservation blocked =
+            await coordinator.DrainObservedAsync(
+                waitCancellation.Token);
+        Assert.False(blocked.Drained);
+        Assert.Equal(1, blocked.ActiveLeaseCount);
+        Assert.NotNull(blocked.WaitCancellationFailure);
+
+        await lease.DisposeAsync();
+        MediaOperationDrainException exception =
+            await Assert.ThrowsAsync<MediaOperationDrainException>(
+                () => drain);
+        Assert.True(exception.Observation.Drained);
+        Assert.Equal(0, exception.Observation.ActiveLeaseCount);
+        Assert.False(exception.Observation.CleanlyDrained);
+        Assert.NotNull(exception.Observation.WaitCancellationFailure);
+
+        MediaOperationDrainObservation completed =
+            await coordinator.DrainObservedAsync(
+                TestContext.Current.CancellationToken);
+        Assert.True(completed.Drained);
+        Assert.True(completed.CleanlyDrained);
+        Assert.Equal(0, completed.ActiveLeaseCount);
+    }
 }

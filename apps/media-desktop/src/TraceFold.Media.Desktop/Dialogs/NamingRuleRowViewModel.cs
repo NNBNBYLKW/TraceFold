@@ -1,10 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using TraceFold.Media.Application.Library;
+using TraceFold.Media.Desktop.Localization;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
 public sealed class NamingRuleRowViewModel : ObservableObject
 {
+    private readonly IUiStringProvider _strings;
     private INamingRule _rule;
     private int _displayIndex;
 
@@ -12,7 +14,8 @@ public sealed class NamingRuleRowViewModel : ObservableObject
         Guid dialogId,
         int automationIndex,
         int displayIndex,
-        INamingRule rule)
+        INamingRule rule,
+        IUiStringProvider strings)
     {
         if (dialogId == Guid.Empty || automationIndex < 1 || displayIndex < 1)
         {
@@ -20,6 +23,8 @@ public sealed class NamingRuleRowViewModel : ObservableObject
         }
 
         ArgumentNullException.ThrowIfNull(rule);
+        ArgumentNullException.ThrowIfNull(strings);
+        _strings = strings;
         _rule = rule;
         _displayIndex = displayIndex;
         AutomationId = $"LibraryNamingRule-{dialogId:N}-{automationIndex}";
@@ -80,15 +85,17 @@ public sealed class NamingRuleRowViewModel : ObservableObject
 
     public string DisplayName => Rule switch
     {
-        PrefixNamingRule => "添加前缀",
-        SuffixNamingRule => "添加后缀",
-        ReplaceNamingRule => "替换文本",
-        RemoveTextNamingRule => "移除文本",
-        RemoveBracketContentNamingRule => "移除括号内容",
-        CaseNamingRule => "字母大小写",
-        SequenceNamingRule => "添加序号",
-        MetadataTemplateNamingRule => "资料模板",
-        _ => "未知规则"
+        PrefixNamingRule => _strings.Get(UiTextKey.NamingRulePrefix),
+        SuffixNamingRule => _strings.Get(UiTextKey.NamingRuleSuffix),
+        ReplaceNamingRule => _strings.Get(UiTextKey.NamingRuleReplace),
+        RemoveTextNamingRule => _strings.Get(UiTextKey.NamingRuleRemoveText),
+        RemoveBracketContentNamingRule =>
+            _strings.Get(UiTextKey.NamingRuleRemoveBrackets),
+        CaseNamingRule => _strings.Get(UiTextKey.NamingRuleCase),
+        SequenceNamingRule => _strings.Get(UiTextKey.NamingRuleSequence),
+        MetadataTemplateNamingRule =>
+            _strings.Get(UiTextKey.NamingRuleMetadataTemplate),
+        _ => _strings.Get(UiTextKey.NamingRuleUnknown)
     };
 
     public string ParameterSummary => Rule switch
@@ -100,7 +107,12 @@ public sealed class NamingRuleRowViewModel : ObservableObject
         RemoveBracketContentNamingRule value => value.Pair.ToString(),
         CaseNamingRule value => value.Mode.ToString(),
         SequenceNamingRule value =>
-            $"{value.Start}, +{value.Step}, {value.MinimumDigits} 位",
+            string.Format(
+                System.Globalization.CultureInfo.CurrentCulture,
+                _strings.Get(UiTextKey.NamingRuleSequenceSummaryFormat),
+                value.Start,
+                value.Step,
+                value.MinimumDigits),
         MetadataTemplateNamingRule value => value.Template,
         _ => string.Empty
     };
@@ -260,7 +272,7 @@ public sealed class NamingRuleRowViewModel : ObservableObject
     {
         get => Rule is MetadataTemplateNamingRule value
             ? value.MultiValueSeparator
-            : "、";
+            : _strings.Get(UiTextKey.CommonListSeparator);
         set => Rule = Rule is MetadataTemplateNamingRule current
             ? current with { MultiValueSeparator = value }
             : throw WrongParameter();

@@ -48,7 +48,9 @@ param(
     [int] $MutationTimeoutMs = 60000,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -391,6 +393,7 @@ try {
     if (-not [IO.File]::Exists($SupportPath) -or -not [IO.File]::Exists($WinAppPath)) { throw 'library.tooling_missing' }
 
     $contract = ConvertFrom-UiAcceptanceJson -Text ([IO.File]::ReadAllText($ContractPath)) -Source 'uia contract'
+    $replaceModeText = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'library.metadataMode.replaceOrClear' -Language $UiLanguage -LegacyText $replaceModeText -FailureCode 'library.localization_missing'
     Assert-UiAcceptanceFields -InputObject $contract -Required @('entries','dynamicRows','fixtureAssets','sessionPreparation')
 
     $entryIndex = @{}
@@ -408,6 +411,7 @@ try {
     }
 
     $preparation = $contract.sessionPreparation
+    $savedStatusText = (Resolve-UiAcceptanceLocalizedText -InputObject $preparation -Property 'savedStatusText' -Language $UiLanguage -FailureCode 'library.localization_missing')
     Assert-UiAcceptanceFields -InputObject $preparation -Required @(
         'seedFilenames','savedStatusText','savedStatusAutomationId','settingsNavigationAutomationId',
         'inboxNavigationAutomationId','saveFolderSettingsAutomationId','scanTriggerAutomationId','folderInputs')
@@ -426,9 +430,9 @@ try {
     if ($inboxRows.Count -ne 1) { throw 'library.contract_empty' }
     $inboxRow = $inboxRows[0]
     Assert-UiAcceptanceFields -InputObject $inboxRow -Required @('fixedAccessibleName','fixedFilename','nativeControlType')
-    $firstRowPrefix = ([string] $inboxRow.fixedAccessibleName).Replace(
+    $firstRowPrefix = (Resolve-UiAcceptanceLocalizedText -InputObject $inboxRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'library.localization_missing').Replace(
         [string] $inboxRow.fixedFilename, 'photo.jpg')
-    $secondRowPrefix = ([string] $inboxRow.fixedAccessibleName).Replace(
+    $secondRowPrefix = (Resolve-UiAcceptanceLocalizedText -InputObject $inboxRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'library.localization_missing').Replace(
         [string] $inboxRow.fixedFilename, 'photo-replacement.jpg')
 
     $folderInputs = @($preparation.folderInputs)
@@ -471,7 +475,7 @@ try {
     $null = Invoke-LibraryAction -Step 'save-folder-settings' `
         -Arguments @('ui','invoke',[string] $preparation.saveFolderSettingsAutomationId) -Code 'library.folder_settings'
     $status = Read-LibraryValue -AutomationId ([string] $preparation.savedStatusAutomationId) -Code 'library.folder_settings'
-    if ($status -cne [string] $preparation.savedStatusText) { throw 'library.folder_settings' }
+    if ($status -cne $savedStatusText) { throw 'library.folder_settings' }
 
     # --- two fixed assets are ingested through the product's own UI ---
     foreach ($name in @('photo.jpg','photo-replacement.jpg')) {

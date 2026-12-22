@@ -1,4 +1,5 @@
 using TraceFold.Media.Application.Diagnostics;
+using TraceFold.Media.Desktop.Localization;
 using TraceFold.Media.Desktop.Pages;
 using TraceFold.Media.Desktop.Services;
 using TraceFold.Media.Desktop.Tests.Support;
@@ -23,7 +24,7 @@ public sealed class SystemDiagnosticsViewModelTests
         Assert.False(viewModel.RefreshCommand.CanExecute(null));
         Assert.Equal(1, diagnostics.CallCount);
         Assert.Empty(viewModel.Groups);
-        Assert.Equal("正在检查", viewModel.RunStatusText);
+        Assert.Equal("Checking", viewModel.RunStatusText);
 
         diagnostics.Complete(HealthySnapshot());
         await Task.WhenAll(first, duplicateActivation);
@@ -58,7 +59,7 @@ public sealed class SystemDiagnosticsViewModelTests
             TestContext.Current.CancellationToken);
 
         Assert.Same(oldGroups, viewModel.Groups);
-        Assert.Equal("正在重新检查", viewModel.RunStatusText);
+        Assert.Equal("Checking again", viewModel.RunStatusText);
         Assert.False(viewModel.CopySummaryCommand.CanExecute(null));
 
         refresh.Complete(replacement);
@@ -104,7 +105,9 @@ public sealed class SystemDiagnosticsViewModelTests
         await viewModel.RefreshCommand.ExecuteAsync(null);
 
         Assert.Same(oldGroups, viewModel.Groups);
-        Assert.Equal("诊断检查失败：diagnostics.run_failed", viewModel.PageMessage);
+        Assert.Equal(
+            "Diagnostic check failed: diagnostics.run_failed",
+            viewModel.PageMessage);
         Assert.DoesNotContain("secret-file", viewModel.PageMessage,
             StringComparison.Ordinal);
     }
@@ -195,7 +198,9 @@ public sealed class SystemDiagnosticsViewModelTests
         Assert.False(string.IsNullOrWhiteSpace(database.StatusText));
         Assert.False(string.IsNullOrWhiteSpace(database.IconGlyph));
         Assert.Equal("DiagnosticsDatabaseGroup", database.AutomationId);
-        Assert.Equal("数据库，不可用", database.AccessibleName);
+        Assert.Equal(
+            "Database, Unavailable",
+            database.AccessibleName);
         Assert.Equal(
             "DiagnosticItem-database.unavailable",
             database.Items[0].AutomationId);
@@ -203,7 +208,7 @@ public sealed class SystemDiagnosticsViewModelTests
             "DiagnosticErrorCode-database.unavailable",
             database.Items[0].ErrorCodeAutomationId);
         Assert.Equal(
-            "database.unavailable，不可用",
+            "Diagnostic item: database.unavailable, Unavailable",
             database.Items[0].AccessibleName);
         Assert.True(database.Items[0].ShowDetails);
         Assert.False(database.Items[2].ShowDetails);
@@ -225,7 +230,7 @@ public sealed class SystemDiagnosticsViewModelTests
         Assert.Equal(
             "DiagnosticAction-runtime.problem-NavigateToFolderSettings",
             action.AutomationId);
-        Assert.Equal("执行", action.AutomationName);
+        Assert.Equal("Open folder settings", action.AutomationName);
     }
 
     [Fact]
@@ -305,7 +310,55 @@ public sealed class SystemDiagnosticsViewModelTests
             diagnostics,
             formatter ?? new RecordingDiagnosticSummaryFormatter("summary"),
             clipboard ?? new RecordingDiagnosticClipboardService(),
-            logs ?? new RecordingRegisteredLogFolderService());
+            logs ?? new RecordingRegisteredLogFolderService(),
+            Strings());
+
+    private static IUiStringProvider Strings() =>
+        new InMemoryUiStringProvider(
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [UiTextKey.DiagnosticsNotChecked] = "Not checked",
+                [UiTextKey.DiagnosticsChecking] = "Checking",
+                [UiTextKey.DiagnosticsRechecking] = "Checking again",
+                [UiTextKey.DiagnosticsLastCheckedFormat] =
+                    "Last checked: {0}",
+                [UiTextKey.DiagnosticsRunFailedFormat] =
+                    "Diagnostic check failed: {0}",
+                [UiTextKey.DiagnosticsCopySucceeded] =
+                    "Diagnostic summary copied.",
+                [UiTextKey.DiagnosticsStatusHealthy] = "Healthy",
+                [UiTextKey.DiagnosticsStatusAttention] = "Needs attention",
+                [UiTextKey.DiagnosticsStatusUnavailable] = "Unavailable",
+                [UiTextKey.DiagnosticsCategoryFolders] =
+                    "Folders and storage",
+                [UiTextKey.DiagnosticsCategoryDatabase] = "Database",
+                [UiTextKey.DiagnosticsCategoryTools] =
+                    "Preprocessing tools",
+                [UiTextKey.DiagnosticsCategoryBackground] =
+                    "Background status",
+                [UiTextKey.DiagnosticsCategoryRuntime] =
+                    "Logs and runtime",
+                [UiTextKey.DiagnosticsAccessibleNameFormat] = "{0}, {1}",
+                ["DiagnosticsUnknownItemTitleFormat"] =
+                    "Diagnostic item: {0}",
+                ["DiagnosticsGenericHealthyConclusion"] =
+                    "Diagnostic check completed successfully.",
+                ["DiagnosticsGenericIssueConclusion"] =
+                    "The diagnostic check reported a problem.",
+                ["DiagnosticsGenericIssueImpact"] =
+                    "The related TraceFold feature may be unavailable.",
+                ["DiagnosticsGenericIssueGuidance"] =
+                    "Check the stable error code and local logs, then run diagnostics again.",
+                ["DiagnosticsUnknownFactLabelFormat"] =
+                    "Diagnostic detail ({0})",
+                ["DiagnosticsUnknownActionLabelFormat"] =
+                    "Diagnostic action ({0})",
+                ["DiagnosticsAction.NavigateToFolderSettings"] =
+                    "Open folder settings",
+                ["DiagnosticsAction.OpenRegisteredLogFolder"] =
+                    "Open log directory",
+                ["DiagnosticsAction.CopyErrorCode"] = "Copy error code"
+            });
 
     private static async Task<SystemDiagnosticsViewModel> CreateWithActionAsync(
         SystemDiagnosticActionKind kind,

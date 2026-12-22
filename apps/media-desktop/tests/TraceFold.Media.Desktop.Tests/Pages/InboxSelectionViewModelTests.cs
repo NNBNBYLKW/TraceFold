@@ -1,6 +1,7 @@
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Domain.Inbox;
 using TraceFold.Media.Desktop.Pages;
+using TraceFold.Media.Desktop.Tests.Support;
 using Xunit;
 
 namespace TraceFold.Media.Desktop.Tests.Pages;
@@ -122,14 +123,16 @@ public sealed class InboxSelectionViewModelTests
         Guid id,
         string filename,
         long version) =>
-        new(new InboxCardDto(
-            id,
-            filename,
-            filename,
-            MediaKind.Image,
-            InboxItemState.ReadyToTag,
-            "待入库",
-            true,
-            MetadataVersion: version,
-            AllowedActions: InboxAction.EditMetadata | InboxAction.Ingest));
+        new(
+            new InboxCardDto(
+                id,
+                filename,
+                filename,
+                MediaKind.Image,
+                InboxItemState.ReadyToTag,
+                "待入库",
+                true,
+                MetadataVersion: version,
+                AllowedActions: InboxAction.EditMetadata | InboxAction.Ingest),
+            UiStringTestData.Inbox());
 }

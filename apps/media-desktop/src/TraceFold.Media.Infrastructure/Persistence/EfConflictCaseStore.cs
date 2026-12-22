@@ -69,6 +69,10 @@ public sealed class EfConflictCaseStore(
                 await contextFactory.CreateDbContextAsync(cancellationToken);
             await using IDbContextTransaction transaction =
                 await context.Database.BeginTransactionAsync(cancellationToken);
+            await ValidateRegisteredMatchesAsync(
+                context,
+                matches,
+                cancellationToken);
             InboxItemRow item = await context.InboxItems.SingleAsync(
                 row => row.Id == inboxItemId,
                 cancellationToken);
@@ -121,6 +125,68 @@ public sealed class EfConflictCaseStore(
         finally
         {
             _mutationGate.Release();
+        }
+    }
+
+    private static async Task ValidateRegisteredMatchesAsync(
+        MediaDesktopDbContext context,
+        IReadOnlyList<ConflictMatchRecord> matches,
+        CancellationToken cancellationToken)
+    {
+        Guid[] registeredIds = matches
+            .Where(match => match.IsRegistered)
+            .Select(match => match.AssetId
+                ?? throw new ConflictCandidatesChangedException())
+            .ToArray();
+        if (registeredIds.Distinct().Count() != registeredIds.Length
+            || matches.Any(match =>
+                match.IsRegistered
+                    ? match.AssetMetadataVersion is null
+                        || match.AssetLifecycleVersion is null
+                        || match.AssetLifecycleVersion <= 0
+                        || string.IsNullOrWhiteSpace(match.RelativePath)
+                    : match.AssetId is not null
+                        || match.AssetMetadataVersion is not null
+                        || match.AssetLifecycleVersion is not null))
+        {
+            throw new ConflictCandidatesChangedException();
+        }
+
+        if (registeredIds.Length == 0)
+        {
+            return;
+        }
+
+        RegisteredAssetFact[] currentAssets = await context.MediaAssets
+            .AsNoTracking()
+            .Where(asset => registeredIds.Contains(asset.Id))
+            .Select(asset => new RegisteredAssetFact(
+                asset.Id,
+                asset.MetadataVersion,
+                asset.LifecycleVersion,
+                asset.RelativePath))
+            .ToArrayAsync(cancellationToken);
+        if (currentAssets.Length != registeredIds.Length)
+        {
+            throw new ConflictCandidatesChangedException();
+        }
+
+        Dictionary<Guid, RegisteredAssetFact> byId = currentAssets
+            .ToDictionary(asset => asset.AssetId);
+        foreach (ConflictMatchRecord match in matches.Where(
+                     match => match.IsRegistered))
+        {
+            Guid assetId = match.AssetId!.Value;
+            if (!byId.TryGetValue(assetId, out RegisteredAssetFact? current)
+                || current.MetadataVersion != match.AssetMetadataVersion
+                || current.LifecycleVersion
+                    != match.AssetLifecycleVersion
+                || !StringComparer.OrdinalIgnoreCase.Equals(
+                    current.RelativePath,
+                    match.RelativePath))
+            {
+                throw new ConflictCandidatesChangedException();
+            }
         }
     }
 
@@ -273,7 +339,8 @@ public sealed class EfConflictCaseStore(
                 asset.Tags
                     .OrderBy(link => link.Ordinal)
                     .Select(link => link.Tag.DisplayName)
-                    .ToArray()));
+                    .ToArray()),
+            asset.LifecycleVersion);
     }
 
     private static ConflictMatchRow ToRow(
@@ -288,6 +355,7 @@ public sealed class EfConflictCaseStore(
             IsRegistered = match.IsRegistered,
             AssetId = match.AssetId,
             AssetMetadataVersion = match.AssetMetadataVersion,
+            AssetLifecycleVersion = match.AssetLifecycleVersion,
             RelativePath = match.RelativePath,
             ActualFilename = match.ActualFilename,
             DisplayName = match.DisplayName,
@@ -391,5 +459,12 @@ public sealed class EfConflictCaseStore(
             JsonSerializer.Deserialize<ConflictTechnicalMetadata>(
                     row.TechnicalSnapshotJson)
                 ?? throw new InvalidOperationException(
-                    "The conflict technical snapshot is invalid."));
+                    "The conflict technical snapshot is invalid."),
+            row.AssetLifecycleVersion);
+
+    private sealed record RegisteredAssetFact(
+        Guid AssetId,
+        long MetadataVersion,
+        long LifecycleVersion,
+        string RelativePath);
 }

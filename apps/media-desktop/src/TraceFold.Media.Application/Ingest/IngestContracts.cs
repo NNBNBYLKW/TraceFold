@@ -1,4 +1,6 @@
 using TraceFold.Media.Application.Intake;
+using TraceFold.Media.Application.Comics;
+using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Application.Storage;
 using TraceFold.Media.Domain.Inbox;
@@ -59,6 +61,7 @@ public sealed record IngestExecutionPlan
         string requestedTargetFilename,
         Guid? replacementAssetId,
         long? replacementMetadataVersion,
+        long? replacementLifecycleVersion,
         LibraryFileSnapshot? target)
     {
         ConflictCaseId = conflictCaseId;
@@ -66,6 +69,7 @@ public sealed record IngestExecutionPlan
         RequestedTargetFilename = requestedTargetFilename;
         ReplacementAssetId = replacementAssetId;
         ReplacementMetadataVersion = replacementMetadataVersion;
+        ReplacementLifecycleVersion = replacementLifecycleVersion;
         Target = target;
     }
 
@@ -79,6 +83,8 @@ public sealed record IngestExecutionPlan
 
     public long? ReplacementMetadataVersion { get; }
 
+    public long? ReplacementLifecycleVersion { get; }
+
     public LibraryFileSnapshot? Target { get; }
 
     public static IngestExecutionPlan Create(string requestedTargetFilename) =>
@@ -86,6 +92,7 @@ public sealed record IngestExecutionPlan
             null,
             IngestDisposition.Create,
             RequireFilename(requestedTargetFilename),
+            null,
             null,
             null,
             null);
@@ -99,17 +106,24 @@ public sealed record IngestExecutionPlan
             RequireFilename(requestedTargetFilename),
             null,
             null,
+            null,
             null);
 
     public static IngestExecutionPlan ReplaceRegistered(
         Guid conflictCaseId,
         Guid replacementAssetId,
         long replacementMetadataVersion,
+        long replacementLifecycleVersion,
         LibraryFileSnapshot target)
     {
         if (replacementMetadataVersion < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(replacementMetadataVersion));
+        }
+        if (replacementLifecycleVersion <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(replacementLifecycleVersion));
         }
 
         LibraryFileSnapshot requiredTarget = RequireTarget(target);
@@ -119,6 +133,7 @@ public sealed record IngestExecutionPlan
             RequireFilename(requiredTarget.RelativePath),
             RequireId(replacementAssetId),
             replacementMetadataVersion,
+            replacementLifecycleVersion,
             requiredTarget);
     }
 
@@ -131,6 +146,7 @@ public sealed record IngestExecutionPlan
             RequireId(conflictCaseId),
             IngestDisposition.ReplaceUnregistered,
             RequireFilename(requiredTarget.RelativePath),
+            null,
             null,
             null,
             requiredTarget);
@@ -166,6 +182,32 @@ public interface IIngestExecutionService
         LibraryFolders folders,
         CancellationToken cancellationToken);
 
+    Task<IngestResult> ExecuteComicSourceAsync(
+        IngestPreparation preparation,
+        IngestExecutionPlan plan,
+        LibraryFolders folders,
+        IComicSourceStagingCapability staged,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException(
+            "This ingest executor does not support typed comic source payloads.");
+
+    /// <summary>
+    /// The factory runs after the IngestOperation is durably Created and before
+    /// its first payload copy. It must persist the returned live capability's
+    /// staging id/kind into that operation before creating payload children.
+    /// </summary>
+    Task<IngestResult> ExecuteComicSourceAsync(
+        IngestPreparation preparation,
+        IngestExecutionPlan plan,
+        LibraryFolders folders,
+        Func<
+            IngestOperationRecord,
+            CancellationToken,
+            Task<IComicSourceStagingCapability>> stageFactory,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException(
+            "This ingest executor does not support deferred typed comic staging.");
+
     Task<IngestResult> ResumeAsync(
         IngestOperationRecord operation,
         LibraryFolders folders,
@@ -174,7 +216,18 @@ public interface IIngestExecutionService
             "This ingest executor does not support persisted-operation recovery.");
 }
 
-public sealed record RecoveryResult(bool Succeeded, string Message);
+public enum RecoveryResultKind
+{
+    Unknown,
+    Completed,
+    StillPending,
+    NotRetryable
+}
+
+public sealed record RecoveryResult(
+    bool Succeeded,
+    string Message,
+    RecoveryResultKind Kind = RecoveryResultKind.Unknown);
 
 public sealed record IngestSourceRecord(
     string FullPath,
@@ -218,7 +271,8 @@ public sealed record IngestCleanupEntryRecord(
     Guid Id,
     Guid OperationId,
     IngestCleanupFile File,
-    bool Completed);
+    bool Completed,
+    Guid? RetainedForReconciliationId = null);
 
 public sealed record CleanupResult(bool Completed, string? ErrorCode);
 
@@ -241,7 +295,11 @@ public sealed record IngestPreparation(
     Guid? SeriesId,
     IReadOnlyList<Guid> TagIds,
     long MetadataVersion,
-    PreparedIngestInput Input)
+    PreparedIngestInput Input,
+    ComicSourceManifest? ExpectedComicSourceManifest = null,
+    Guid? ExpectedComicSourceStageOperationId = null,
+    ComicSourceStagingKind? ExpectedComicSourceStagingKind = null,
+    ExplicitComicFolderImportIntent? ExplicitImportIntent = null)
 {
     public IngestPreparation(
         Guid inboxItemId,
@@ -285,7 +343,9 @@ public sealed record IngestPreparation(
 
     public static IngestPreparation From(
         IngestCandidate candidate,
-        PreparedIngestInput input) =>
+        PreparedIngestInput input,
+        ComicSourceManifest? expectedComicSourceManifest = null,
+        Guid? expectedComicSourceStageOperationId = null) =>
         new(
             candidate.InboxItemId,
             candidate.MediaKind,
@@ -299,7 +359,9 @@ public sealed record IngestPreparation(
             candidate.Metadata.SeriesId,
             candidate.Metadata.TagIds,
             candidate.MetadataVersion,
-            input);
+            input,
+            expectedComicSourceManifest,
+            expectedComicSourceStageOperationId);
 }
 
 public sealed record IngestOperationRecord(
@@ -328,7 +390,13 @@ public sealed record IngestOperationRecord(
     IngestOperationStage? RecoveryBlockedFromStage,
     string? ErrorCode,
     int CleanupAttemptCount,
-    DateTimeOffset? NextCleanupAttemptAtUtc);
+    DateTimeOffset? NextCleanupAttemptAtUtc,
+    long? ReplacementAssetLifecycleVersion = null,
+    ComicSourceManifest? ExpectedComicSourceManifest = null,
+    Guid? ExpectedComicSourceStageOperationId = null,
+    ComicSourceStagingKind? ExpectedComicSourceStagingKind = null,
+    ExplicitComicFolderImportIntent? ExplicitImportIntent = null,
+    ComicSourcePreCopyRegistration? PreCopyRegistration = null);
 
 public interface IIngestStore
 {
@@ -350,6 +418,21 @@ public interface IIngestStore
         StagedFile staged,
         CancellationToken cancellationToken);
 
+    Task AssignComicSourceStagingAsync(
+        Guid operationId,
+        Guid stageOperationId,
+        ComicSourceStagingKind stagingKind,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException(
+            "This ingest store does not support typed comic staging assignment.");
+
+    Task AssignComicSourceStagingAsync(
+        Guid operationId,
+        ComicSourcePreCopyRegistration registration,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException(
+            "This ingest store does not support pre-copy comic staging registration.");
+
     Task MarkBackupCreatedAsync(
         Guid operationId,
         ReplacementBackup backup,
@@ -369,6 +452,11 @@ public interface IIngestStore
         CancellationToken cancellationToken) =>
         throw new NotSupportedException(
             "This ingest store does not support blocked recovery.");
+
+    Task<bool> ReplacementAssetStillMatchesApprovalAsync(
+        Guid operationId,
+        IngestExecutionPlan plan,
+        CancellationToken cancellationToken) => Task.FromResult(false);
 
     Task<bool> ReplacementDatabaseMatchesExpectedAsync(
         Guid operationId,
@@ -398,6 +486,20 @@ public interface IIngestStore
         Guid operationId,
         CommittedFile committed,
         CancellationToken cancellationToken);
+
+    Task<Guid> CommitAssetWithAudioMetadataAsync(
+        Guid operationId,
+        CommittedFile committed,
+        AudioTechnicalMetadata? audioMetadata,
+        CancellationToken cancellationToken) =>
+        CommitAssetAsync(operationId, committed, cancellationToken);
+
+    Task<Guid> CommitComicSourceAsync(
+        Guid operationId,
+        CommittedComicSource committed,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException(
+            "This ingest store does not support typed comic source commits.");
 
     Task MarkCleanupPendingAsync(
         Guid operationId,
@@ -514,4 +616,53 @@ public interface IMediaOperationCoordinator
     IMediaOperationLease Begin(CancellationToken cancellationToken);
 
     Task StopAcceptingAndDrainAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Observable drain barrier for maintenance and shutdown callers. A normal
+/// completion is the only proof that accepting stopped AND every registered
+/// lease was released; cancellation/timeouts never substitute for that fact.
+/// </summary>
+public interface IMediaOperationDrainObserver
+{
+    MediaOperationDrainObservation StopAccepting();
+
+    Task<MediaOperationDrainObservation> DrainObservedAsync(
+        CancellationToken cancellationToken);
+
+    MediaOperationDrainObservation Observe();
+}
+
+public sealed record MediaOperationDrainObservation(
+    long Revision,
+    bool Accepting,
+    int ActiveLeaseCount,
+    bool CancelRequested,
+    bool Drained,
+    Exception? CancellationCallbackFailure,
+    Exception? WaitCancellationFailure)
+{
+    /// <summary>
+    /// The only observation suitable for declaring source quiescence.
+    /// </summary>
+    public bool CleanlyDrained =>
+        Drained
+        && CancellationCallbackFailure is null
+        && WaitCancellationFailure is null;
+}
+
+public sealed class MediaOperationDrainException : InvalidOperationException
+{
+    public MediaOperationDrainException(
+        MediaOperationDrainObservation observation)
+        : base(
+            "media_operation_drain.incomplete",
+            observation?.CancellationCallbackFailure
+                ?? observation?.WaitCancellationFailure)
+    {
+        Observation = observation
+            ?? throw new ArgumentNullException(nameof(observation));
+    }
+
+    public MediaOperationDrainObservation Observation { get; }
 }

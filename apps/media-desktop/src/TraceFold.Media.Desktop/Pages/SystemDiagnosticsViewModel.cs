@@ -1,7 +1,9 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
 using TraceFold.Media.Application.Diagnostics;
+using TraceFold.Media.Desktop.Localization;
 using TraceFold.Media.Desktop.Services;
 
 namespace TraceFold.Media.Desktop.Pages;
@@ -12,6 +14,8 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
     private readonly IDiagnosticSummaryFormatter _formatter;
     private readonly IDiagnosticClipboardService _clipboard;
     private readonly IRegisteredLogFolderService _logs;
+    private readonly IUiStringProvider _strings;
+    private readonly SystemDiagnosticsTextPresenter _text;
     private readonly object _runGate = new();
     private Task _activeRun = Task.CompletedTask;
     private CancellationTokenSource? _currentRun;
@@ -19,9 +23,9 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
     private bool _activationAttempted;
     private bool _isRunning;
     private IReadOnlyList<SystemDiagnosticGroupViewModel> _groups = [];
-    private string _overallStatusText = "尚未检查";
+    private string _overallStatusText;
     private string _overallIconGlyph = "\uE946";
-    private string _lastCheckedText = "尚未检查";
+    private string _lastCheckedText;
     private string _runStatusText = string.Empty;
     private string _pageMessage = string.Empty;
 
@@ -29,12 +33,18 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
         ISystemDiagnosticsService diagnostics,
         IDiagnosticSummaryFormatter formatter,
         IDiagnosticClipboardService clipboard,
-        IRegisteredLogFolderService logs)
+        IRegisteredLogFolderService logs,
+        IUiStringProvider strings)
     {
+        ArgumentNullException.ThrowIfNull(strings);
         _diagnostics = diagnostics;
         _formatter = formatter;
         _clipboard = clipboard;
         _logs = logs;
+        _strings = strings;
+        _text = new SystemDiagnosticsTextPresenter(strings);
+        _overallStatusText = strings.Get(UiTextKey.DiagnosticsNotChecked);
+        _lastCheckedText = strings.Get(UiTextKey.DiagnosticsNotChecked);
         RefreshCommand = new AsyncRelayCommand(
             RefreshAsync,
             CanRefresh);
@@ -159,7 +169,10 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
         _currentRun = run;
         bool refreshing = _snapshot is not null;
         PageMessage = string.Empty;
-        RunStatusText = refreshing ? "正在重新检查" : "正在检查";
+        RunStatusText = _strings.Get(
+            refreshing
+                ? UiTextKey.DiagnosticsRechecking
+                : UiTextKey.DiagnosticsChecking);
         IsRunning = true;
         Task task = CompleteRunAsync(run);
         _activeRun = task;
@@ -184,7 +197,12 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
             (OverallStatusText, OverallIconGlyph) =
                 Presentation(snapshot.OverallSeverity);
             LastCheckedText =
-                $"最近检查：{snapshot.CompletedAtUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
+                string.Format(
+                    CultureInfo.CurrentCulture,
+                    _strings.Get(UiTextKey.DiagnosticsLastCheckedFormat),
+                    snapshot.CompletedAtUtc.ToLocalTime().ToString(
+                        "yyyy-MM-dd HH:mm:ss",
+                        CultureInfo.CurrentCulture));
             PageMessage = string.Empty;
         }
         catch (OperationCanceledException)
@@ -193,7 +211,7 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
         }
         catch (Exception)
         {
-            PageMessage = "诊断检查失败：diagnostics.run_failed";
+            PageMessage = RunFailedText("diagnostics.run_failed");
         }
         finally
         {
@@ -226,7 +244,7 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
                 summary,
                 cancellationToken);
             PageMessage = result.Succeeded
-                ? "已复制诊断摘要。"
+                ? _strings.Get(UiTextKey.DiagnosticsCopySucceeded)
                 : result.ErrorCode ?? "diagnostics.clipboard.copy_failed";
         }
         catch (OperationCanceledException)
@@ -300,6 +318,7 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
                     severity,
                     status,
                     icon,
+                    FormatAccessibleName(CategoryTitle(group.Key), status),
                     items);
             })
             .ToArray();
@@ -313,7 +332,7 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
             .ThenBy(fact => fact.Key, StringComparer.Ordinal)
             .Select(fact => new SystemDiagnosticFactViewModel(
                 fact.Key,
-                fact.Label,
+                _text.FactLabel(item, fact),
                 fact.Value,
                 fact.Sensitivity))];
         SystemDiagnosticActionViewModel[] actions =
@@ -323,7 +342,7 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
                 item.Id,
                 action.Kind,
                 action.Target,
-                action.Label,
+                _text.ActionLabel(item, action),
                 item.ErrorCode,
                 ExecuteProjectedActionAsync,
                 () => !IsRunning);
@@ -334,10 +353,11 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
             item.Severity,
             status,
             icon,
-            item.Title,
-            item.Conclusion,
-            item.Impact,
-            item.Guidance,
+            FormatAccessibleName(_text.Title(item), status),
+            _text.Title(item),
+            _text.Conclusion(item),
+            _text.Impact(item),
+            _text.Guidance(item),
             item.ErrorCode,
             item.Severity != SystemDiagnosticSeverity.Healthy,
             facts,
@@ -362,7 +382,7 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
     }
 
     public void ReportUiBoundaryFailure() =>
-        PageMessage = "诊断检查失败：diagnostics.run_failed";
+        PageMessage = RunFailedText("diagnostics.run_failed");
 
     private static int SeverityOrder(SystemDiagnosticSeverity severity) =>
         severity switch
@@ -373,26 +393,50 @@ public sealed class SystemDiagnosticsViewModel : ObservableObject
             _ => throw new ArgumentOutOfRangeException(nameof(severity))
         };
 
-    private static (string Status, string Icon) Presentation(
+    private (string Status, string Icon) Presentation(
         SystemDiagnosticSeverity severity) =>
         severity switch
         {
-            SystemDiagnosticSeverity.Healthy => ("正常", "\uE73E"),
-            SystemDiagnosticSeverity.Attention => ("需要留意", "\uE7BA"),
-            SystemDiagnosticSeverity.Unavailable => ("不可用", "\uEA39"),
+            SystemDiagnosticSeverity.Healthy => (
+                _strings.Get(UiTextKey.DiagnosticsStatusHealthy),
+                "\uE73E"),
+            SystemDiagnosticSeverity.Attention => (
+                _strings.Get(UiTextKey.DiagnosticsStatusAttention),
+                "\uE7BA"),
+            SystemDiagnosticSeverity.Unavailable => (
+                _strings.Get(UiTextKey.DiagnosticsStatusUnavailable),
+                "\uEA39"),
             _ => throw new ArgumentOutOfRangeException(nameof(severity))
         };
 
-    private static string CategoryTitle(SystemDiagnosticCategory category) =>
+    private string CategoryTitle(SystemDiagnosticCategory category) =>
         category switch
         {
-            SystemDiagnosticCategory.FoldersAndStorage => "目录与磁盘",
-            SystemDiagnosticCategory.Database => "数据库",
-            SystemDiagnosticCategory.ProcessingTools => "前置处理工具",
-            SystemDiagnosticCategory.BackgroundWork => "后台状态",
-            SystemDiagnosticCategory.RuntimeAndLogs => "日志与运行环境",
+            SystemDiagnosticCategory.FoldersAndStorage =>
+                _strings.Get(UiTextKey.DiagnosticsCategoryFolders),
+            SystemDiagnosticCategory.Database =>
+                _strings.Get(UiTextKey.DiagnosticsCategoryDatabase),
+            SystemDiagnosticCategory.ProcessingTools =>
+                _strings.Get(UiTextKey.DiagnosticsCategoryTools),
+            SystemDiagnosticCategory.BackgroundWork =>
+                _strings.Get(UiTextKey.DiagnosticsCategoryBackground),
+            SystemDiagnosticCategory.RuntimeAndLogs =>
+                _strings.Get(UiTextKey.DiagnosticsCategoryRuntime),
             _ => throw new ArgumentOutOfRangeException(nameof(category))
         };
+
+    private string RunFailedText(string errorCode) =>
+        string.Format(
+            CultureInfo.CurrentCulture,
+            _strings.Get(UiTextKey.DiagnosticsRunFailedFormat),
+            errorCode);
+
+    private string FormatAccessibleName(string title, string status) =>
+        string.Format(
+            CultureInfo.CurrentCulture,
+            _strings.Get(UiTextKey.DiagnosticsAccessibleNameFormat),
+            title,
+            status);
 }
 
 public sealed record SystemDiagnosticGroupViewModel(
@@ -401,10 +445,9 @@ public sealed record SystemDiagnosticGroupViewModel(
     SystemDiagnosticSeverity Severity,
     string StatusText,
     string IconGlyph,
+    string AccessibleName,
     IReadOnlyList<SystemDiagnosticItemViewModel> Items)
 {
-    public string AccessibleName => $"{Title}，{StatusText}";
-
     public string AutomationId => Category switch
     {
         SystemDiagnosticCategory.FoldersAndStorage => "DiagnosticsFoldersGroup",
@@ -421,6 +464,7 @@ public sealed record SystemDiagnosticItemViewModel(
     SystemDiagnosticSeverity Severity,
     string StatusText,
     string IconGlyph,
+    string AccessibleName,
     string Title,
     string Conclusion,
     string? Impact,
@@ -430,8 +474,6 @@ public sealed record SystemDiagnosticItemViewModel(
     IReadOnlyList<SystemDiagnosticFactViewModel> Facts,
     IReadOnlyList<SystemDiagnosticActionViewModel> Actions)
 {
-    public string AccessibleName => $"{Title}，{StatusText}";
-
     public string AutomationId => $"DiagnosticItem-{Id}";
 
     public string ErrorCodeAutomationId => $"DiagnosticErrorCode-{Id}";

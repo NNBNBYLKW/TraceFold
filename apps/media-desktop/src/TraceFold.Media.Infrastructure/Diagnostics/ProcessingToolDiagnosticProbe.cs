@@ -1,10 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Text;
-using Microsoft.Win32.SafeHandles;
 using TraceFold.Media.Application.Diagnostics;
 using TraceFold.Media.Infrastructure.MediaTools;
+using TraceFold.Media.Infrastructure.Processes;
 
 namespace TraceFold.Media.Infrastructure.Diagnostics;
 
@@ -64,7 +63,7 @@ public sealed class ControlledProcessRunner(Action<int>? processStarted = null)
         }
 
         using var process = new Process { StartInfo = startInfo };
-        using ProcessJob? job = ProcessJob.CreateForCurrentPlatform();
+        using OwnedProcessJob? job = OwnedProcessJob.CreateForCurrentPlatform();
         if (!process.Start())
         {
             throw new InvalidOperationException("The controlled process did not start.");
@@ -244,111 +243,7 @@ public sealed class ControlledProcessRunner(Action<int>? processStarted = null)
         }
     }
 
-    private sealed class ProcessJob : IDisposable
-    {
-        private const uint KillOnJobClose = 0x00002000;
-        private const int ExtendedLimitInformation = 9;
-        private readonly SafeFileHandle _handle;
 
-        private ProcessJob(SafeFileHandle handle)
-        {
-            _handle = handle;
-        }
-
-        public static ProcessJob? CreateForCurrentPlatform()
-        {
-            if (!OperatingSystem.IsWindows())
-            {
-                return null;
-            }
-
-            SafeFileHandle handle = CreateJobObject(IntPtr.Zero, null);
-            if (handle.IsInvalid)
-            {
-                throw new Win32Exception(Marshal.GetLastWin32Error());
-            }
-
-            var information = new JobObjectExtendedLimitInformation();
-            information.BasicLimitInformation.LimitFlags = KillOnJobClose;
-            if (!SetInformationJobObject(
-                    handle,
-                    ExtendedLimitInformation,
-                    ref information,
-                    (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>()))
-            {
-                int error = Marshal.GetLastWin32Error();
-                handle.Dispose();
-                throw new Win32Exception(error);
-            }
-
-            return new ProcessJob(handle);
-        }
-
-        public void Assign(Process process)
-        {
-            if (!AssignProcessToJobObject(_handle, process.Handle))
-            {
-                throw new Win32Exception(Marshal.GetLastWin32Error());
-            }
-        }
-
-        public void Dispose() => _handle.Dispose();
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern SafeFileHandle CreateJobObject(
-            IntPtr jobAttributes,
-            string? name);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool SetInformationJobObject(
-            SafeFileHandle job,
-            int informationClass,
-            ref JobObjectExtendedLimitInformation information,
-            uint informationLength);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool AssignProcessToJobObject(
-            SafeFileHandle job,
-            IntPtr process);
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct JobObjectBasicLimitInformation
-        {
-            public long PerProcessUserTimeLimit;
-            public long PerJobUserTimeLimit;
-            public uint LimitFlags;
-            public nuint MinimumWorkingSetSize;
-            public nuint MaximumWorkingSetSize;
-            public uint ActiveProcessLimit;
-            public nuint Affinity;
-            public uint PriorityClass;
-            public uint SchedulingClass;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct IoCounters
-        {
-            public ulong ReadOperationCount;
-            public ulong WriteOperationCount;
-            public ulong OtherOperationCount;
-            public ulong ReadTransferCount;
-            public ulong WriteTransferCount;
-            public ulong OtherTransferCount;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct JobObjectExtendedLimitInformation
-        {
-            public JobObjectBasicLimitInformation BasicLimitInformation;
-            public IoCounters IoInfo;
-            public nuint ProcessMemoryLimit;
-            public nuint JobMemoryLimit;
-            public nuint PeakProcessMemoryUsed;
-            public nuint PeakJobMemoryUsed;
-        }
-    }
 }
 
 public sealed record ExecutableVersionRead(

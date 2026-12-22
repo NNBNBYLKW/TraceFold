@@ -1,6 +1,7 @@
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Desktop.Dialogs;
+using TraceFold.Media.Desktop.Tests.Support;
 using TraceFold.Media.Domain.Metadata;
 using Xunit;
 
@@ -207,7 +208,8 @@ public sealed class LibraryNamingDraftViewModelTests
             TaxonomyName.Create("Alice").Normalized,
             0);
         var metadata = new LibraryMetadataDraftViewModel(
-            new FixedTaxonomySearchService(term));
+            new FixedTaxonomySearchService(term),
+            UiStringTestData.BatchMetadata());
         metadata.Load(editor);
         LibraryNamingDraftViewModel naming = CreateNamingDraft(
             editor,
@@ -243,6 +245,7 @@ public sealed class LibraryNamingDraftViewModelTests
         new(
             presets ?? new LibraryDialogTestData.FakeNamingPresetService(),
             LibraryDialogTestData.PreviewService(),
+            UiStringTestData.LibraryBatch(),
             editor ?? LibraryDialogTestData.Editor(),
             metadataProvider,
             dialogId,

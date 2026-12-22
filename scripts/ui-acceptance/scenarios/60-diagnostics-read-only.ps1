@@ -42,7 +42,9 @@ param(
     [int] $MutationTimeoutMs = 60000,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -251,13 +253,16 @@ try {
     if (-not [IO.File]::Exists($SupportPath) -or -not [IO.File]::Exists($WinAppPath)) { throw 'diagnostics.tooling_missing' }
 
     $contract = ConvertFrom-UiAcceptanceJson -Text ([IO.File]::ReadAllText($ContractPath)) -Source 'uia contract'
+    # Product labels follow the selected language; fixture data keeps its original values.
+    $notCheckedText = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'diagnostics.notChecked' -Language $UiLanguage -LegacyText $notCheckedText -FailureCode 'diagnostics.localization_missing'
+    $recentCheckPrefix = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'diagnostics.lastCheckedPrefix' -Language $UiLanguage -LegacyText $recentCheckPrefix -FailureCode 'diagnostics.localization_missing'
     Assert-UiAcceptanceFields -InputObject $contract -Required @('entries','dynamicRows','fixtureAssets','sessionPreparation')
 
     $preparation = $contract.sessionPreparation
     Assert-UiAcceptanceFields -InputObject $preparation -Required @(
         'seedFilenames','savedStatusText','savedStatusAutomationId','settingsNavigationAutomationId',
         'inboxNavigationAutomationId','saveFolderSettingsAutomationId','scanTriggerAutomationId','folderInputs')
-    $savedStatusText = [string] $preparation.savedStatusText
+    $savedStatusText = (Resolve-UiAcceptanceLocalizedText -InputObject $preparation -Property 'savedStatusText' -Language $UiLanguage -FailureCode 'diagnostics.localization_missing')
     if ([string]::IsNullOrWhiteSpace($savedStatusText)) { throw 'diagnostics.contract_empty' }
 
     # The inbox row for the image is derived from the declared video row, so no localized literal
@@ -269,7 +274,7 @@ try {
     $photoFilename = 'photo.jpg'
     # Ordinal, literal substitution: a regex replacement would keep the escape characters and the
     # derived prefix would never match the live accessible name.
-    $photoRowPrefix = ([string] $inboxRow.fixedAccessibleName).Replace(
+    $photoRowPrefix = (Resolve-UiAcceptanceLocalizedText -InputObject $inboxRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'diagnostics.localization_missing').Replace(
         [string] $inboxRow.fixedFilename, $photoFilename)
 
     $photoAsset = @($contract.fixtureAssets | Where-Object { [string] $_.fixedFilename -ceq $photoFilename })

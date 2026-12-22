@@ -22,6 +22,9 @@ public sealed class LibrarySelectionViewModel : ObservableObject
     public LibraryCardViewModel? SingleSelectedItem =>
         _selected.Count == 1 ? _selected[0] : null;
 
+    public IReadOnlyList<LibraryCardViewModel> SnapshotSelectedItems() =>
+        _selected.ToArray();
+
     public void ReplaceFromGrid(
         IEnumerable<LibraryCardViewModel> selected,
         IReadOnlyList<LibraryCardViewModel> queryOrder)

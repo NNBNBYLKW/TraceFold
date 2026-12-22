@@ -1,0 +1,662 @@
+<Page
+    x:Class="TraceFold.Media.Desktop.Pages.ActivityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="using:TraceFold.Media.Desktop.Pages"
+    Unloaded="OnUnloaded">
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+    <StackPanel
+        x:Uid="ActivityPageRoot"
+        AutomationProperties.AutomationId="ActivityPageRoot"
+        AutomationProperties.Name="当前活动"
+        Padding="24"
+        Spacing="12">
+        <StackPanel Spacing="8">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    x:Uid="ActivityPageHeading"
+                    AutomationProperties.AutomationId="ActivityPageHeading"
+                    AutomationProperties.Name="当前活动标题"
+                    Style="{ThemeResource TitleTextBlockStyle}"
+                    Text="当前活动" />
+                <TextBlock
+                    x:Uid="ActivityPageDescription"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="查看当前空间待入库项目的最近活动，并按需显式加载当前 Host 的持久处理历史。"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Orientation="Vertical" Spacing="8">
+                <ProgressRing
+                    Width="18"
+                    Height="18"
+                    IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                <Button
+                    x:Uid="ActivityRefreshButton"
+                    AutomationProperties.AutomationId="ActivityRefreshButton"
+                    AutomationProperties.Name="刷新当前活动"
+                    Command="{x:Bind ViewModel.RefreshCommand}"
+                    Content="刷新" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock
+            x:Uid="ActivityStatus"
+            Grid.Row="1"
+            AutomationProperties.AutomationId="ActivityStatus"
+            AutomationProperties.Name="当前活动状态"
+            Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.StatusVisibility, Mode=OneWay}" />
+
+        <StackPanel
+            Grid.Row="2"
+            Spacing="4"
+            Visibility="{x:Bind ViewModel.SummaryVisibility, Mode=OneWay}">
+            <TextBlock
+                x:Uid="ActivitySummary"
+                AutomationProperties.AutomationId="ActivitySummary"
+                AutomationProperties.Name="后台工作摘要"
+                FontWeight="SemiBold"
+                Text="{x:Bind ViewModel.SummaryText, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <TextBlock
+                x:Uid="ActivityCoverage"
+                AutomationProperties.AutomationId="ActivityCoverage"
+                AutomationProperties.Name="当前活动覆盖范围"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind ViewModel.CoverageText, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <TextBlock
+                x:Uid="ActivityIssues"
+                AutomationProperties.AutomationId="ActivityIssues"
+                AutomationProperties.Name="当前活动读取问题"
+                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                Text="{x:Bind ViewModel.IssuesText, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.IssuesVisibility, Mode=OneWay}" />
+        </StackPanel>
+
+        <TextBlock
+            Grid.Row="3"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind ViewModel.EmptyRowsText, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.EmptyRowsVisibility, Mode=OneWay}" />
+
+        <ItemsControl
+                x:Uid="ActivityRows"
+                AutomationProperties.AutomationId="ActivityRows"
+                AutomationProperties.Name="当前活动结果"
+                ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.ResultsVisibility, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pages:ActivityRowViewModel">
+                        <Border
+                            Margin="0,0,0,10"
+                            Padding="12"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    FontSize="17"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind Title}" />
+                                <TextBlock Text="{x:Bind TaskText}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind InboxText}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind ActivityStateText}" />
+                                <TextBlock Text="{x:Bind ProgressText}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Text="{x:Bind ErrorCode}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ErrorVisibility}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                    Text="{x:Bind ObservationText}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ObservationVisibility}" />
+                                <Button
+                                    Margin="0,4,0,0"
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.Name="{x:Bind AccessibleName}"
+                                    Click="OnOpenInboxClick"
+                                    Content="{x:Bind OpenLabel}"
+                                    IsEnabled="{x:Bind CanOpen}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel
+            x:Uid="ActivitySoftwareImportsSection"
+            AutomationProperties.AutomationId="ActivitySoftwareImportsSection"
+            AutomationProperties.Name="Recent software package import results"
+            Spacing="8"
+            Margin="0,8,0,0">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    x:Uid="ActivitySoftwareImportsHeadingText"
+                    AutomationProperties.AutomationId="ActivitySoftwareImportsHeading"
+                    AutomationProperties.Name="Recent software package imports heading"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    Text="{x:Bind ViewModel.SoftwareImportsHeading, Mode=OneWay}" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.SoftwareImportsDescription, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <ProgressRing
+                Width="18"
+                Height="18"
+                IsActive="{x:Bind ViewModel.IsSoftwareImportsBusy, Mode=OneWay}" />
+            <Button
+                x:Uid="ActivitySoftwareImportsRefreshButton"
+                AutomationProperties.AutomationId="ActivitySoftwareImportsRefreshButton"
+                AutomationProperties.Name="View or refresh recent software package imports"
+                Command="{x:Bind ViewModel.RefreshSoftwareImportsCommand}"
+                Content="{x:Bind ViewModel.SoftwareImportsRefreshLabel, Mode=OneWay}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox
+                    x:Uid="ActivitySoftwareImportLookupInput"
+                    AutomationProperties.AutomationId="ActivitySoftwareImportLookupInput"
+                    AutomationProperties.Name="Software import operation ID"
+                    Header="{x:Bind ViewModel.SoftwareImportLookupLabel, Mode=OneWay}"
+                    PlaceholderText="{x:Bind ViewModel.SoftwareImportLookupPlaceholder, Mode=OneWay}"
+                    Text="{x:Bind ViewModel.SoftwareImportLookupIdText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button
+                    x:Uid="ActivitySoftwareImportLookupButton"
+                    Grid.Column="1"
+                    VerticalAlignment="Bottom"
+                    AutomationProperties.AutomationId="ActivitySoftwareImportLookupButton"
+                    AutomationProperties.Name="Look up software import operation"
+                    Command="{x:Bind ViewModel.LookupSoftwareImportCommand}"
+                    Content="{x:Bind ViewModel.SoftwareImportLookupActionLabel, Mode=OneWay}" />
+            </Grid>
+            <TextBlock
+                x:Uid="ActivitySoftwareImportLookupStatus"
+                AutomationProperties.AutomationId="ActivitySoftwareImportLookupStatus"
+                AutomationProperties.Name="Software import operation lookup status"
+                Text="{x:Bind ViewModel.SoftwareImportLookupStatusMessage, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.SoftwareImportLookupStatusVisibility, Mode=OneWay}" />
+            <ItemsControl
+                x:Uid="ActivitySoftwareImportLookupResult"
+                AutomationProperties.AutomationId="ActivitySoftwareImportLookupResult"
+                AutomationProperties.Name="Software import operation lookup result"
+                ItemsSource="{x:Bind ViewModel.SoftwareImportLookupRows, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.SoftwareImportLookupResultsVisibility, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pages:RecentSoftwareImportRowViewModel">
+                        <Border
+                            Padding="12"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    AutomationProperties.Name="{x:Bind AccessibleName}"
+                                    FontSize="17"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind OperationText}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind CreatedText}" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind NameText}" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind StatusText}" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind SourceCleanupText}" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Text="{x:Bind ErrorCode}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ErrorVisibility}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                    Text="{x:Bind ObservationText}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ObservationVisibility}" />
+                                <Button
+                                    AutomationProperties.AutomationId="ActivitySoftwareImportLookupOpenLibraryButton"
+                                    AutomationProperties.Name="{x:Bind OpenLibraryAccessibleName}"
+                                    Click="OnOpenSoftwareImportLibraryClick"
+                                    Content="{x:Bind OpenLibraryLabel}"
+                                    HorizontalAlignment="Left"
+                                    Visibility="{x:Bind OpenLibraryVisibility}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <TextBlock
+            x:Uid="ActivitySoftwareImportsStatus"
+            AutomationProperties.AutomationId="ActivitySoftwareImportsStatus"
+            AutomationProperties.Name="Software package import results status"
+            Text="{x:Bind ViewModel.SoftwareImportsStatusMessage, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.SoftwareImportsStatusVisibility, Mode=OneWay}" />
+
+        <TextBlock
+            x:Uid="ActivitySoftwareImportsCoverage"
+            AutomationProperties.AutomationId="ActivitySoftwareImportsCoverage"
+            AutomationProperties.Name="Software package import result coverage"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind ViewModel.SoftwareImportsCoverageText, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.SoftwareImportsCoverageVisibility, Mode=OneWay}" />
+
+        <TextBlock
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind ViewModel.SoftwareImportsEmptyText, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.SoftwareImportsEmptyVisibility, Mode=OneWay}" />
+
+        <ItemsControl
+            x:Uid="ActivitySoftwareImportsRows"
+            AutomationProperties.AutomationId="ActivitySoftwareImportsRows"
+            AutomationProperties.Name="Recent software package import results"
+            ItemsSource="{x:Bind ViewModel.SoftwareImportRows, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.SoftwareImportsResultsVisibility, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="pages:RecentSoftwareImportRowViewModel">
+                    <Border
+                        Margin="0,0,0,10"
+                        Padding="12"
+                        Background="{ThemeResource LayerFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                AutomationProperties.Name="{x:Bind AccessibleName}"
+                                FontSize="17"
+                                FontWeight="SemiBold"
+                                Text="{x:Bind OperationText}"
+                                TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind CreatedText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind NameText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind StatusText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind SourceCleanupText}" TextWrapping="Wrap" />
+                            <TextBlock
+                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                Text="{x:Bind ErrorCode}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ErrorVisibility}" />
+                            <TextBlock
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Text="{x:Bind ObservationText}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ObservationVisibility}" />
+                            <Button
+                                AutomationProperties.AutomationId="ActivitySoftwareImportOpenLibraryButton"
+                                AutomationProperties.Name="{x:Bind OpenLibraryAccessibleName}"
+                                Click="OnOpenSoftwareImportLibraryClick"
+                                Content="{x:Bind OpenLibraryLabel}"
+                                HorizontalAlignment="Left"
+                                Visibility="{x:Bind OpenLibraryVisibility}" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Button
+            x:Uid="ActivitySoftwareImportsLoadMoreButton"
+            HorizontalAlignment="Left"
+            AutomationProperties.AutomationId="ActivitySoftwareImportsLoadMoreButton"
+            AutomationProperties.Name="Load older software package import records"
+            Command="{x:Bind ViewModel.LoadOlderSoftwareImportsCommand}"
+            Content="{x:Bind ViewModel.SoftwareImportsLoadMoreLabel, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.SoftwareImportsLoadMoreVisibility, Mode=OneWay}" />
+
+        <StackPanel
+            x:Uid="ActivityHistorySection"
+            Grid.Row="5"
+            AutomationProperties.AutomationId="ActivityHistorySection"
+            AutomationProperties.Name="Processing history"
+            Spacing="8"
+            Margin="0,8,0,0">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    x:Uid="ActivityHistoryHeading"
+                    AutomationProperties.AutomationId="ActivityHistoryHeading"
+                    AutomationProperties.Name="Processing history heading"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    Text="{x:Bind ViewModel.HistoryHeading, Mode=OneWay}" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind ViewModel.HistoryDescription, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <ComboBox
+                    x:Uid="ActivityHistoryStateFilter"
+                    x:Name="ActivityHistoryStateFilter"
+                    AutomationProperties.AutomationId="ActivityHistoryStateFilter"
+                    SelectedIndex="0"
+                    SelectionChanged="OnHistoryStateFilterSelectionChanged">
+                    <ComboBoxItem x:Uid="ActivityHistoryStateAll" Content="All" Tag="All" />
+                    <ComboBoxItem x:Uid="ActivityHistoryStateQueued" Content="Queued" Tag="Queued" />
+                    <ComboBoxItem x:Uid="ActivityHistoryStateRunning" Content="Running" Tag="Running" />
+                    <ComboBoxItem x:Uid="ActivityHistoryStateSucceeded" Content="Succeeded" Tag="Succeeded" />
+                    <ComboBoxItem x:Uid="ActivityHistoryStateFailed" Content="Failed" Tag="Failed" />
+                    <ComboBoxItem x:Uid="ActivityHistoryStateCancelled" Content="Cancelled" Tag="Cancelled" />
+                    <ComboBoxItem x:Uid="ActivityHistoryStateInterrupted" Content="Interrupted" Tag="Interrupted" />
+                    <ComboBoxItem x:Uid="ActivityHistoryStateUnknown" Content="Unknown" Tag="Unknown" />
+                </ComboBox>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox
+                        x:Uid="ActivityHistoryJobLookupInput"
+                        AutomationProperties.AutomationId="ActivityHistoryJobLookupInput"
+                        AutomationProperties.Name="Processing job ID"
+                        Header="{x:Bind ViewModel.HistoryJobLookupLabel, Mode=OneWay}"
+                        PlaceholderText="{x:Bind ViewModel.HistoryJobLookupPlaceholder, Mode=OneWay}"
+                        Text="{x:Bind ViewModel.HistoryJobLookupIdText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button
+                        x:Uid="ActivityHistoryJobLookupButton"
+                        Grid.Column="1"
+                        VerticalAlignment="Bottom"
+                        AutomationProperties.AutomationId="ActivityHistoryJobLookupButton"
+                        AutomationProperties.Name="Look up processing job"
+                        Command="{x:Bind ViewModel.LookupProcessingHistoryJobCommand}"
+                        Content="{x:Bind ViewModel.HistoryJobLookupActionLabel, Mode=OneWay}" />
+                </Grid>
+                <TextBlock
+                    x:Uid="ActivityHistoryJobLookupStatus"
+                    AutomationProperties.AutomationId="ActivityHistoryJobLookupStatus"
+                    AutomationProperties.Name="Processing job lookup status"
+                    Text="{x:Bind ViewModel.HistoryJobLookupStatusMessage, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind ViewModel.HistoryJobLookupStatusVisibility, Mode=OneWay}" />
+                <ItemsControl
+                    x:Uid="ActivityHistoryJobLookupResult"
+                    AutomationProperties.AutomationId="ActivityHistoryJobLookupResult"
+                    AutomationProperties.Name="Processing job lookup result"
+                    ItemsSource="{x:Bind ViewModel.HistoryJobLookupRows, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.HistoryJobLookupResultsVisibility, Mode=OneWay}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pages:PreprocessingHistoryRowViewModel">
+                            <Border
+                                Margin="0,0,0,10"
+                                Padding="12"
+                                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8">
+                                <StackPanel Spacing="4">
+                                    <TextBlock
+                                        AutomationProperties.Name="{x:Bind AccessibleName}"
+                                        FontSize="17"
+                                        FontWeight="SemiBold"
+                                        Text="{x:Bind JobText}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind InboxText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind ActivityStateText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind AttemptText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind StepText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind ProgressText}" TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                        Text="{x:Bind ErrorCode}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind ErrorVisibility}" />
+                                    <Button
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.Name="{x:Bind OpenInboxAccessibleName}"
+                                        Click="OnOpenHistoryLookupInboxClick"
+                                        Content="{x:Bind OpenInboxLabel}"
+                                        Visibility="{x:Bind OpenInboxVisibility}" />
+                                    <Button
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.AutomationId="ActivityHistoryJobLookupOpenOutputButton"
+                                        AutomationProperties.Name="{x:Bind OpenOutputAccessibleName}"
+                                        Click="OnOpenHistoryLookupOutputClick"
+                                        Content="{x:Bind OpenOutputLabel}"
+                                        Visibility="{x:Bind OpenOutputVisibility}" />
+                                    <Button
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.AutomationId="ActivityHistoryJobLookupRetryButton"
+                                        AutomationProperties.Name="{x:Bind RetryAccessibleName}"
+                                        Click="OnRetryHistoryLookupClick"
+                                        Content="{x:Bind RetryLabel}"
+                                        IsEnabled="{x:Bind CanRetry}"
+                                        Visibility="{x:Bind RetryVisibility}" />
+                                    <Button
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.AutomationId="ActivityHistoryJobLookupInboxHistoryButton"
+                                        AutomationProperties.Name="{x:Bind ViewInboxHistoryAccessibleName}"
+                                        Click="OnViewHistoryLookupInboxAttemptsClick"
+                                        Content="{x:Bind ViewInboxHistoryLabel}"
+                                        Visibility="{x:Bind ViewInboxHistoryVisibility}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="ActivityHistoryLookupNewRetryJobButton"
+                    AutomationProperties.Name="{x:Bind ViewModel.HistoryJobLookupNewJobActionLabel, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.OpenHistoryLookupNewJobCommand, Mode=OneWay}"
+                    Content="{x:Bind ViewModel.HistoryJobLookupNewJobActionLabel, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.HistoryJobLookupNewJobVisibility, Mode=OneWay}" />
+                <StackPanel
+                    x:Uid="ActivityHistoryInboxItemAttemptsSection"
+                    AutomationProperties.AutomationId="ActivityHistoryInboxItemAttemptsSection"
+                    AutomationProperties.Name="Processing history for this Inbox item"
+                    Spacing="6"
+                    Visibility="{x:Bind ViewModel.HistoryInboxItemAttemptsVisibility, Mode=OneWay}">
+                    <TextBlock
+                        FontWeight="SemiBold"
+                        Text="{x:Bind ViewModel.HistoryInboxItemHistoryHeading, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                    <ItemsControl
+                        x:Uid="ActivityHistoryInboxItemAttempts"
+                        AutomationProperties.AutomationId="ActivityHistoryInboxItemAttempts"
+                        AutomationProperties.Name="Processing attempts for this Inbox item"
+                        ItemsSource="{x:Bind ViewModel.HistoryInboxItemAttempts, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pages:PreprocessingHistoryRowViewModel">
+                                <Border
+                                    Margin="0,0,0,8"
+                                    Padding="10"
+                                    Background="{ThemeResource LayerFillColorAltBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock
+                                            AutomationProperties.Name="{x:Bind AccessibleName}"
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind JobText}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Text="{x:Bind AttemptText}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Text="{x:Bind ActivityStateText}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind TimingText}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                            Text="{x:Bind IssueText}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{x:Bind IssueVisibility}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button
+                        x:Uid="ActivityHistoryInboxItemLoadMoreButton"
+                        HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="ActivityHistoryInboxItemLoadMoreButton"
+                        AutomationProperties.Name="Load earlier processing history for this Inbox item"
+                        Command="{x:Bind ViewModel.LoadMoreHistoryInboxItemAttemptsCommand, Mode=OneWay}"
+                        Content="{x:Bind ViewModel.HistoryInboxItemLoadMoreLabel, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.HistoryInboxItemMoreVisibility, Mode=OneWay}" />
+                </StackPanel>
+                <TextBlock
+                    x:Uid="ActivityHistoryInboxItemAttemptStatus"
+                    AutomationProperties.AutomationId="ActivityHistoryInboxItemAttemptStatus"
+                    AutomationProperties.Name="Processing history for this Inbox item status"
+                    Text="{x:Bind ViewModel.HistoryInboxItemAttemptStatusMessage, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind ViewModel.HistoryInboxItemAttemptStatusVisibility, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Orientation="Vertical" Spacing="8">
+                <ProgressRing
+                    Width="18"
+                    Height="18"
+                    IsActive="{x:Bind ViewModel.IsHistoryBusy, Mode=OneWay}" />
+                <Button
+                    x:Uid="ActivityHistoryRefreshButton"
+                    AutomationProperties.AutomationId="ActivityHistoryRefreshButton"
+                    AutomationProperties.Name="Load processing history"
+                    Command="{x:Bind ViewModel.RefreshHistoryCommand}"
+                    Content="Load history" />
+                <Button
+                    x:Uid="ActivityHistoryLoadMoreButton"
+                    AutomationProperties.AutomationId="ActivityHistoryLoadMoreButton"
+                    AutomationProperties.Name="Load next processing history page"
+                    Command="{x:Bind ViewModel.LoadMoreHistoryCommand}"
+                    Content="Load next page"
+                    Visibility="{x:Bind ViewModel.HistoryLoadMoreVisibility, Mode=OneWay}" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock
+            x:Uid="ActivityHistoryStatus"
+            Grid.Row="6"
+            AutomationProperties.AutomationId="ActivityHistoryStatus"
+            AutomationProperties.Name="Processing history status"
+            Text="{x:Bind ViewModel.HistoryStatusMessage, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.HistoryStatusVisibility, Mode=OneWay}" />
+
+        <StackPanel
+            Grid.Row="7"
+            Spacing="4"
+            Visibility="{x:Bind ViewModel.HistoryCoverageVisibility, Mode=OneWay}">
+            <TextBlock
+                x:Uid="ActivityHistoryCoverage"
+                AutomationProperties.AutomationId="ActivityHistoryCoverage"
+                AutomationProperties.Name="Processing history page coverage"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind ViewModel.HistoryCoverageText, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <TextBlock
+                x:Uid="ActivityHistoryIssues"
+                AutomationProperties.AutomationId="ActivityHistoryIssues"
+                AutomationProperties.Name="Processing history read issues"
+                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                Text="{x:Bind ViewModel.HistoryIssuesText, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.HistoryIssuesVisibility, Mode=OneWay}" />
+        </StackPanel>
+
+        <TextBlock
+            Grid.Row="8"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind ViewModel.HistoryEmptyText, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind ViewModel.HistoryEmptyVisibility, Mode=OneWay}" />
+
+        <ItemsControl
+                x:Uid="ActivityHistoryRows"
+                AutomationProperties.AutomationId="ActivityHistoryRows"
+                AutomationProperties.Name="Persisted processing attempts"
+                ItemsSource="{x:Bind ViewModel.HistoryRows, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HistoryResultsVisibility, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pages:PreprocessingHistoryRowViewModel">
+                        <Border
+                            Margin="0,0,0,10"
+                            Padding="12"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    AutomationProperties.Name="{x:Bind AccessibleName}"
+                                    FontSize="17"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind InboxText}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Text="{x:Bind JobText}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Text="{x:Bind AttemptText}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind ActivityStateText}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind TimingText}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind StepText}" />
+                                <TextBlock Text="{x:Bind ProgressText}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Text="{x:Bind ErrorCode}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ErrorVisibility}" />
+                                <TextBlock
+                                    Text="{x:Bind StoredOutputText}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind OutputVisibility}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind StoredOutputMarker}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind OutputMarkerVisibility}" />
+                                <TextBlock
+                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                    Text="{x:Bind IssueText}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind IssueVisibility}" />
+                                <StackPanel
+                                    Margin="0,4,0,0"
+                                    Orientation="Vertical"
+                                    Spacing="8">
+                                    <Button
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.Name="{x:Bind OpenInboxAccessibleName}"
+                                        Click="OnOpenHistoryInboxClick"
+                                        Content="{x:Bind OpenInboxLabel}"
+                                        Visibility="{x:Bind OpenInboxVisibility}" />
+                                    <Button
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.Name="{x:Bind OpenOutputAccessibleName}"
+                                        Click="OnOpenHistoryOutputClick"
+                                        Content="{x:Bind OpenOutputLabel}"
+                                        Visibility="{x:Bind OpenOutputVisibility}" />
+                                    <Button
+                                        HorizontalAlignment="Left"
+                                        AutomationProperties.Name="{x:Bind RetryAccessibleName}"
+                                        Click="OnRetryHistoryClick"
+                                        Content="{x:Bind RetryLabel}"
+                                        IsEnabled="{x:Bind CanRetry}"
+                                        Visibility="{x:Bind RetryVisibility}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+    </StackPanel>
+    </ScrollViewer>
+</Page>

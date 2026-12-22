@@ -1,5 +1,6 @@
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Desktop.Dialogs;
+using TraceFold.Media.Desktop.Tests.Support;
 using TraceFold.Media.Domain.Metadata;
 using Xunit;
 
@@ -301,7 +302,8 @@ public sealed class TaxonomyMergeDialogViewModelTests
                 selected,
                 preselectedTargetId,
                 Query,
-                Maintenance);
+                Maintenance,
+                UiStringTestData.TaxonomyMerge());
         }
 
         public FakeQueryService Query { get; }

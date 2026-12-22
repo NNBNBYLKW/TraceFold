@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>TraceFold.Cli</AssemblyName>
+    <RootNamespace>TraceFold.Cli</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TraceFold.Media.Application\TraceFold.Media.Application.csproj" />
+  </ItemGroup>
+</Project>

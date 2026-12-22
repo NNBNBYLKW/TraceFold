@@ -2,9 +2,9 @@
 
 [简体中文](offline-quick-start.md) | [Back to README](../README.en.md)
 
-Use this page on the target computer after the current public product package has already been obtained. It does not replace the download step and does not treat the UI acceptance toolkit (K) as the ordinary product.
+Use this page on the target computer after obtaining the historical `v4.0.0-stage5cc` prerelease package. It does not replace the download step and does not treat the UI acceptance toolkit (K) as the ordinary product.
 
-The product UI in the current build is in Chinese. English labels in parentheses below explain the actual Chinese controls; they are not additional UI language options.
+The product UI in the `v4.0.0-stage5cc` build is in Chinese. English labels in parentheses below explain the actual Chinese controls; they are not additional UI language options.
 
 ## Prepare before going offline
 
@@ -48,5 +48,5 @@ Compare the result with the matching entry in `SHA256SUMS.txt`. If they differ, 
 
 - GitHub links, online issues, and re-downloads require network access.
 - The current documentation does not declare that an online account is required for the local workflow.
-- This build remains a prerelease; the full visual matrix and clean-VM validation are not complete.
+- The `v4.0.0-stage5cc` build remains a historical prerelease; the full visual matrix and clean-VM validation are not complete.
 - If startup fails, record the complete error text, time, downloaded asset name, and Windows version, then follow [Support (Chinese)](../SUPPORT.md) when network access is available.

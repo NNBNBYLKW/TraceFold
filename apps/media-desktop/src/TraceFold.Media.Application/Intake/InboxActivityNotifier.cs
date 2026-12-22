@@ -10,16 +10,26 @@ public enum InboxActivityKind
     ItemChanged
 }
 
-public sealed class InboxActivityEventArgs(InboxActivityKind kind) : EventArgs
+public sealed class InboxActivityEventArgs(
+    InboxActivityKind kind,
+    bool hasChanges = false,
+    bool isFailure = false) : EventArgs
 {
     public InboxActivityKind Kind { get; } = kind;
+
+    public bool HasChanges { get; } = hasChanges;
+
+    public bool IsFailure { get; } = isFailure;
 }
 
 public interface IInboxActivityNotifier
 {
     event EventHandler<InboxActivityEventArgs>? Changed;
 
-    void Publish(InboxActivityKind kind);
+    void Publish(
+        InboxActivityKind kind,
+        bool hasChanges = false,
+        bool isFailure = false);
 
     Task WaitForCandidateAsync(CancellationToken cancellationToken);
 }
@@ -37,14 +47,17 @@ public sealed class InboxActivityNotifier(
 
     public event EventHandler<InboxActivityEventArgs>? Changed;
 
-    public void Publish(InboxActivityKind kind)
+    public void Publish(
+        InboxActivityKind kind,
+        bool hasChanges = false,
+        bool isFailure = false)
     {
         if (kind == InboxActivityKind.CandidateWaiting)
         {
             _candidateSignals.Writer.TryWrite(true);
         }
 
-        var eventArgs = new InboxActivityEventArgs(kind);
+        var eventArgs = new InboxActivityEventArgs(kind, hasChanges, isFailure);
         Delegate[] listeners = Changed?.GetInvocationList() ?? [];
         foreach (EventHandler<InboxActivityEventArgs> listener in
                  listeners.Cast<EventHandler<InboxActivityEventArgs>>())

@@ -1,14 +1,19 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using TraceFold.Media.Application.Ingest;
+using TraceFold.Media.Desktop.Localization;
+using TraceFold.Media.Desktop.Shell;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
 public sealed partial class BatchIngestConfirmationDialog : ContentDialog
 {
-    public BatchIngestConfirmationDialog(BatchIngestPreviewDto preview)
+    public BatchIngestConfirmationDialog(
+        BatchIngestPreviewDto preview,
+        IUiStringProvider strings,
+        DesktopSpaceIdentityPresentation spaceIdentity)
     {
-        ViewModel = new(preview);
+        ViewModel = new(preview, strings, spaceIdentity);
         InitializeComponent();
         Loaded += OnLoaded;
         SizeChanged += OnViewportSizeChanged;

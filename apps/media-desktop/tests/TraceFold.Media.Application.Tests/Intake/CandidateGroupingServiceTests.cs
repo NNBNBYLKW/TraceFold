@@ -53,6 +53,12 @@ public sealed class CandidateGroupingServiceTests
     [Theory]
     [InlineData("photo.JPEG", MediaKind.Image)]
     [InlineData("movie.WEBM", MediaKind.Video)]
+    [InlineData("book.CBZ", MediaKind.Comic)]
+    [InlineData("track.MP3", MediaKind.Audio)]
+    [InlineData("track.FLAC", MediaKind.Audio)]
+    [InlineData("track.WAV", MediaKind.Audio)]
+    [InlineData("book.PDF", MediaKind.EBook)]
+    [InlineData("book.EPUB", MediaKind.EBook)]
     public void Uppercase_supported_extensions_are_direct(
         string filename,
         MediaKind expectedKind)
@@ -67,6 +73,32 @@ public sealed class CandidateGroupingServiceTests
     }
 
     [Fact]
+    public void Ebook_formats_are_observed_as_ebooks_not_comics_or_audio()
+    {
+        CandidateGroupingService service = CreateService();
+
+        Assert.Contains(".cbz", service.ObservedExtensions);
+        Assert.DoesNotContain(".cbr", service.ObservedExtensions);
+        Assert.DoesNotContain(".rar", service.ObservedExtensions);
+        Assert.DoesNotContain(".7z", service.ObservedExtensions);
+        Assert.Contains(".pdf", service.ObservedExtensions);
+        Assert.Contains(".epub", service.ObservedExtensions);
+
+        IReadOnlyList<CandidateGroup> groups = service.Group(
+            [
+                File("C:/inbox/book.pdf", Instant),
+                File("C:/inbox/book.epub", Instant)
+            ],
+            Instant);
+
+        Assert.Equal(2, groups.Count);
+        Assert.All(groups, group => Assert.Equal(MediaKind.EBook, group.MediaKind));
+        Assert.Equal(
+            [".epub", ".pdf"],
+            groups.Select(group => Assert.Single(group.Sources).Extension));
+    }
+
+    [Fact]
     public void Temporary_download_suffixes_are_not_observed_extensions()
     {
         CandidateGroupingService service = CreateService();
@@ -77,7 +109,7 @@ public sealed class CandidateGroupingServiceTests
     }
 
     [Fact]
-    public void Lone_m4a_creates_no_item()
+    public void Lone_m4a_is_a_direct_audio_item()
     {
         CandidateGroupingService service = CreateService();
 
@@ -85,23 +117,37 @@ public sealed class CandidateGroupingServiceTests
             [File("C:/inbox/clip.m4a", Instant)],
             Instant.AddMinutes(1));
 
-        Assert.Empty(groups);
+        CandidateGroup group = Assert.Single(groups);
+        Assert.Equal(MediaKind.Audio, group.MediaKind);
+        Assert.Equal(CandidateDisposition.Direct, group.Disposition);
+        Assert.Equal("direct_media", group.RuleName);
     }
 
     [Fact]
-    public void Different_basenames_are_not_paired()
+    public void Different_basenames_do_not_form_a_pair_and_m4a_remains_direct()
     {
         CandidateGroupingService service = CreateService();
 
-        CandidateGroup group = Assert.Single(service.Group(
+        IReadOnlyList<CandidateGroup> groups = service.Group(
             [
                 File("C:/inbox/video.mp4", Instant),
                 File("C:/inbox/audio.m4a", Instant)
             ],
-            Instant.AddSeconds(5)));
+            Instant.AddSeconds(5));
 
-        Assert.Equal(CandidateDisposition.WaitingForCompanion, group.Disposition);
-        Assert.Single(group.Sources);
+        CandidateGroup video = Assert.Single(
+            groups,
+            group => group.MediaKind == MediaKind.Video);
+        Assert.Equal(
+            CandidateDisposition.WaitingForCompanion,
+            video.Disposition);
+        Assert.Single(video.Sources);
+
+        CandidateGroup audio = Assert.Single(
+            groups,
+            group => group.MediaKind == MediaKind.Audio);
+        Assert.Equal(CandidateDisposition.Direct, audio.Disposition);
+        Assert.Single(audio.Sources);
     }
 
     [Fact]

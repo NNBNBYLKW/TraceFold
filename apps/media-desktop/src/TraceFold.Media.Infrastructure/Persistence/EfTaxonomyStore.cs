@@ -185,6 +185,68 @@ public sealed class EfTaxonomyStore(
             : TaxonomyValidationResult.Success;
     }
 
+    public async Task<IReadOnlyList<TaxonomyReferenceValidationResult>>
+        ValidateReferencesAsync(
+            IReadOnlyList<(TaxonomyKind Kind, Guid Id)> references,
+            CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(references);
+        (TaxonomyKind Kind, Guid Id)[] requested = references
+            .Distinct()
+            .ToArray();
+        if (requested.Length == 0)
+        {
+            return Array.Empty<TaxonomyReferenceValidationResult>();
+        }
+        if (requested.Any(reference =>
+            !Enum.IsDefined(reference.Kind)
+            || reference.Id == Guid.Empty))
+        {
+            throw new ArgumentException(
+                "metadata.taxonomy_reference_invalid",
+                nameof(references));
+        }
+
+        Guid[] ids = requested
+            .Select(reference => reference.Id)
+            .Distinct()
+            .ToArray();
+        await using MediaDesktopDbContext context =
+            await contextFactory.CreateDbContextAsync(cancellationToken);
+        TaxonomyTermRow[] rows = await context.TaxonomyTerms
+            .AsNoTracking()
+            .Where(row => ids.Contains(row.Id))
+            .ToArrayAsync(cancellationToken);
+        Dictionary<Guid, string> kinds = rows
+            .GroupBy(row => row.Id)
+            .Where(group => group.Count() == 1)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Single().Kind);
+        var result = new TaxonomyReferenceValidationResult[
+            requested.Length];
+        for (int index = 0; index < requested.Length; index++)
+        {
+            (TaxonomyKind kind, Guid id) = requested[index];
+            result[index] = !kinds.TryGetValue(id, out string? storedKind)
+                ? new(
+                    kind,
+                    id,
+                    false,
+                    "metadata.taxonomy_missing")
+                : !StringComparer.OrdinalIgnoreCase.Equals(
+                    storedKind,
+                    KindKey(kind))
+                    ? new(
+                        kind,
+                        id,
+                        false,
+                        "metadata.taxonomy_kind_mismatch")
+                    : new(kind, id, true, null);
+        }
+        return Array.AsReadOnly(result);
+    }
+
     private static async Task<int> CountReferencesAsync(
         MediaDesktopDbContext context,
         Guid id,

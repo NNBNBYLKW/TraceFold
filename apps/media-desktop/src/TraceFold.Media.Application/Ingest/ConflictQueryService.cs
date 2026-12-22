@@ -37,9 +37,9 @@ public sealed class ConflictQueryService(
         PreviewDescriptor? incomingPreview = await TryResolvePreviewAsync(
             incomingOwner,
             cancellationToken);
-        MediaKind incomingKind = conflict.Matches.FirstOrDefault()?.MediaKind
-            ?? incomingPreview?.MediaKind
-            ?? InferMediaKind(conflict.Input.TargetFilename);
+        MediaKind incomingKind = IncomingMediaKind(
+            conflict,
+            incomingPreview?.MediaKind);
         ConflictTechnicalMetadata incomingTechnical =
             await ConflictTechnicalMetadataReader.ReadAsync(
                 conflict.Input.TargetFilename,
@@ -105,7 +105,8 @@ public sealed class ConflictQueryService(
                 match.Reason,
                 match.Metadata,
                 match.Technical,
-                preview));
+                preview,
+                match.AssetLifecycleVersion));
         }
 
         Guid? defaultMatchId = conflict.Matches
@@ -137,6 +138,7 @@ public sealed class ConflictQueryService(
         }
         catch (Exception error) when (
             error is PreviewNotRegisteredException
+                or PreviewUnsupportedException
                 or IOException
                 or UnauthorizedAccessException
                 or InvalidDataException)
@@ -150,7 +152,8 @@ public sealed class ConflictQueryService(
         ConflictMatchRecord match,
         CancellationToken cancellationToken)
     {
-        if (folders is null)
+        if (folders is null
+            || !MediaPreviewPolicy.IsSupported(match.MediaKind))
         {
             return null;
         }
@@ -187,9 +190,21 @@ public sealed class ConflictQueryService(
     }
 
     private static MediaKind InferMediaKind(string filename) =>
-        Path.GetExtension(filename).ToLowerInvariant() switch
-        {
-            ".mp4" or ".mov" or ".mkv" or ".webm" => MediaKind.Video,
-            _ => MediaKind.Image
-        };
+        DirectMediaGroupingRule.TryClassifyExtension(
+            Path.GetExtension(filename)) ?? MediaKind.Image;
+
+    private static MediaKind IncomingMediaKind(
+        ConflictCaseRecord conflict,
+        MediaKind? previewKind)
+    {
+        MediaKind? sourceKind = DirectMediaGroupingRule.TryClassifyExtension(
+            Path.GetExtension(conflict.Input.TargetFilename));
+        if (sourceKind == MediaKind.EBook)
+            return MediaKind.EBook;
+
+        return conflict.Matches.FirstOrDefault()?.MediaKind
+            ?? previewKind
+            ?? sourceKind
+            ?? MediaKind.Image;
+    }
 }

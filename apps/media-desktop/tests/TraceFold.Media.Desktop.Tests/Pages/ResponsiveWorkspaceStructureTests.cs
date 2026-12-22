@@ -98,7 +98,7 @@ public sealed class ResponsiveWorkspaceStructureTests
     }
 
     [Fact]
-    public void Shell_keeps_one_frame_and_the_four_destinations()
+    public void Shell_keeps_one_frame_and_the_current_destinations()
     {
         XDocument shell = XDocument.Load(DesktopSource("Shell", "ShellPage.xaml"));
 
@@ -110,7 +110,14 @@ public sealed class ResponsiveWorkspaceStructureTests
 
         Assert.Contains("TraceFoldShell", ids);
         Assert.Equal(
-            ["NavInbox", "NavLibrary", "NavSettings", "NavTaxonomy"],
+            [
+                "NavActivity",
+                "NavInbox",
+                "NavLibrary",
+                "NavSearch",
+                "NavSettings",
+                "NavTaxonomy"
+            ],
             ids.Where(id => id.StartsWith("Nav", StringComparison.Ordinal))
                 .Order(StringComparer.Ordinal));
     }
@@ -144,6 +151,18 @@ public sealed class ResponsiveWorkspaceStructureTests
             Attribute(ElementByName(window, "Grid"), "MinWidth"));
         Assert.Equal("{StaticResource TraceFoldMinViewportHeight}",
             Attribute(ElementByName(window, "Grid"), "MinHeight"));
+    }
+
+    [Fact]
+    public void Main_window_root_supplies_the_theme_aware_application_surface()
+    {
+        XDocument window = XDocument.Load(DesktopSource("MainWindow.xaml"));
+        XElement root = Assert.Single(window.Descendants(), element =>
+            AutomationId(element) == "TraceFoldMainWindow");
+
+        Assert.Equal(
+            "{ThemeResource ApplicationPageBackgroundThemeBrush}",
+            Attribute(root, "Background"));
     }
 
     [Fact]

@@ -1,11 +1,15 @@
 namespace TraceFold.Media.Application.Ingest;
 
-public sealed class MediaOperationCoordinator : IMediaOperationCoordinator
+public sealed class MediaOperationCoordinator
+    : IMediaOperationCoordinator, IMediaOperationDrainObserver
 {
     private readonly object _sync = new();
     private readonly CancellationTokenSource _shutdown = new();
     private bool _accepting = true;
+    private bool _cancelRequested;
+    private long _revision;
     private int _activeCount;
+    private Exception? _cancellationCallbackFailure;
     private TaskCompletionSource _drained = CompletedSource();
 
     public IMediaOperationLease Begin(CancellationToken cancellationToken)
@@ -23,6 +27,7 @@ public sealed class MediaOperationCoordinator : IMediaOperationCoordinator
             }
 
             _activeCount++;
+            _revision++;
             CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken,
                 _shutdown.Token);
@@ -33,21 +38,103 @@ public sealed class MediaOperationCoordinator : IMediaOperationCoordinator
     public async Task StopAcceptingAndDrainAsync(
         CancellationToken cancellationToken)
     {
-        Task drained;
+        MediaOperationDrainObservation observation = StopAccepting();
+        OperationCanceledException? waitCancellation = null;
+        if (!observation.Drained)
+        {
+            using CancellationTokenRegistration registration =
+                cancellationToken.Register(
+                    () => waitCancellation =
+                        new OperationCanceledException(cancellationToken));
+            await DrainedTask();
+            observation = Observe() with
+            {
+                WaitCancellationFailure = waitCancellation
+            };
+        }
+
+        if (!observation.CleanlyDrained)
+        {
+            throw new MediaOperationDrainException(observation);
+        }
+    }
+
+    public MediaOperationDrainObservation StopAccepting()
+    {
         bool cancel;
         lock (_sync)
         {
-            cancel = _accepting;
-            _accepting = false;
-            drained = _drained.Task;
+            if (_accepting)
+            {
+                _accepting = false;
+                _revision++;
+            }
+
+            cancel = !_cancelRequested;
+            _cancelRequested = true;
         }
 
         if (cancel)
         {
-            _shutdown.Cancel();
+            try
+            {
+                _shutdown.Cancel();
+            }
+            catch (Exception exception)
+            {
+                lock (_sync)
+                {
+                    _cancellationCallbackFailure ??= exception;
+                    _revision++;
+                }
+            }
         }
 
-        await drained.WaitAsync(cancellationToken);
+        return Observe();
+    }
+
+    public async Task<MediaOperationDrainObservation> DrainObservedAsync(
+        CancellationToken cancellationToken)
+    {
+        Task drained = DrainedTask();
+
+        try
+        {
+            await drained.WaitAsync(cancellationToken);
+            return Observe();
+        }
+        catch (OperationCanceledException exception)
+        {
+            return Observe() with
+            {
+                WaitCancellationFailure = exception
+            };
+        }
+    }
+
+    private Task DrainedTask()
+    {
+        lock (_sync)
+        {
+            return _drained.Task;
+        }
+    }
+
+    public MediaOperationDrainObservation Observe()
+    {
+        lock (_sync)
+        {
+            return new MediaOperationDrainObservation(
+                _revision,
+                _accepting,
+                _activeCount,
+                _cancelRequested,
+                Drained: !_accepting
+                    && _cancelRequested
+                    && _activeCount == 0,
+                _cancellationCallbackFailure,
+                WaitCancellationFailure: null);
+        }
     }
 
     private void Release()
@@ -62,6 +149,7 @@ public sealed class MediaOperationCoordinator : IMediaOperationCoordinator
             }
 
             _activeCount--;
+            _revision++;
             if (_activeCount == 0)
             {
                 completed = _drained;
@@ -93,8 +181,14 @@ public sealed class MediaOperationCoordinator : IMediaOperationCoordinator
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                linked.Dispose();
-                owner.Release();
+                try
+                {
+                    linked.Dispose();
+                }
+                finally
+                {
+                    owner.Release();
+                }
             }
 
             return ValueTask.CompletedTask;

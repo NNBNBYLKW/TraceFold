@@ -66,7 +66,9 @@ param(
     [int] $MutationTimeoutMs = 60000,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -1161,6 +1163,19 @@ try {
     if (-not [IO.File]::Exists($SupportPath) -or -not [IO.File]::Exists($WinAppPath)) { throw 'taxonomy.tooling_missing' }
 
     $contract = ConvertFrom-UiAcceptanceJson -Text ([IO.File]::ReadAllText($ContractPath)) -Source 'uia contract'
+    $termSeparator = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.termSeparator' -Language $UiLanguage -LegacyText $termSeparator -FailureCode 'taxonomy.localization_missing'
+    # Product labels follow the selected language; fixture data keeps its original values.
+    $authorKindName = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.kind.author' -Language $UiLanguage -LegacyText $authorKindName -FailureCode 'taxonomy.localization_missing'
+    $seriesKindName = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.kind.series' -Language $UiLanguage -LegacyText $seriesKindName -FailureCode 'taxonomy.localization_missing'
+    $unusedFilterName = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.filter.unused' -Language $UiLanguage -LegacyText $unusedFilterName -FailureCode 'taxonomy.localization_missing'
+    $removeTermName = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.action.removeSelected' -Language $UiLanguage -LegacyText $removeTermName -FailureCode 'taxonomy.localization_missing'
+    $referenceUnitName = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.referenceUnit' -Language $UiLanguage -LegacyText $referenceUnitName -FailureCode 'taxonomy.localization_missing'
+    $libraryLocationLabel = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.location.library' -Language $UiLanguage -LegacyText $libraryLocationLabel -FailureCode 'taxonomy.localization_missing'
+    $inboxLocationLabel = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.location.inbox' -Language $UiLanguage -LegacyText $inboxLocationLabel -FailureCode 'taxonomy.localization_missing'
+    $totalLabel = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.total' -Language $UiLanguage -LegacyText $totalLabel -FailureCode 'taxonomy.localization_missing'
+    $beforeLabel = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.merge.before' -Language $UiLanguage -LegacyText $beforeLabel -FailureCode 'taxonomy.localization_missing'
+    $afterLabel = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.merge.after' -Language $UiLanguage -LegacyText $afterLabel -FailureCode 'taxonomy.localization_missing'
+    $deleteConfirmName = Resolve-UiAcceptanceScenarioText -InputObject $contract -Key 'taxonomy.delete.confirm' -Language $UiLanguage -LegacyText $deleteConfirmName -FailureCode 'taxonomy.localization_missing'
     Assert-UiAcceptanceFields -InputObject $contract -Required @('entries','dynamicRows','fixtureAssets','sessionPreparation','runtimeControls')
 
     $entryIndex = @{}
@@ -1187,6 +1202,7 @@ try {
     }
 
     $preparation = $contract.sessionPreparation
+    $savedStatusText = (Resolve-UiAcceptanceLocalizedText -InputObject $preparation -Property 'savedStatusText' -Language $UiLanguage -FailureCode 'taxonomy.localization_missing')
     Assert-UiAcceptanceFields -InputObject $preparation -Required @(
         'seedFilenames','savedStatusText','savedStatusAutomationId','settingsNavigationAutomationId',
         'inboxNavigationAutomationId','saveFolderSettingsAutomationId','scanTriggerAutomationId','folderInputs')
@@ -1197,7 +1213,7 @@ try {
     Assert-UiAcceptanceFields -InputObject $inboxRow -Required @('fixedAccessibleName','fixedFilename','nativeControlType')
     $libraryRows = @($contract.dynamicRows | Where-Object { [string] $_.phase -ceq 'post-ingest' })
     if ($libraryRows.Count -ne 1) { throw 'taxonomy.contract_empty' }
-    $libraryRowDeclaredName = [string] $libraryRows[0].fixedAccessibleName
+    $libraryRowDeclaredName = (Resolve-UiAcceptanceLocalizedText -InputObject $libraryRows[0] -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'taxonomy.localization_missing')
     $libraryRowDeclaredFilename = [string] $libraryRows[0].fixedFilename
     if (-not $libraryRowDeclaredName.Contains($libraryRowDeclaredFilename)) {
         throw 'taxonomy.contract_invalid'
@@ -1252,7 +1268,7 @@ try {
     $null = Invoke-TaxonomyAction -Step 'save-folder-settings' `
         -Arguments @('ui','invoke',[string] $preparation.saveFolderSettingsAutomationId) -Code 'taxonomy.folder_settings'
     $status = Read-TaxonomyValue -AutomationId ([string] $preparation.savedStatusAutomationId) -Code 'taxonomy.folder_settings'
-    if ($status -cne [string] $preparation.savedStatusText) { throw 'taxonomy.folder_settings' }
+    if ($status -cne $savedStatusText) { throw 'taxonomy.folder_settings' }
 
     # --- three fixed assets are ingested through the product's own UI ----------------------------
     foreach ($name in $fixtures) {
@@ -1266,7 +1282,7 @@ try {
     $index = 0
     foreach ($name in $fixtures) {
         $index++
-        $pendingPrefix = ([string] $inboxRow.fixedAccessibleName).Replace([string] $inboxRow.fixedFilename, $name)
+        $pendingPrefix = (Resolve-UiAcceptanceLocalizedText -InputObject $inboxRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'taxonomy.localization_missing').Replace([string] $inboxRow.fixedFilename, $name)
         if (-not (Test-TaxonomyWait -Arguments @('ui','wait-for',$pendingPrefix) -Seconds $RowWaitTimeoutSeconds)) {
             throw 'taxonomy.row_missing'
         }

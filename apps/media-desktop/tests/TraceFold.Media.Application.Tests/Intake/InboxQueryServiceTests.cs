@@ -7,6 +7,49 @@ namespace TraceFold.Media.Application.Tests.Intake;
 
 public sealed class InboxQueryServiceTests
 {
+    [Theory]
+    [InlineData(InboxMissingClearOutcome.Cleared)]
+    [InlineData(InboxMissingClearOutcome.Changed)]
+    [InlineData(InboxMissingClearOutcome.HistoryRetained)]
+    [InlineData(InboxMissingClearOutcome.AlreadyAbsent)]
+    public async Task Clearing_forwards_only_the_reviewed_record_and_returns_the_exact_outcome(
+        InboxMissingClearOutcome outcome)
+    {
+        var store = new InMemoryInboxQueryStore { Outcome = outcome };
+        var service = new InboxQueryService(store);
+        var review = new InboxMissingReview(Guid.NewGuid(), Guid.NewGuid(),
+            "item.jpg", DateTimeOffset.UtcNow, 2);
+        Assert.Equal(outcome, await service.ClearReviewedMissingAsync(
+            review, TestContext.Current.CancellationToken));
+        Assert.Same(review, Assert.Single(store.Reviews));
+        Assert.Equal(0, store.LegacyClearCalls);
+    }
+
+    [Fact]
+    public async Task Missing_or_cancelled_review_does_not_reach_either_clear_path()
+    {
+        var store = new InMemoryInboxQueryStore();
+        var service = new InboxQueryService(store);
+        var review = new InboxMissingReview(Guid.NewGuid(), Guid.NewGuid(),
+            "item.jpg", DateTimeOffset.UtcNow, 0);
+        foreach (var invalid in new[]
+        {
+            review with { QueryScopeId = Guid.Empty },
+            review with { InboxItemId = Guid.Empty },
+            review with { ActualFilename = " " },
+            review with { ObservedVersion = default },
+            review with { MetadataVersion = -1 }
+        })
+        {
+            Assert.Equal(InboxMissingClearOutcome.Changed, await service.ClearReviewedMissingAsync(
+                invalid, TestContext.Current.CancellationToken));
+        }
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.ClearReviewedMissingAsync(review, new CancellationToken(true)));
+        Assert.Empty(store.Reviews);
+        Assert.Equal(0, store.LegacyClearCalls);
+    }
+
     [Fact]
     public async Task Search_matches_actual_or_display_name_case_insensitively()
     {
@@ -105,8 +148,21 @@ public sealed class InboxQueryServiceTests
             CancellationToken cancellationToken) =>
             Task.FromResult<InboxDetailsDto?>(null);
 
-        public Task ClearMissingAsync(
-            Guid inboxItemId,
-            CancellationToken cancellationToken) => Task.CompletedTask;
+        public List<InboxMissingReview> Reviews { get; } = [];
+        public InboxMissingClearOutcome Outcome { get; init; }
+        public int LegacyClearCalls { get; private set; }
+
+        public Task<InboxMissingClearOutcome> ClearReviewedMissingAsync(
+            InboxMissingReview review, CancellationToken cancellationToken)
+        {
+            Reviews.Add(review);
+            return Task.FromResult(Outcome);
+        }
+
+        public Task ClearMissingAsync(Guid inboxItemId, CancellationToken cancellationToken)
+        {
+            LegacyClearCalls++;
+            return Task.CompletedTask;
+        }
     }
 }

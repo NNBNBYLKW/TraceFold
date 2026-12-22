@@ -74,6 +74,9 @@ public sealed class Mp4M4aProcessingFlowTests
             MediaKind.Video,
             "paired.mp4",
             "mp4_m4a_merge",
+            IsRetryable: false,
+            ErrorCode: null,
+            Sources:
             [
                 await SourceAsync(video, isPrimary: true, hasher),
                 await SourceAsync(audio, isPrimary: false, hasher)

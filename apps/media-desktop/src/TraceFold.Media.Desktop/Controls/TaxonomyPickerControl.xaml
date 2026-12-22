@@ -5,6 +5,7 @@
     <StackPanel Spacing="6">
         <AutoSuggestBox
             x:Name="SearchBox"
+            x:Uid="TaxonomyPickerSearch"
             AutomationProperties.AutomationId="{x:Bind InputAutomationId, Mode=OneWay}"
             AutomationProperties.Name="{x:Bind InputAutomationName, Mode=OneWay}"
             ItemsSource="{x:Bind ViewModel.Suggestions, Mode=OneWay}"
@@ -37,6 +38,7 @@
                             <Button
                                 Grid.Column="1"
                                 Margin="8,0,0,0"
+                                x:Uid="TaxonomyPickerRemoveSelection"
                                 AutomationProperties.Name="移除所选词条"
                                 Click="OnRemoveClicked"
                                 Content="&#xE711;"

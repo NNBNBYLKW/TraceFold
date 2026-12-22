@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Domain.Metadata;
+using TraceFold.Media.Desktop.Localization;
 using TraceFold.Media.Desktop.Services;
 
 namespace TraceFold.Media.Desktop.Pages;
@@ -9,6 +10,7 @@ namespace TraceFold.Media.Desktop.Pages;
 public sealed partial class MetadataEditorViewModel(
     IMetadataEditorService service,
     IDebounceScheduler scheduler,
+    IUiStringProvider strings,
     IMetadataEditorRegistry? registry = null)
     : ObservableObject, IMetadataEditorFlushable
 {
@@ -44,18 +46,17 @@ public sealed partial class MetadataEditorViewModel(
 
     public long CurrentVersion => _version;
 
+    public bool HasPendingChanges => _dirty || IsSaving;
+
     public event Action<MetadataOwner>? Saved;
 
     public async Task LoadAsync(
         MetadataOwner owner,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<bool>? isCurrent = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        if (!_registered && registry is not null)
-        {
-            registry.Register(this);
-            _registered = true;
-        }
+        RegisterEditor();
 
         await _loadGate.WaitAsync(cancellationToken);
         try
@@ -67,11 +68,57 @@ public sealed partial class MetadataEditorViewModel(
 
             await FlushAsync(cancellationToken);
             MetadataDocument? document = await service.LoadAsync(owner, cancellationToken);
+            if (isCurrent?.Invoke() == false)
+            {
+                return;
+            }
+
             Owner = owner;
             if (document is null)
             {
                 ApplyEmpty();
-                ErrorMessage = "未找到可编辑的资料记录。";
+                ErrorMessage = strings.Get(UiTextKey.MetadataEditorMissingDocument);
+                return;
+            }
+
+            ApplyDocument(document);
+            ErrorMessage = string.Empty;
+        }
+        finally
+        {
+            _loadGate.Release();
+        }
+    }
+
+    public async Task ReloadAsync(
+        MetadataOwner owner,
+        CancellationToken cancellationToken,
+        Func<bool>? isCurrent = null)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        RegisterEditor();
+        await _loadGate.WaitAsync(cancellationToken);
+        try
+        {
+            await FlushAsync(cancellationToken);
+            MetadataOwner? ownerBeforeLoad = Owner;
+            long revisionBeforeLoad = _revision;
+            MetadataDocument? document = await service.LoadAsync(
+                owner,
+                cancellationToken);
+            if (isCurrent?.Invoke() == false
+                || Owner != ownerBeforeLoad
+                || ownerBeforeLoad != owner
+                || _revision != revisionBeforeLoad)
+            {
+                return;
+            }
+
+            Owner = owner;
+            if (document is null)
+            {
+                ApplyEmpty();
+                ErrorMessage = strings.Get(UiTextKey.MetadataEditorMissingDocument);
                 return;
             }
 
@@ -93,7 +140,14 @@ public sealed partial class MetadataEditorViewModel(
         {
             if (_dirty && Owner is not null)
             {
-                await SaveCurrentAsync(Owner, _version, cancellationToken);
+                MetadataSaveResult result = await SaveCurrentAsync(
+                    Owner,
+                    _version,
+                    cancellationToken);
+                if (!result.Succeeded)
+                {
+                    throw new MetadataFlushFailedException(result.ErrorCode);
+                }
             }
         }
         finally
@@ -107,22 +161,36 @@ public sealed partial class MetadataEditorViewModel(
         IReadOnlyList<TaxonomyTermDto> terms)
     {
         ArgumentNullException.ThrowIfNull(terms);
+        TaxonomyTermDto[] normalized = terms
+            .Where(term => term.Kind == kind)
+            .DistinctBy(term => term.Id)
+            .ToArray();
+        bool changed = kind switch
+        {
+            TaxonomyKind.Author => !Authors
+                .Select(term => term.Id)
+                .SequenceEqual(normalized.Select(term => term.Id)),
+            TaxonomyKind.Series => Series?.Id
+                != normalized.LastOrDefault()?.Id,
+            TaxonomyKind.Tag => !Tags
+                .Select(term => term.Id)
+                .SequenceEqual(normalized.Select(term => term.Id)),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
         _suppressChanges = true;
         try
         {
             switch (kind)
             {
                 case TaxonomyKind.Author:
-                    Replace(Authors, terms.Where(term => term.Kind == kind));
+                    Replace(Authors, normalized);
                     break;
                 case TaxonomyKind.Series:
-                    Series = terms.LastOrDefault(term => term.Kind == kind);
+                    Series = normalized.LastOrDefault();
                     break;
                 case TaxonomyKind.Tag:
-                    Replace(Tags, terms.Where(term => term.Kind == kind));
+                    Replace(Tags, normalized);
                     break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
         finally
@@ -130,7 +198,10 @@ public sealed partial class MetadataEditorViewModel(
             _suppressChanges = false;
         }
 
-        MarkDirtyAndSchedule();
+        if (changed)
+        {
+            MarkDirtyAndSchedule();
+        }
     }
 
     partial void OnDisplayNameChanged(string? value)
@@ -158,6 +229,15 @@ public sealed partial class MetadataEditorViewModel(
             _delayCancellation.Token);
     }
 
+    private void RegisterEditor()
+    {
+        if (!_registered && registry is not null)
+        {
+            registry.Register(this);
+            _registered = true;
+        }
+    }
+
     private async Task DebounceAndSaveAsync(
         MetadataOwner capturedOwner,
         long capturedVersion,
@@ -173,7 +253,7 @@ public sealed partial class MetadataEditorViewModel(
                     && Owner == capturedOwner
                     && _version == capturedVersion)
                 {
-                    await SaveCurrentAsync(
+                    _ = await SaveCurrentAsync(
                         capturedOwner,
                         capturedVersion,
                         cancellationToken);
@@ -189,7 +269,7 @@ public sealed partial class MetadataEditorViewModel(
         }
     }
 
-    private async Task SaveCurrentAsync(
+    private async Task<MetadataSaveResult> SaveCurrentAsync(
         MetadataOwner owner,
         long expectedVersion,
         CancellationToken cancellationToken)
@@ -217,7 +297,7 @@ public sealed partial class MetadataEditorViewModel(
 
                 ErrorMessage = string.Empty;
                 Saved?.Invoke(owner);
-                return;
+                return result;
             }
 
             if (result.ErrorCode == "metadata.version_conflict")
@@ -230,11 +310,13 @@ public sealed partial class MetadataEditorViewModel(
                     ApplyDocument(latest);
                 }
 
-                ErrorMessage = "资料已在其他位置更新，请重新确认。";
-                return;
+                ErrorMessage = strings.Get(
+                    UiTextKey.MetadataEditorVersionConflict);
+                return result;
             }
 
-            ErrorMessage = "资料保存失败，请重试。";
+            ErrorMessage = strings.Get(UiTextKey.MetadataEditorSaveFailed);
+            return result;
         }
         finally
         {

@@ -1,13 +1,15 @@
 using Microsoft.UI.Xaml;
 using TraceFold.Media.Application.Intake;
 using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Desktop.Localization;
 using TraceFold.Media.Desktop.Services;
 
 namespace TraceFold.Media.Desktop.Dialogs;
 
 public sealed class WindowsBatchMetadataDialogService(
     ITaxonomySearchService taxonomy,
-    WindowContext windowContext) : IBatchMetadataDialogService
+    WindowContext windowContext,
+    IUiStringProvider strings) : IBatchMetadataDialogService
 {
     public async Task<BatchMetadataDialogResult> ShowAsync(
         BatchMetadataEditorDto editor,
@@ -27,7 +29,7 @@ public sealed class WindowsBatchMetadataDialogService(
         XamlRoot root = content.XamlRoot
             ?? throw new InvalidOperationException(
                 "Main window XAML root is not available.");
-        var viewModel = new BatchMetadataDialogViewModel(taxonomy);
+        var viewModel = new BatchMetadataDialogViewModel(taxonomy, strings);
         var dialog = new BatchMetadataDialog(
             viewModel,
             editor,

@@ -42,7 +42,9 @@ param(
     [int] $StateSampleBudget = 12,
     [scriptblock] $LaunchProcess,
     [scriptblock] $DesktopCheck = { Test-UiInteractiveDesktop },
-    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id }
+    [scriptblock] $ForegroundCheck = { param($id) Test-UiForegroundProcess -ProcessId $id },
+    [ValidateSet('zh-Hans','en-US')]
+    [string] $UiLanguage = 'zh-Hans'
 )
 
 Set-StrictMode -Version Latest
@@ -320,6 +322,7 @@ try {
     }
 
     $preparation = $contract.sessionPreparation
+    $savedStatusText = (Resolve-UiAcceptanceLocalizedText -InputObject $preparation -Property 'savedStatusText' -Language $UiLanguage -FailureCode 'processing.localization_missing')
     Assert-UiAcceptanceFields -InputObject $preparation -Required @(
         'seedFilenames','savedStatusText','savedStatusAutomationId','settingsNavigationAutomationId',
         'inboxNavigationAutomationId','saveFolderSettingsAutomationId','scanTriggerAutomationId','folderInputs')
@@ -335,7 +338,7 @@ try {
     $companionFilename = 'broken.m4a'
     $pairedVideo = 'paired.mp4'
     $pairedAudio = 'paired.m4a'
-    $rowPrefix = ([string] $inboxRow.fixedAccessibleName).Replace(
+    $rowPrefix = (Resolve-UiAcceptanceLocalizedText -InputObject $inboxRow -Property 'fixedAccessibleName' -Language $UiLanguage -FailureCode 'processing.localization_missing').Replace(
         [string] $inboxRow.fixedFilename, $inboxFilename)
 
     $assets = @($contract.fixtureAssets)
@@ -399,7 +402,7 @@ try {
         -ProcessId $productProcessId -TimeoutSeconds $ObservationTimeoutSeconds `
         -WinAppPath $WinAppPath -RunToken $RunToken -OwnedRoot $OwnedRoot
     if ($status.Status -cne 'Passed' -or $null -eq $status.Data -or
-        [string] $status.Data.text -cne [string] $preparation.savedStatusText) { throw 'processing.folder_settings' }
+        [string] $status.Data.text -cne $savedStatusText) { throw 'processing.folder_settings' }
 
     # --- the invalid pair is scanned as one pending candidate ---
     foreach ($name in @($inboxFilename, $companionFilename)) {

@@ -5,12 +5,12 @@
 ## 一、准备
 
 1. 解压 `TraceFold-MediaDesktop-Stage4B-win-x64.zip`。
-2. 新建专用目录，例如 `T:\TraceFold-Stage4B-Acceptance`，并在其中新建 `data`、`inbox`、`library`、`work`、`fixtures`。
+2. 新建专用目录，例如 `D:\TraceFold-Stage4B-Acceptance`，并在其中新建 `data`、`inbox`、`library`、`work`、`fixtures`。
 3. 在 `fixtures` 中准备两张内容不同的图片 `image-a.jpg`、`image-b.jpg`，一个普通视频，以及同名 `paired.mp4`、`paired.m4a`。
 4. 从解压目录的 PowerShell 启动：
 
    ```powershell
-   $env:TRACEFOLD_MEDIA_DESKTOP_DATA_ROOT = 'T:\TraceFold-Stage4B-Acceptance\data'
+   $env:TRACEFOLD_MEDIA_DESKTOP_DATA_ROOT = 'D:\TraceFold-Stage4B-Acceptance\data'
    .\TraceFold.Media.exe
    ```
 

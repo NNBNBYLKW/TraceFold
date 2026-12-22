@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using TraceFold.Media.Application.Ingest;
 using TraceFold.Media.Application.Intake;
+using TraceFold.Media.Application.Metadata;
+using TraceFold.Media.Application.Processing;
 using TraceFold.Media.Application.Settings;
 using TraceFold.Media.Application.Storage;
 using TraceFold.Media.Domain.Ingest;
@@ -46,6 +48,31 @@ public sealed class IngestExecutionServiceTests
         Assert.Equal("My display", store.Preparation!.DisplayName);
     }
 
+    [Theory]
+    [InlineData("book.pdf")]
+    [InlineData("book.EPUB")]
+    public async Task Ebook_uses_generic_file_ingest_without_media_probe(
+        string filename)
+    {
+        var store = new ExecutionStore();
+        var storage = new ExecutionStorage();
+        var mediaTool = new ProbeTool();
+        var service = CreateService(store, storage, mediaTool);
+
+        IngestResult result = await service.ExecuteAsync(
+            Preparation("电子书", MediaKind.EBook, filename),
+            IngestExecutionPlan.Create(filename),
+            Folders,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(IngestOutcome.Completed, result.Outcome);
+        Assert.Equal(MediaKind.EBook, store.Preparation!.MediaKind);
+        Assert.Equal(filename, store.Committed!.RelativePath);
+        Assert.Empty(mediaTool.ProbedPaths);
+        Assert.Null(store.AudioMetadata);
+        Assert.Equal(1, store.CommitWithAudioMetadataCalls);
+    }
+
     [Fact]
     public async Task Replace_registered_backs_up_before_committing_and_preserves_asset_id()
     {
@@ -63,6 +90,7 @@ public sealed class IngestExecutionServiceTests
             Guid.NewGuid(),
             assetId,
             4,
+            1,
             target);
 
         IngestResult result = await service.ExecuteAsync(
@@ -76,6 +104,61 @@ public sealed class IngestExecutionServiceTests
         Assert.Equal(
             ["backup", "backup-persisted", "replace"],
             timeline.Take(3));
+    }
+
+    [Fact]
+    public async Task Resume_blocks_legacy_replacement_without_lifecycle_version()
+    {
+        var store = new ExecutionStore();
+        var storage = new ExecutionStorage();
+        var service = CreateService(store, storage);
+        IngestPreparation preparation = Preparation("new metadata");
+        IngestExecutionPlan plan = IngestExecutionPlan.ReplaceRegistered(
+            Guid.NewGuid(), Guid.NewGuid(), 4, 1, Target());
+        IngestOperationRecord operation = ExecutionStore.Operation(
+            preparation,
+            plan) with { ReplacementAssetLifecycleVersion = null };
+
+        IngestResult result = await service.ResumeAsync(
+            operation,
+            Folders,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(IngestOutcome.Failed, result.Outcome);
+        Assert.Equal(
+            "recovery.replacement_lifecycle_unknown",
+            result.Message);
+        Assert.True(store.RecoveryBlocked);
+        Assert.Equal(0, storage.StageCalls);
+    }
+
+    [Fact]
+    public async Task Resume_blocks_stale_replacement_before_staging()
+    {
+        var store = new ExecutionStore
+        {
+            ReplacementAssetStillMatchesApproval = false
+        };
+        var storage = new ExecutionStorage();
+        var service = CreateService(store, storage);
+        IngestPreparation preparation = Preparation("new metadata");
+        IngestExecutionPlan plan = IngestExecutionPlan.ReplaceRegistered(
+            Guid.NewGuid(), Guid.NewGuid(), 4, 1, Target());
+        IngestOperationRecord operation = ExecutionStore.Operation(
+            preparation,
+            plan);
+
+        IngestResult result = await service.ResumeAsync(
+            operation,
+            Folders,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(IngestOutcome.Failed, result.Outcome);
+        Assert.Equal(
+            "recovery.replacement_approval_changed",
+            result.Message);
+        Assert.True(store.RecoveryBlocked);
+        Assert.Equal(0, storage.StageCalls);
     }
 
     [Fact]
@@ -196,27 +279,151 @@ public sealed class IngestExecutionServiceTests
         Assert.Equal(preparation.Input, store.Preparation!.Input);
     }
 
+    [Fact]
+    public async Task Audio_probe_metadata_is_passed_to_the_same_asset_commit()
+    {
+        var store = new ExecutionStore();
+        var storage = new ExecutionStorage();
+        string filename =
+            Guid.NewGuid().ToString("N") + ".mp3";
+        AudioTechnicalMetadata metadata = AudioMetadata();
+        var mediaTool = new ProbeTool
+        {
+            Result = new MediaProbeResult(
+                TimeSpan.FromSeconds(12),
+                [new MediaStreamInfo(
+                    "audio",
+                    TimeSpan.FromSeconds(12))],
+                metadata)
+        };
+        var service = CreateService(store, storage, mediaTool);
+
+        IngestResult result = await service.ExecuteAsync(
+            Preparation(
+                "Track",
+                MediaKind.Audio,
+                filename),
+            IngestExecutionPlan.Create(filename),
+            Folders,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(IngestOutcome.Completed, result.Outcome);
+        Assert.Equal(
+            "T:\\library\\" + filename,
+            Assert.Single(mediaTool.ProbedPaths));
+        Assert.Same(metadata, store.AudioMetadata);
+        Assert.Equal(1, store.CommitWithAudioMetadataCalls);
+    }
+
+    [Fact]
+    public async Task Audio_probe_failure_keeps_basic_file_ingest_and_omits_technical_metadata()
+    {
+        var store = new ExecutionStore();
+        var storage = new ExecutionStorage();
+        string filename =
+            Guid.NewGuid().ToString("N") + ".mp3";
+        var mediaTool = new ProbeTool
+        {
+            Failure = new MediaToolException(
+                "processing.probe_failed",
+                string.Empty)
+        };
+        var service = CreateService(store, storage, mediaTool);
+
+        IngestResult result = await service.ExecuteAsync(
+            Preparation(
+                "Track",
+                MediaKind.Audio,
+                filename),
+            IngestExecutionPlan.Create(filename),
+            Folders,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(IngestOutcome.Completed, result.Outcome);
+        Assert.Single(mediaTool.ProbedPaths);
+        Assert.Null(store.AudioMetadata);
+        Assert.Equal(1, store.CommitWithAudioMetadataCalls);
+    }
+
+    [Theory]
+    [InlineData("before-false")]
+    [InlineData("after-false")]
+    [InlineData("probe-failure-after-false")]
+    public async Task Audio_identity_failure_blocks_asset_commit(
+        string failureMode)
+    {
+        var store = new ExecutionStore();
+        var storage = new ExecutionStorage();
+        string filename =
+            Guid.NewGuid().ToString("N") + ".mp3";
+        var mediaTool = new ProbeTool
+        {
+            Result = new MediaProbeResult(
+                TimeSpan.FromSeconds(1),
+                [new MediaStreamInfo(
+                    "audio",
+                    TimeSpan.FromSeconds(1))],
+                AudioMetadata())
+        };
+        if (failureMode == "before-false")
+        {
+            storage.QueueVerify(false);
+        }
+        else
+        {
+            storage.QueueVerify(true, false);
+            if (failureMode == "probe-failure-after-false")
+            {
+                mediaTool = new ProbeTool
+                {
+                    Failure = new MediaToolException(
+                        "processing.probe_failed",
+                        string.Empty)
+                };
+            }
+        }
+        var service = CreateService(store, storage, mediaTool);
+
+        await Assert.ThrowsAsync<StorageIntegrityException>(() =>
+            service.ExecuteAsync(
+                Preparation(
+                    "Track",
+                    MediaKind.Audio,
+                    filename),
+                IngestExecutionPlan.Create(filename),
+                Folders,
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, store.CommitWithAudioMetadataCalls);
+    }
+
     private static IngestExecutionService CreateService(
         ExecutionStore store,
-        ExecutionStorage storage) =>
+        ExecutionStorage storage,
+        IMediaTool? mediaTool = null) =>
         new(
             store,
             storage,
             new CompletedCleanup(),
             new NoOpIngestFaultInjector(),
-            NullLogger<IngestExecutionService>.Instance);
+            NullLogger<IngestExecutionService>.Instance,
+            new TestIngestLifecycleUseGate(),
+            mediaTool: mediaTool);
 
-    private static IngestPreparation Preparation(string displayName)
+    private static IngestPreparation Preparation(
+        string displayName,
+        MediaKind mediaKind = MediaKind.Image,
+        string filename = "photo.jpg")
     {
-        string source = "T:\\inbox\\photo.jpg";
+        string source = $"T:\\inbox\\{filename}";
         return new IngestPreparation(
             Guid.NewGuid(),
-            MediaKind.Image,
+            mediaKind,
             source,
             3,
             ObservedAt,
             HashA,
-            "photo.jpg",
+            filename,
             displayName,
             [],
             null,
@@ -260,11 +467,17 @@ public sealed class IngestExecutionServiceTests
 
         public CommittedFile? Committed { get; private set; }
 
+        public AudioTechnicalMetadata? AudioMetadata { get; private set; }
+
+        public int CommitWithAudioMetadataCalls { get; private set; }
+
         public Guid AssetId { get; set; } = Guid.NewGuid();
 
         public Exception? CommitAssetError { get; set; }
 
         public bool ReplacementDatabaseMatchesExpected { get; set; } = true;
+
+        public bool ReplacementAssetStillMatchesApproval { get; set; } = true;
 
         public bool BackupRestored { get; private set; }
 
@@ -321,6 +534,12 @@ public sealed class IngestExecutionServiceTests
             CancellationToken cancellationToken) =>
             Task.FromResult(ReplacementDatabaseMatchesExpected);
 
+        public Task<bool> ReplacementAssetStillMatchesApprovalAsync(
+            Guid operationId,
+            IngestExecutionPlan plan,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(ReplacementAssetStillMatchesApproval);
+
         public Task MarkStagedAsync(
             Guid operationId,
             StagedFile staged,
@@ -366,6 +585,20 @@ public sealed class IngestExecutionServiceTests
             return Task.FromResult(AssetId);
         }
 
+        public Task<Guid> CommitAssetWithAudioMetadataAsync(
+            Guid operationId,
+            CommittedFile committed,
+            AudioTechnicalMetadata? audioMetadata,
+            CancellationToken cancellationToken)
+        {
+            CommitWithAudioMetadataCalls++;
+            AudioMetadata = audioMetadata;
+            return CommitAssetAsync(
+                operationId,
+                committed,
+                cancellationToken);
+        }
+
         public Task FailAsync(
             Guid operationId,
             string errorCode,
@@ -398,7 +631,7 @@ public sealed class IngestExecutionServiceTests
             CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<IngestOperationRecord>>([]);
 
-        private static IngestOperationRecord Operation(
+        internal static IngestOperationRecord Operation(
             IngestPreparation preparation,
             IngestExecutionPlan plan) =>
             new(
@@ -429,11 +662,15 @@ public sealed class IngestExecutionServiceTests
                 null,
                 null,
                 0,
-                null);
+                null,
+                ReplacementAssetLifecycleVersion:
+                    plan.ReplacementLifecycleVersion);
     }
 
     private sealed class ExecutionStorage : IControlledMediaStorage
     {
+        private readonly Queue<bool> _verifications = new();
+
         public CommittedFile UniqueResult { get; set; } = Committed();
 
         public Exception? CommitReplacementError { get; set; }
@@ -442,18 +679,32 @@ public sealed class IngestExecutionServiceTests
 
         public bool RestoreCalled { get; private set; }
 
+        public int StageCalls { get; private set; }
+
         public List<string>? Timeline { get; set; }
+
+        public void QueueVerify(params bool[] results)
+        {
+            foreach (bool result in results)
+            {
+                _verifications.Enqueue(result);
+            }
+        }
 
         public Task<StagedFile> StageAsync(
             Guid operationId,
             LibraryFolders folders,
             string sourcePath,
             string expectedSha256,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(new StagedFile(
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            StageCalls++;
+            return Task.FromResult(new StagedFile(
                 $"T:\\work\\{operationId:N}\\payload",
                 3,
                 HashA));
+        }
 
         public Task<StagedFile> StageAsync(
             Guid operationId,
@@ -526,7 +777,10 @@ public sealed class IngestExecutionServiceTests
         public Task<bool> VerifyCommittedAsync(
             LibraryFolders folders,
             CommittedFile committed,
-            CancellationToken cancellationToken) => Task.FromResult(true);
+            CancellationToken cancellationToken) =>
+            Task.FromResult(
+                _verifications.Count == 0
+                || _verifications.Dequeue());
 
         public Task<bool> TargetExistsAsync(
             LibraryFolders folders,
@@ -554,5 +808,59 @@ public sealed class IngestExecutionServiceTests
             LibraryFolders folders,
             CancellationToken cancellationToken) =>
             Task.FromResult(new CleanupResult(true, null));
+    }
+
+    private static AudioTechnicalMetadata AudioMetadata() =>
+        new(
+            new AudioTagMetadata(
+                "Album",
+                AudioMetadataOrigin.FfprobeFormatTags),
+            null,
+            new AudioTagMetadata(
+                "Artist",
+                AudioMetadataOrigin.FfprobeStreamTags),
+            null,
+            null,
+            null,
+            TimeSpan.FromSeconds(12),
+            128_000,
+            "flac",
+            44_100,
+            2);
+
+    private sealed class ProbeTool : IMediaTool
+    {
+        public MediaProbeResult? Result { get; init; }
+
+        public Exception? Failure { get; init; }
+
+        public List<string> ProbedPaths { get; } = [];
+
+        public Task<MediaToolAvailability> CheckAvailabilityAsync(
+            CancellationToken cancellationToken) =>
+            Task.FromResult(
+                new MediaToolAvailability(
+                    true,
+                    "fixture",
+                    null));
+
+        public Task<MediaProbeResult> ProbeAsync(
+            string trustedPath,
+            CancellationToken cancellationToken)
+        {
+            ProbedPaths.Add(trustedPath);
+            return Failure is not null
+                ? Task.FromException<MediaProbeResult>(Failure)
+                : Task.FromResult(
+                    Result
+                    ?? throw new InvalidOperationException(
+                        "A probe result is required."));
+        }
+
+        public Task<FfmpegResult> RunFfmpegAsync(
+            FfmpegRequest request,
+            IProgress<int> progress,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

@@ -1,6 +1,7 @@
 using TraceFold.Media.Application.Library;
 using TraceFold.Media.Application.Metadata;
 using TraceFold.Media.Desktop.Dialogs;
+using TraceFold.Media.Desktop.Tests.Support;
 using TraceFold.Media.Domain.Metadata;
 using Xunit;
 
@@ -238,7 +239,8 @@ internal static class LibraryDialogTestData
         ITaxonomySearchService? taxonomy = null)
     {
         var viewModel = new LibraryMetadataDraftViewModel(
-            taxonomy ?? new EmptyTaxonomySearchService());
+            taxonomy ?? new EmptyTaxonomySearchService(),
+            UiStringTestData.BatchMetadata());
         viewModel.Load(editor ?? Editor());
         return viewModel;
     }

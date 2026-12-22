@@ -1,5 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using TraceFold.Media.Desktop.Diagnostics;
 using Xunit;
 
@@ -93,6 +96,76 @@ public sealed class Stage5CBDiagnosticsPackageProbeTests
     }
 
     [Fact]
+    public async Task Stage5CB_diagnostic_host_excludes_background_workers()
+    {
+        using OwnedProbeRoot root = OwnedProbeRoot.CreateStage5CB();
+        await using PackageProbeEnvironment environment =
+            PackageProbeEnvironment.Create(
+                PackageProbeRequests.Stage5CBDiagnostics(root));
+        environment.CreateRuntimeDirectories();
+        await environment.PrepareSpaceAsync(
+            TestContext.Current.CancellationToken);
+        var clock = new ProbeTimeProvider(
+            DateTimeOffset.Parse("2026-08-30T08:00:00Z"));
+
+        using IHost host = environment.BuildHost(
+            clock,
+            includeBackgroundWorkers: false);
+
+        Assert.Empty(host.Services.GetServices<IHostedService>());
+    }
+
+    [Fact]
+    public async Task Stage5CB_database_snapshot_observes_a_committed_source_file_change()
+    {
+        using OwnedProbeRoot root = OwnedProbeRoot.CreateStage5CB();
+        string databasePath = Path.Combine(
+            root.Path,
+            "stage5cb-snapshot-negative-control.db");
+        await using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder
+            {
+                DataSource = databasePath,
+                Mode = SqliteOpenMode.ReadWriteCreate,
+                Pooling = false
+            }.ToString());
+        await connection.OpenAsync(
+            TestContext.Current.CancellationToken);
+        await ExecuteAsync(
+            connection,
+            """
+            PRAGMA journal_mode = WAL;
+            PRAGMA wal_autocheckpoint = 0;
+            CREATE TABLE source_files (
+                id TEXT NOT NULL PRIMARY KEY,
+                stable_observation_count INTEGER NOT NULL
+            );
+            INSERT INTO source_files (id, stable_observation_count)
+            VALUES ('stage5cb-pending', 2);
+            """);
+
+        Stage5CBDiagnosticsProbeScenario.DatabaseSnapshot before =
+            await Stage5CBDiagnosticsProbeScenario.SnapshotDatabaseAsync(
+                databasePath,
+                TestContext.Current.CancellationToken);
+        await ExecuteAsync(
+            connection,
+            """
+            UPDATE source_files
+            SET stable_observation_count = 3
+            WHERE id = 'stage5cb-pending';
+            """);
+        Stage5CBDiagnosticsProbeScenario.DatabaseSnapshot after =
+            await Stage5CBDiagnosticsProbeScenario.SnapshotDatabaseAsync(
+                databasePath,
+                TestContext.Current.CancellationToken);
+
+        Assert.False(before.SectionEquals(
+            after,
+            table => table == "source_files"));
+    }
+
+    [Fact]
     public async Task Stage5CB_probe_proves_read_only_diagnostics_and_redaction()
     {
         using var trace = new PackageProbeTraceCapture();
@@ -160,4 +233,14 @@ public sealed class Stage5CBDiagnosticsPackageProbeTests
             "--package-probe-token", token,
             "--package-probe-root", root
         ]);
+
+    private static async Task ExecuteAsync(
+        SqliteConnection connection,
+        string sql)
+    {
+        await using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(
+            TestContext.Current.CancellationToken);
+    }
 }
